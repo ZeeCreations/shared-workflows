@@ -50,6 +50,13 @@ back again.
 
 ## Onboarding a new app
 
+0. In this repo (`ZeeCreations/shared-workflows`), Settings → Actions →
+   General → Access must be **"Accessible from repositories in the
+   'ZeeCreations' organization"**. The default is "Not accessible" — with
+   that, any caller fails at startup with `workflow was not found` and no
+   job ever runs. (Set Dec 1, 2026 after run #11 of Web AI Hub died this
+   way.)
+
 1. Add the three secrets above to the app repo (Settings → Secrets and
    variables → Actions).
 2. In the app's Windows build workflow, after the publish step's job, add:
