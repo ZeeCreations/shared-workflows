@@ -1,2 +1,153 @@
-# shared-workflows
-Shared reusable GitHub Actions workflows for ZeeCreations apps: register-on-publish, build gate, runner health, drift check.
+# Shared pipeline — ZeeCreations
+
+One central set of reusable GitHub Actions workflows every app calls.
+Fixed once here, fixed for all apps. No more copy-pasting a workflow into
+each repo and re-discovering the same gaps.
+
+## What it does
+
+A publish now does registration by itself:
+
+1. **Build + publish** — the app's own workflow, unchanged.
+2. **Register** (`register.yml`) — writes the app manifest into AI-Vault,
+   updates the Notion Projects row, updates the Notion Apps row, and re-runs
+   the registry sync (same rules as AI-Vault
+   `app-library/sync-registry-from-notion.py`, reimplemented in Node because
+   that script needs `notion-cli` + the GitHub CLI, which do not exist on
+   runners). Pushes the vault changes.
+3. **Gate** (`check-registration.yml`) — verifies manifest + registry +
+   Projects row + Apps row all reflect the new version. Fails the publish run
+   when registration did not land, so an app can never again ship with no
+   manifest and nobody noticing.
+4. **Runner gate** (`check-runners.yml`) — first job of a publish workflow.
+   Fails fast with a clear message when the runner a build needs is offline,
+   instead of a 10-minute build dying mid-run.
+
+And on a schedule, in this repo:
+
+- **Drift check** (`drift-check.yml`, daily 07:00 Phoenix) — compares
+  registry vs Projects rows vs Apps rows (+ download links vs the public
+  release) and fails with a report when they disagree. Read-only.
+- **Runner health** (`runner-health.yml`, every 6 hours) — checks R7-WIN11
+  and Zees-MacBook-Neo are online. Fails visibly when one is down.
+
+## Secrets
+
+Org secrets do NOT work for private repos on the free plan, so each secret
+lives per repo (Team $4/mo would unlock org secrets). Every app repo needs
+all three; this repo needs all three too (for the scheduled runs).
+
+| Secret | What it is | Scope |
+| --- | --- | --- |
+| `VAULT_TOKEN` | Fine-grained PAT "Shared-Pipeline-VAULT" | Contents: Read and write on `arpeggi5150/AI-Vault` only. Expires Dec 1, 2027. |
+| `NOTION_TOKEN` | Notion API token connection "Shared Pipeline" | Read/Update/Insert content; granted the Projects and Apps databases. No expiry. |
+| `RUNNERS_TOKEN` | Fine-grained PAT "Shared-Pipeline-RUNNERS" | Org Administration: Read on `ZeeCreations`. Expires Dec 2, 2027. |
+
+Tokens are made once, by a human in the browser — GitHub will not let a
+machine mint its own token. The value is shown once at creation; save it in
+every repo that needs it in the same session, because it can never be read
+back again.
+
+## Onboarding a new app
+
+1. Add the three secrets above to the app repo (Settings → Secrets and
+   variables → Actions).
+2. In the app's Windows build workflow, after the publish step's job, add:
+
+```yaml
+  register:
+    needs: windows
+    if: inputs.publish
+    uses: ZeeCreations/shared-workflows/.github/workflows/register.yml@main
+    with:
+      app_slug: my-app
+      platform: windows
+      asset_name: My-App-{version}-win-x64.exe
+    secrets:
+      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+
+  verify-registration:
+    needs: register
+    if: inputs.publish
+    uses: ZeeCreations/shared-workflows/.github/workflows/check-registration.yml@main
+    with:
+      app_slug: my-app
+      platform: windows
+      asset_name: My-App-{version}-win-x64.exe
+    secrets:
+      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+```
+
+3. In the app's Mac build workflow, add a runner gate as the first job and
+   make the Mac job depend on it (only for publish runs — the `if: always()`
+   condition lets normal push/PR builds run without the gate):
+
+```yaml
+  check-mac-runner:
+    if: inputs.publish
+    uses: ZeeCreations/shared-workflows/.github/workflows/check-runners.yml@main
+    with:
+      runners: "Zees-MacBook-Neo"
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+
+  mac:
+    needs: check-mac-runner
+    if: always() && (needs.check-mac-runner.result == 'success' || needs.check-mac-runner.result == 'skipped')
+    # ... rest of the mac job unchanged
+```
+
+   Then add `register` + `verify-registration` jobs to the Mac workflow the
+   same way as Windows, with `platform: macos` and the `.dmg` asset name.
+
+4. The first publish registers the app automatically. Nothing to paste to
+   Claude, no manual manifest, no manual sync.
+
+## How the pieces read the app
+
+The register/gate scripts read `./package.json` (version) and
+`./host.config.json` (`appName`, `releasesRepo`, `privateRepo`) from the
+caller repo checkout. `asset_name` may contain `{version}` and it is replaced
+with the package version. The download URL is built as
+`https://github.com/<releasesRepo>/releases/download/v<version>/<asset>`.
+
+The register step never overwrites Notion Notes, never changes an existing
+row's Visibility, and never touches a row it did not match by Registry ID
+(Projects) or Name (Apps). A brand-new app gets a Projects row (Visibility
+Hybrid, Sync Trigger "On stable release only") and an Apps row (Type
+Software, Level Demo — correct them in Notion if wrong).
+
+## Recovery
+
+- **Register failed, publish succeeded:** re-run the publish workflow with
+  publish ticked. The publish script skips assets that already exist, and
+  register converges (it merges, never duplicates).
+- **Gate failed after register:** read the failing check in the log. Usually
+  a Notion write did not land — re-run the publish workflow.
+- **Drift check red:** read `drift-report.md` in the run's artifacts. Each
+  gap names the exact fix. Most gaps are fixed by the next publish; a missing
+  Apps row or a stale Version is fixed in Notion by hand.
+- **Runner health red:** wake the machine, log in, start the runner service
+  (Mac: `./svc.sh start` in `~/actions-runner-zeecreations-org`).
+
+## Conventions (hard rules, from the app builds)
+
+- Every job runs on `[self-hosted, Windows]` (R7-WIN11). Never GitHub-hosted
+  runners. The Mac runner only builds and tests Mac apps.
+- Node 22, no npm dependencies in these scripts — plain Node with global
+  `fetch`, so nothing needs installing on the runners.
+- Workflows are called `@main` for now. Tag releases (`v1`, `v1.1`) when the
+  pipeline stabilises and pin callers to a tag.
+
+## Scripts
+
+- `scripts/register.js` — manifest + Projects row + Apps row + registry sync.
+- `scripts/gate.js` — post-register verification (read-only).
+- `scripts/drift-check.js` — registry vs Projects vs Apps comparison.
+- `scripts/runner-check.js` — org runner status via the GitHub API.
+
+Test a change to `register.js` without writing anything: call
+`register.yml` with `dry_run: true` (workflow_dispatch on a caller, or the
+manual test below). `node --check scripts/*.js` for syntax.
