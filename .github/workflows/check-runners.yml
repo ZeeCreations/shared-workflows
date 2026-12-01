@@ -1,0 +1,43 @@
+# Runner health gate (reusable). Call it as the first job of a publish
+# workflow so a dead runner fails fast with a clear message instead of a
+# 10-minute build dying mid-run. Runs on R7-WIN11 only.
+# Inputs: runners (comma list, default R7-WIN11 + the Mac runner),
+#   org (default ZeeCreations). Secrets (from the CALLER repo): RUNNERS_TOKEN.
+name: Check runners
+on:
+  workflow_call:
+    inputs:
+      runners:
+        required: false
+        type: string
+        default: "R7-WIN11,Zees-MacBook-Neo"
+      org:
+        required: false
+        type: string
+        default: "ZeeCreations"
+    secrets:
+      RUNNERS_TOKEN:
+        required: true
+permissions:
+  contents: read
+jobs:
+  check-runners:
+    runs-on: [self-hosted, Windows]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ZeeCreations/shared-workflows
+          ref: main
+          path: pipeline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check runners are online
+        env:
+          RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+          ORG: ${{ inputs.org }}
+          EXPECTED_RUNNERS: ${{ inputs.runners }}
+        run: node pipeline/scripts/runner-check.js

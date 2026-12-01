@@ -1,0 +1,32 @@
+# Runner health (scheduled). Every 6 hours, checks the org's self-hosted
+# runners are online. Fails the run (visible red in Actions) when one is
+# down, so a dead Mac runner is caught before a publish needs it.
+# Runs on R7-WIN11. Needs RUNNERS_TOKEN in THIS repo's secrets.
+# Note: if R7 itself is down this run queues and never executes — a stale
+# "last run" time is itself the signal that R7 is down.
+name: Runner health
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner-health:
+    runs-on: [self-hosted, Windows]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check runners are online
+        env:
+          RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+          ORG: ZeeCreations
+          EXPECTED_RUNNERS: R7-WIN11,Zees-MacBook-Neo
+        run: node scripts/runner-check.js

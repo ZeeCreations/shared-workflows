@@ -1,0 +1,51 @@
+# Drift check (scheduled). Compares the three tracking surfaces every morning
+# and fails loudly when they disagree:
+#   registry (AI-Vault) vs Notion Projects rows vs Notion Apps rows (+ downloads
+#   vs the public release). Writes drift-report.md as an artifact and into the
+#   job summary. Read-only: fixes nothing, only reports.
+# Runs on R7-WIN11. Needs VAULT_TOKEN + NOTION_TOKEN in THIS repo's secrets.
+name: Drift check
+on:
+  schedule:
+    - cron: "0 14 * * *" # 07:00 Phoenix (MST, UTC-7, no DST)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  drift-check:
+    runs-on: [self-hosted, Windows]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Clone AI-Vault
+        env:
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+        run: |
+          if (Test-Path vault) { Remove-Item -Recurse -Force vault }
+          git clone --depth 1 --single-branch https://x-access-token:$env:VAULT_TOKEN@github.com/arpeggi5150/AI-Vault.git vault
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compare registry vs Projects vs Apps
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VAULT_DIR: vault
+          OUTPUT: drift-report.md
+        run: node scripts/drift-check.js
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-report-${{ github.run_number }}
+          path: drift-report.md
+          retention-days: 30
+      - name: Show report in summary
+        if: always()
+        run: |
+          Get-Content drift-report.md -Raw | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

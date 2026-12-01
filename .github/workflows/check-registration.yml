@@ -1,0 +1,60 @@
+# Registration gate (reusable). Called by an app's publish workflow AFTER
+# the register job. Verifies manifest + registry + Projects row + Apps row
+# all reflect this version. Fails the publish run when registration did not
+# land, so a shipped app can never again go out with no manifest.
+# Read-only: writes nothing. Runs on R7-WIN11 only.
+# Inputs: app_slug, platform (windows|macos), asset_name (may contain {version}).
+# Secrets (from the CALLER repo): VAULT_TOKEN, NOTION_TOKEN.
+name: Check registration
+on:
+  workflow_call:
+    inputs:
+      app_slug:
+        required: true
+        type: string
+      platform:
+        required: true
+        type: string
+      asset_name:
+        required: true
+        type: string
+    secrets:
+      VAULT_TOKEN:
+        required: true
+      NOTION_TOKEN:
+        required: true
+permissions:
+  contents: read
+jobs:
+  check-registration:
+    runs-on: [self-hosted, Windows]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ZeeCreations/shared-workflows
+          ref: main
+          path: pipeline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Clone AI-Vault
+        env:
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+        run: |
+          if (Test-Path vault) { Remove-Item -Recurse -Force vault }
+          git clone --depth 1 --single-branch https://x-access-token:$env:VAULT_TOKEN@github.com/arpeggi5150/AI-Vault.git vault
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify registration
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          APP_SLUG: ${{ inputs.app_slug }}
+          PLATFORM: ${{ inputs.platform }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+          VAULT_DIR: vault
+        run: node pipeline/scripts/gate.js

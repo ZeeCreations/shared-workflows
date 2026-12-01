@@ -1,0 +1,86 @@
+# Register on publish (reusable). Called by an app's publish workflow AFTER
+# the installer is uploaded. Writes the manifest + Notion Projects row +
+# Notion Apps row + software-registry.json, then pushes the vault changes.
+# Runs on R7-WIN11 only — never GitHub-hosted, never the Mac runner.
+# Inputs: app_slug, platform (windows|macos), asset_name (may contain
+# {version}, e.g. Web-AI-Hub-{version}-win-x64.exe), dry_run.
+# Secrets (from the CALLER repo): VAULT_TOKEN, NOTION_TOKEN.
+name: Register on publish
+on:
+  workflow_call:
+    inputs:
+      app_slug:
+        required: true
+        type: string
+      platform:
+        required: true
+        type: string
+      asset_name:
+        required: true
+        type: string
+      dry_run:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      VAULT_TOKEN:
+        required: true
+      NOTION_TOKEN:
+        required: true
+permissions:
+  contents: read
+jobs:
+  register:
+    runs-on: [self-hosted, Windows]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ZeeCreations/shared-workflows
+          ref: main
+          path: pipeline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Clone AI-Vault
+        env:
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+        run: |
+          if (Test-Path vault) { Remove-Item -Recurse -Force vault }
+          git clone --depth 1 --single-branch https://x-access-token:$env:VAULT_TOKEN@github.com/arpeggi5150/AI-Vault.git vault
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Register (manifest + Projects + Apps + registry)
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          APP_SLUG: ${{ inputs.app_slug }}
+          PLATFORM: ${{ inputs.platform }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          VAULT_DIR: vault
+        run: node pipeline/scripts/register.js
+      - name: Push registry + manifest to AI-Vault
+        if: ${{ !inputs.dry_run }}
+        env:
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+        run: |
+          git -C vault config user.name "github-actions[bot]"
+          git -C vault config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C vault add "programs/${{ inputs.app_slug }}/app-manifest.json" programs/software-registry.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C vault diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { echo "No vault changes to push."; exit 0 }
+          git -C vault commit -m "Register ${{ inputs.app_slug }} v$env:APP_VERSION [pipeline]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C vault push origin main
+          if ($LASTEXITCODE -ne 0) {
+            echo "Push failed, rebasing on latest main and retrying once."
+            git -C vault pull --rebase origin main
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            git -C vault push origin main
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
