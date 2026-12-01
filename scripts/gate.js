@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+// Verify registration after the register step: manifest + registry +
+// Notion Projects row + Notion Apps row must all reflect this version.
+// Read-only. Exits 1 with a clear message on the first failure set.
+// Env: APP_SLUG, PLATFORM, ASSET_NAME (may contain {version}), NOTION_TOKEN,
+//   VAULT_DIR (default "vault"), PROJECTS_DB_ID, APPS_DB_ID.
+
+const fs = require("fs");
+const path = require("path");
+
+const NOTION_VERSION = "2022-06-28";
+const PROJECTS_DB = process.env.PROJECTS_DB_ID || "31d0df68-bb04-40e5-9cc5-f81e1e93841c";
+const APPS_DB = process.env.APPS_DB_ID || "429a6f3f-cca7-814f-bdec-000bc66b8a90";
+
+function env(name, required) {
+  const v = (process.env[name] || "").trim();
+  if (required && !v) throw new Error(`Missing required env ${name}`);
+  return v;
+}
+
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+async function notion(pathname, method, body) {
+  const res = await fetch(`https://api.notion.com/v1${pathname}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
+      "Notion-Version": NOTION_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Notion ${method} ${pathname} -> ${res.status}: ${text.slice(0, 400)}`);
+  return text ? JSON.parse(text) : {};
+}
+
+async function queryDatabase(dbId, filter) {
+  const rows = [];
+  let cursor = undefined;
+  do {
+    const body = { page_size: 100 };
+    if (filter) body.filter = filter;
+    if (cursor) body.start_cursor = cursor;
+    const data = await notion(`/databases/${dbId}/query`, "POST", body);
+    rows.push(...(data.results || []));
+    cursor = data.has_more ? data.next_cursor : undefined;
+  } while (cursor);
+  return rows;
+}
+
+function plainText(prop) {
+  if (!prop) return "";
+  if (prop.type === "title" || prop.type === "rich_text") {
+    return (prop[prop.type] || []).map((t) => t.plain_text || "").join("");
+  }
+  if (prop.type === "select") return (prop.select && prop.select.name) || "";
+  if (prop.type === "url") return prop.url || "";
+  return "";
+}
+
+async function main() {
+  const slug = env("APP_SLUG", true);
+  const platform = env("PLATFORM", true);
+  const assetPattern = env("ASSET_NAME", true);
+  const vaultDir = process.env.VAULT_DIR || "vault";
+  if (!process.env.NOTION_TOKEN) throw new Error("Missing required env NOTION_TOKEN");
+  const pkg = readJson("package.json");
+  const host = readJson("host.config.json");
+  const version = pkg.version || "";
+  const appName = host.appName || pkg.productName || pkg.name || slug;
+  const releasesRepo = host.releasesRepo || "";
+  const asset = assetPattern.replaceAll("{version}", version);
+  const downloadUrl = `https://github.com/${releasesRepo}/releases/download/v${version}/${asset}`;
+  const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
+  const failures = [];
+  const check = (ok, label, detail) => {
+    console.log(`${ok ? "PASS" : "FAIL"} ${label}${detail ? ` — ${detail}` : ""}`);
+    if (!ok) failures.push(label);
+  };
+
+  // Manifest + registry (local vault checkout)
+  const manifestPath = path.join(vaultDir, `programs/${slug}/app-manifest.json`);
+  let manifest = null;
+  try {
+    manifest = readJson(manifestPath);
+  } catch { /* missing */ }
+  check(!!manifest, "manifest exists", manifestPath);
+  if (manifest) check(manifest.version === version, "manifest version", `manifest=${manifest.version} expected=${version}`);
+  let registry = { apps: [] };
+  try {
+    registry = readJson(path.join(vaultDir, "programs/software-registry.json"));
+  } catch { /* missing */ }
+  check((registry.apps || []).some((a) => a.id === slug), "registry entry", `slug=${slug}`);
+
+  // Projects row
+  const projectRows = await queryDatabase(PROJECTS_DB, {
+    property: "Registry ID",
+    rich_text: { equals: slug },
+  });
+  const projectRow = projectRows[0];
+  check(!!projectRow, "Projects row exists", `Registry ID=${slug}`);
+  if (projectRow) {
+    check(plainText(projectRow.properties["Version"]) === version, "Projects row version",
+      `row=${plainText(projectRow.properties["Version"])} expected=${version}`);
+    check(plainText(projectRow.properties["Publish Status"]) === "Public build live", "Projects row Publish Status",
+      `row=${plainText(projectRow.properties["Publish Status"])}`);
+  }
+
+  // Apps row
+  const appRows = await queryDatabase(APPS_DB, {
+    property: "Name",
+    title: { equals: appName },
+  });
+  const appRow = appRows[0];
+  check(!!appRow, "Apps row exists", `Name=${appName}`);
+  if (appRow) {
+    check(plainText(appRow.properties["Version"]) === version, "Apps row version",
+      `row=${plainText(appRow.properties["Version"])} expected=${version}`);
+    check(plainText(appRow.properties[downloadProp]) === downloadUrl, `Apps row ${downloadProp}`,
+      `row=${plainText(appRow.properties[downloadProp]) || "(empty)"} expected=${downloadUrl}`);
+  }
+
+  if (failures.length) {
+    console.error(`gate.js FAILED: ${failures.length} check(s) failed: ${failures.join("; ")}`);
+    console.error("Registration did not land. Re-run the publish workflow with publish ticked, or fix the row/manifest by hand.");
+    process.exit(1);
+  }
+  console.log("gate.js PASS — registration verified for " + slug + " v" + version);
+}
+
+main().catch((e) => {
+  console.error(`gate.js FAILED: ${e.message}`);
+  process.exit(1);
+});

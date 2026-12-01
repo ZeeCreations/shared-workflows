@@ -1,0 +1,251 @@
+#!/usr/bin/env node
+// Register an app on publish: manifest + Notion Projects row + Notion Apps row
+// + software-registry.json (same rules as AI-Vault
+// app-library/sync-registry-from-notion.py, reimplemented here because that
+// script needs notion-cli + the GitHub CLI, which do not exist on runners).
+//
+// No dependencies. Node 18+ (global fetch).
+// Reads ./package.json and ./host.config.json from the caller repo checkout
+// (the workflow checks the caller out at the working directory).
+//
+// Env:
+//   APP_SLUG        required, e.g. web-ai-hub
+//   PLATFORM        required, windows | macos
+//   ASSET_NAME      required, e.g. Web-AI-Hub-{version}-win-x64.exe
+//   NOTION_TOKEN    required
+//   VAULT_DIR       path to the AI-Vault checkout, default "vault"
+//   DRY_RUN         "true" prints what would change and writes nothing
+//   PROJECTS_DB_ID  default 31d0df68-bb04-40e5-9cc5-f81e1e93841c
+//   APPS_DB_ID      default 429a6f3f-cca7-814f-bdec-000bc66b8a90
+//   VISIBILITY      used only when creating a Projects row, default "Hybrid"
+
+const fs = require("fs");
+const path = require("path");
+
+const NOTION_VERSION = "2022-06-28";
+const PROJECTS_DB = process.env.PROJECTS_DB_ID || "31d0df68-bb04-40e5-9cc5-f81e1e93841c";
+const APPS_DB = process.env.APPS_DB_ID || "429a6f3f-cca7-814f-bdec-000bc66b8a90";
+
+function env(name, required) {
+  const v = (process.env[name] || "").trim();
+  if (required && !v) throw new Error(`Missing required env ${name}`);
+  return v;
+}
+
+function todayPhoenix() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Phoenix" });
+}
+
+function readJson(file, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+async function notion(pathname, method, body) {
+  const res = await fetch(`https://api.notion.com/v1${pathname}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
+      "Notion-Version": NOTION_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Notion ${method} ${pathname} -> ${res.status}: ${text.slice(0, 400)}`);
+  return text ? JSON.parse(text) : {};
+}
+
+async function queryDatabase(dbId, filter) {
+  const rows = [];
+  let cursor = undefined;
+  do {
+    const body = { page_size: 100 };
+    if (filter) body.filter = filter;
+    if (cursor) body.start_cursor = cursor;
+    const data = await notion(`/databases/${dbId}/query`, "POST", body);
+    rows.push(...(data.results || []));
+    cursor = data.has_more ? data.next_cursor : undefined;
+  } while (cursor);
+  return rows;
+}
+
+function plainText(prop) {
+  if (!prop) return "";
+  if (prop.type === "title" || prop.type === "rich_text") {
+    return (prop[prop.type] || []).map((t) => t.plain_text || "").join("");
+  }
+  if (prop.type === "select") return (prop.select && prop.select.name) || "";
+  if (prop.type === "url") return prop.url || "";
+  if (prop.type === "date") return (prop.date && prop.date.start) || "";
+  return "";
+}
+
+const title = (s) => ({ title: [{ text: { content: s } }] });
+const rich = (s) => ({ rich_text: [{ text: { content: s } }] });
+const sel = (s) => ({ select: { name: s } });
+const urlProp = (s) => ({ url: s });
+const dateProp = (s) => ({ date: { start: s } });
+
+async function main() {
+  const slug = env("APP_SLUG", true);
+  const platform = env("PLATFORM", true);
+  const assetPattern = env("ASSET_NAME", true);
+  const dryRun = (process.env.DRY_RUN || "") === "true";
+  const vaultDir = process.env.VAULT_DIR || "vault";
+  if (!["windows", "macos"].includes(platform)) throw new Error(`PLATFORM must be windows|macos, got ${platform}`);
+  if (!process.env.NOTION_TOKEN) throw new Error("Missing required env NOTION_TOKEN");
+
+  const pkg = readJson("package.json", {});
+  const host = readJson("host.config.json", {});
+  const version = pkg.version || "";
+  if (!version) throw new Error("No version in package.json");
+  // Expose the version to later workflow steps (commit message).
+  if (process.env.GITHUB_ENV) {
+    fs.appendFileSync(process.env.GITHUB_ENV, `APP_VERSION=${version}\n`);
+  }
+  const appName = host.appName || pkg.productName || pkg.name || slug;
+  const releasesRepo = host.releasesRepo || "";
+  const privateRepo = host.privateRepo || process.env.GITHUB_REPOSITORY || "";
+  const description = pkg.description || "";
+  const asset = assetPattern.replaceAll("{version}", version);
+  const downloadUrl = releasesRepo
+    ? `https://github.com/${releasesRepo}/releases/download/v${version}/${asset}`
+    : "";
+  if (!downloadUrl) throw new Error("No releasesRepo in host.config.json, cannot build a download URL");
+  const today = todayPhoenix();
+  const vaultPath = `programs/${slug}/`;
+  const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
+
+  console.log(`Register ${slug} v${version} (${platform})`);
+  console.log(`  app: ${appName}  download: ${downloadUrl}`);
+  if (dryRun) console.log("  DRY RUN — no writes");
+
+  // ---- 1. Manifest (in the vault checkout) ----
+  const manifestPath = path.join(vaultDir, vaultPath, "app-manifest.json");
+  const manifest = readJson(manifestPath, {});
+  const manifestExisted = Object.keys(manifest).length > 0;
+  manifest.id = slug;
+  manifest.name = appName;
+  manifest.version = version;
+  manifest.version_note = `${version} published ${today} as tag v${version} in ${releasesRepo}.`;
+  manifest.vault_path = vaultPath;
+  manifest.protocol = "app-library/1.0";
+  if (privateRepo) manifest.private_repo = privateRepo;
+  if (releasesRepo) manifest.public_repo = releasesRepo;
+  if (!manifest.status) manifest.status = "Current";
+  if (!manifest.visibility) manifest.visibility = releasesRepo ? "Hybrid" : "Private";
+  const sorted = {};
+  for (const k of Object.keys(manifest).sort()) sorted[k] = manifest[k];
+  const manifestText = JSON.stringify(sorted, null, 0) + "\n";
+  if (!dryRun) {
+    fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+    fs.writeFileSync(manifestPath, manifestText);
+  }
+  console.log(`  manifest: ${manifestExisted ? "updated" : "created"} ${vaultPath}app-manifest.json`);
+
+  // ---- 2. Projects row (find by Registry ID, else create) ----
+  const projectRows = await queryDatabase(PROJECTS_DB);
+  const projectRow = projectRows.find((r) => plainText(r.properties["Registry ID"]) === slug);
+  const projectProps = {
+    Version: rich(version),
+    "Publish Status": sel("Public build live"),
+    "Last Public Sync": dateProp(today),
+  };
+  if (releasesRepo) projectProps["Public Repo"] = urlProp(`https://github.com/${releasesRepo}`);
+  if (projectRow) {
+    if (!dryRun) await notion(`/pages/${projectRow.id}`, "PATCH", { properties: projectProps });
+    console.log(`  Projects row: updated "${appName}" (${projectRow.id.slice(0, 8)}...)`);
+  } else {
+    const createProps = {
+      Name: title(appName),
+      "Registry ID": rich(slug),
+      "Vault Path": rich(vaultPath),
+      "Project Status": sel("Current"),
+      "Sync Trigger": sel("On stable release only"),
+      Visibility: sel(process.env.VISIBILITY || "Hybrid"),
+      ...projectProps,
+    };
+    if (!dryRun) {
+      await notion("/pages", "POST", { parent: { database_id: PROJECTS_DB }, properties: createProps });
+    }
+    console.log(`  Projects row: created "${appName}"`);
+  }
+
+  // ---- 3. Apps row (find by Name, else create) ----
+  const appRows = await queryDatabase(APPS_DB);
+  const appRow = appRows.find((r) => plainText(r.properties["Name"]) === appName);
+  const appProps = {
+    Version: rich(version),
+    [downloadProp]: urlProp(downloadUrl),
+    Status: sel("Built"),
+  };
+  if (privateRepo) appProps["Repo"] = urlProp(`https://github.com/${privateRepo}`);
+  if (appRow) {
+    if (!dryRun) await notion(`/pages/${appRow.id}`, "PATCH", { properties: appProps });
+    console.log(`  Apps row: updated "${appName}" (${downloadProp} set)`);
+  } else {
+    const createProps = {
+      Name: title(appName),
+      Status: sel("Built"),
+      Version: rich(version),
+      [downloadProp]: urlProp(downloadUrl),
+      Function: rich(description),
+      Type: sel("Software"),
+      "Level of development": sel("Demo"),
+      "Web App": sel("No"),
+    };
+    if (privateRepo) createProps["Repo"] = urlProp(`https://github.com/${privateRepo}`);
+    if (!dryRun) {
+      await notion("/pages", "POST", { parent: { database_id: APPS_DB }, properties: createProps });
+    }
+    console.log(`  Apps row: created "${appName}" (Type Software, Level Demo — correct in Notion if wrong)`);
+  }
+
+  // ---- 4. Registry sync (same rules as sync-registry-from-notion.py) ----
+  const registryPath = path.join(vaultDir, "programs/software-registry.json");
+  const registry = readJson(registryPath, { apps: [] });
+  const currentIds = (registry.apps || []).map((a) => a.id);
+  const currentMap = new Map((registry.apps || []).map((a) => [a.id, a]));
+  const kept = [];
+  const skipped = [];
+  for (const r of projectRows) {
+    const rid = plainText(r.properties["Registry ID"]).trim();
+    if (!rid) continue;
+    const vault = plainText(r.properties["Vault Path"]).trim();
+    const name = plainText(r.properties["Name"]) || rid;
+    if (!vault) { skipped.push(`${rid} — no Vault Path`); continue; }
+    const v = vault.endsWith("/") ? vault : vault + "/";
+    if (!fs.existsSync(path.join(vaultDir, v, "app-manifest.json"))) {
+      skipped.push(`${rid} — manifest missing: ${v}app-manifest.json`);
+      continue;
+    }
+    kept.push({ id: rid, vault: v, name });
+  }
+  const keptIds = new Set(kept.map((k) => k.id));
+  const newApps = [];
+  for (const id of currentIds) if (keptIds.has(id)) newApps.push(currentMap.get(id));
+  for (const k of kept) {
+    if (!currentIds.includes(k.id)) {
+      newApps.push({ id: k.id, manifest_path: k.vault + "app-manifest.json", vault_path: k.vault });
+    }
+  }
+  const newRegistry = { apps: newApps, protocol: "app-library/1.0", updated: today };
+  const registryText = JSON.stringify(newRegistry, null, 0) + "\n";
+  const registryChanged = registryText !== (fs.existsSync(registryPath) ? fs.readFileSync(registryPath, "utf8") : "");
+  if (registryChanged && !dryRun) fs.writeFileSync(registryPath, registryText);
+  const added = newApps.map((a) => a.id).filter((id) => !currentIds.includes(id));
+  const removed = currentIds.filter((id) => !keptIds.has(id));
+  console.log(`  registry: ${kept.length} apps, added [${added.join(", ")}], removed [${removed.join(", ")}]${registryChanged ? "" : " (unchanged)"}`);
+  for (const s of skipped) console.log(`  registry SKIP: ${s}`);
+
+  console.log(dryRun ? "DRY RUN done — nothing was written." : "Register done.");
+}
+
+main().catch((e) => {
+  console.error(`register.js FAILED: ${e.message}`);
+  process.exit(1);
+});
