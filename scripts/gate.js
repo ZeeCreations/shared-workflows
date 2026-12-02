@@ -9,8 +9,8 @@ const fs = require("fs");
 const path = require("path");
 
 const NOTION_VERSION = "2022-06-28";
-const PROJECTS_DB = process.env.PROJECTS_DB_ID || "31d0df68-bb04-40e5-9cc5-f81e1e93841c";
-const APPS_DB = process.env.APPS_DB_ID || "429a6f3f-cca7-814f-bdec-000bc66b8a90";
+const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
+const APPS_DB = process.env.APPS_DB_ID || "429a6f3f-cca7-81ed-9e24-d9dc1be52910";
 
 function env(name, required) {
   const v = (process.env[name] || "").trim();
