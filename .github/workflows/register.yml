@@ -52,7 +52,7 @@ jobs:
           VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
         run: |
           if (Test-Path vault) { Remove-Item -Recurse -Force vault }
-          git clone --depth 1 --single-branch https://x-access-token:$env:VAULT_TOKEN@github.com/arpeggi5150/AI-Vault.git vault
+          git clone -c core.longpaths=true --depth 1 --single-branch https://x-access-token:$env:VAULT_TOKEN@github.com/arpeggi5150/AI-Vault.git vault
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Register (manifest + Projects + Apps + registry)
         env:
