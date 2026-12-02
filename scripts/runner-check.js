@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runner health check: list the org's self-hosted runners and fail when an
 // expected runner is offline or missing. Read-only.
-// Env: RUNNERS_TOKEN (fine-grained PAT, org Administration: Read),
+// Env: RUNNERS_TOKEN (fine-grained PAT, org Self-hosted runners: Read),
 //   ORG (default ZeeCreations),
 //   EXPECTED_RUNNERS (comma list, default "R7-WIN11,Zees-MacBook-Neo").
 
@@ -21,7 +21,7 @@ async function main() {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`GitHub runners API -> ${res.status}: ${text.slice(0, 300)} (the token needs org Administration: Read on ${org})`);
+    throw new Error(`GitHub runners API -> ${res.status}: ${text.slice(0, 300)} (the token needs org Self-hosted runners: Read on ${org})`);
   }
   const data = await res.json();
   const runners = data.runners || [];

@@ -41,7 +41,7 @@ all three; this repo needs all three too (for the scheduled runs).
 | --- | --- | --- |
 | `VAULT_TOKEN` | Fine-grained PAT "Shared-Pipeline-VAULT" | Contents: Read and write on `arpeggi5150/AI-Vault` only. Expires Dec 1, 2027. |
 | `NOTION_TOKEN` | Notion API token connection "Shared Pipeline" | Read/Update/Insert content; granted the Projects and Apps databases. No expiry. |
-| `RUNNERS_TOKEN` | Fine-grained PAT "Shared-Pipeline-RUNNERS" | Org Administration: Read on `ZeeCreations`. Expires Dec 2, 2027. |
+| `RUNNERS_TOKEN` | Fine-grained PAT "Shared-Pipeline-RUNNERS" | Org Self-hosted runners: Read on `ZeeCreations`. Expires Dec 2, 2027. (Administration: Read alone does NOT work for the runners endpoint — proven Dec 2, 2026, Web AI Hub run #13 got a 403.) |
 
 Tokens are made once, by a human in the browser — GitHub will not let a
 machine mint its own token. The value is shown once at creation; save it in
