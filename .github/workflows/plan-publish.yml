@@ -1,0 +1,97 @@
+# Plan (publish or not) — reusable. "Built means released": a merge to main publishes, with no manual step
+# (Zee's Dec 6 rule; Software Manager v0.9.0 brief §2.1, Dec 8 2026).
+#
+# The exact trigger, for every app that calls this:
+#   publish = true when
+#     - the run is a push to main (a merge) AND this platform's installer for the app's version is not in its public
+#       Releases repo yet (https://github.com/<releasesRepo>/releases/download/v<version>/<asset_name> answers 404), or
+#     - the run is a manual workflow_dispatch with "publish" ticked (re-publish / recovery).
+#   Pull requests never publish. A merge that does not bump the version publishes nothing (that version is already out).
+# Checked per platform (asset_name), so the Windows and Mac workflows each publish their own installer, whichever
+# finishes first. Publish scripts must be idempotent (they are: re-runs skip assets already there).
+#
+# Inputs: asset_name (may contain {version}), manual_publish (pass `inputs.publish == true`), runs_on (JSON list of
+# runner labels; default R7-WIN11), version_file (package.json | VERSION), releases_repo (default: host.config.json
+# releasesRepo / publicRepo of the caller).
+# Reads the caller's files through the API at the pushed commit: no checkout, nothing left in the caller's workspace.
+# Outputs: publish ("true" / "false"), version, reason.
+name: Plan publish
+on:
+  workflow_call:
+    inputs:
+      asset_name:
+        required: true
+        type: string
+      manual_publish:
+        required: false
+        type: boolean
+        default: false
+      runs_on:
+        required: false
+        type: string
+        default: '["self-hosted","Windows"]'
+      version_file:
+        required: false
+        type: string
+        default: package.json
+      releases_repo:
+        required: false
+        type: string
+        default: ""
+      version:
+        description: "Only for this repo's own test: the version, instead of reading version_file"
+        required: false
+        type: string
+        default: ""
+    outputs:
+      publish:
+        value: ${{ jobs.plan.outputs.publish }}
+      version:
+        value: ${{ jobs.plan.outputs.version }}
+      reason:
+        value: ${{ jobs.plan.outputs.reason }}
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
+    outputs:
+      publish: ${{ steps.p.outputs.publish }}
+      version: ${{ steps.p.outputs.version }}
+      reason: ${{ steps.p.outputs.reason }}
+    steps:
+      - id: p
+        uses: actions/github-script@v7
+        env:
+          ASSET_NAME: ${{ inputs.asset_name }}
+          MANUAL: ${{ inputs.manual_publish }}
+          VERSION_FILE: ${{ inputs.version_file }}
+          RELEASES_REPO: ${{ inputs.releases_repo }}
+          VERSION_GIVEN: ${{ inputs.version }}
+        with:
+          script: |
+            const { owner, repo } = context.repo, ref = context.sha;
+            const read = async (p) => { try { const r = await github.rest.repos.getContent({ owner, repo, path: p, ref }); return Buffer.from(r.data.content, "base64").toString("utf8"); } catch (e) { if (e.status === 404) return null; throw e; } };
+            const vf = process.env.VERSION_FILE || "package.json";
+            const raw = process.env.VERSION_GIVEN || await read(vf);
+            if (!raw) throw new Error(`${vf} not found at ${ref}`);
+            const version = (process.env.VERSION_GIVEN || (vf.endsWith(".json") ? JSON.parse(raw).version : raw)).trim();
+            if (!/^\d+\.\d+\.\d+/.test(version)) throw new Error(`no version in ${vf}: "${version}"`);
+            let releasesRepo = process.env.RELEASES_REPO;
+            if (!releasesRepo) { for (const f of ["host.config.json", "data/host.config.json"]) { const t = await read(f); if (t) { const h = JSON.parse(t); releasesRepo = h.releasesRepo || h.publicRepo; if (releasesRepo) break; } } }
+            if (!releasesRepo) throw new Error("no releases repo: pass releases_repo or set releasesRepo in host.config.json");
+            const asset = process.env.ASSET_NAME.replace(/\{version\}/g, version);
+            const url = `https://github.com/${releasesRepo}/releases/download/v${version}/${asset}`;
+            const ev = context.eventName, mainPush = ev === "push" && context.ref === "refs/heads/main";
+            let publish = false, reason;
+            if (ev === "pull_request") reason = "pull requests never publish";
+            else if (process.env.MANUAL === "true") { publish = true; reason = "manual run with publish ticked"; }
+            else if (mainPush) {
+              let code = 0;
+              try { code = (await fetch(url, { method: "HEAD", redirect: "manual" })).status; } catch (e) { code = -1; }
+              if (code === 404) { publish = true; reason = `merged to main and ${asset} is not in ${releasesRepo} v${version} yet`; }
+              else if (code === 302 || code === 200) reason = `v${version} ${asset} is already published`;
+              else { publish = true; reason = `could not tell whether v${version} is published (HTTP ${code}); publishing (the publish step skips what is there)`; core.warning(reason); }
+            } else reason = `${ev} on ${context.ref}: only a merge to main publishes`;
+            core.setOutput("publish", String(publish)); core.setOutput("version", version); core.setOutput("reason", reason);
+            core.notice(`v${version}: publish=${publish} (${reason})`, { title: "plan publish" });
