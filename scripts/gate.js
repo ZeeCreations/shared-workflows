@@ -81,19 +81,23 @@ async function main() {
     if (!ok) failures.push(label);
   };
 
-  // Manifest + registry (local vault checkout)
-  const manifestPath = path.join(vaultDir, `programs/${slug}/app-manifest.json`);
+  // Manifest + registry (local vault checkout). The manifest is the one the registry points at:
+  // that is the file Software Manager reads, so a fresh copy anywhere else does not count.
+  let registry = { apps: [] };
+  try {
+    registry = readJson(path.join(vaultDir, "programs/software-registry.json"));
+  } catch { /* missing */ }
+  const entry = (registry.apps || []).find((a) => a.id === slug);
+  check(!!entry, "registry entry", `slug=${slug}`);
+  const manifestRel = entry?.manifest_path || `${String(host.vaultPath || `programs/${slug}/`).replace(/\/?$/, "/")}app-manifest.json`;
+  const manifestPath = path.join(vaultDir, manifestRel);
   let manifest = null;
   try {
     manifest = readJson(manifestPath);
   } catch { /* missing */ }
   check(!!manifest, "manifest exists", manifestPath);
   if (manifest) check(manifest.version === version, "manifest version", `manifest=${manifest.version} expected=${version}`);
-  let registry = { apps: [] };
-  try {
-    registry = readJson(path.join(vaultDir, "programs/software-registry.json"));
-  } catch { /* missing */ }
-  check((registry.apps || []).some((a) => a.id === slug), "registry entry", `slug=${slug}`);
+  if (manifest && releasesRepo) check(manifest.public_repo === releasesRepo, "manifest public_repo", `manifest=${manifest.public_repo} expected=${releasesRepo}`);
 
   // Projects row
   const projectRows = await queryDatabase(PROJECTS_DB, {

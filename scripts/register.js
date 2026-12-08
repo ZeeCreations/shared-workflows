@@ -36,6 +36,16 @@ function todayPhoenix() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Phoenix" });
 }
 
+/** The app's folder in the vault, with one trailing slash. First non-empty answer wins. */
+function resolveVaultPath(...args) {
+  const slug = args.pop();
+  for (const a of args) {
+    const v = String(a || "").trim().replace(/^\/+/, "");
+    if (v) return v.endsWith("/") ? v : v + "/";
+  }
+  return `programs/${slug}/`;
+}
+
 function readJson(file, fallback) {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -117,12 +127,22 @@ async function main() {
     : "";
   if (!downloadUrl) throw new Error("No releasesRepo in host.config.json, cannot build a download URL");
   const today = todayPhoenix();
-  const vaultPath = `programs/${slug}/`;
   const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
 
   console.log(`Register ${slug} v${version} (${platform})`);
   console.log(`  app: ${appName}  download: ${downloadUrl}`);
   if (dryRun) console.log("  DRY RUN — no writes");
+
+  // Where the app lives in the vault. Apps registered by hand may sit deeper (programs/utilities/<slug>/):
+  // writing programs/<slug>/ for those made a second, unread manifest and left the real one stale.
+  // Order: host.config.json vaultPath, the Projects row's Vault Path, the registry entry, programs/<slug>/.
+  const projectRows = await queryDatabase(PROJECTS_DB);
+  const projectRow = projectRows.find((r) => plainText(r.properties["Registry ID"]) === slug);
+  const registryPath = path.join(vaultDir, "programs/software-registry.json");
+  const registry = readJson(registryPath, { apps: [] });
+  const vaultPath = resolveVaultPath(host.vaultPath, projectRow && plainText(projectRow.properties["Vault Path"]),
+    (registry.apps || []).find((a) => a.id === slug)?.vault_path, slug);
+  console.log(`  vault path: ${vaultPath}`);
 
   // ---- 1. Manifest (in the vault checkout) ----
   const manifestPath = path.join(vaultDir, vaultPath, "app-manifest.json");
@@ -147,9 +167,7 @@ async function main() {
   }
   console.log(`  manifest: ${manifestExisted ? "updated" : "created"} ${vaultPath}app-manifest.json`);
 
-  // ---- 2. Projects row (find by Registry ID, else create) ----
-  const projectRows = await queryDatabase(PROJECTS_DB);
-  const projectRow = projectRows.find((r) => plainText(r.properties["Registry ID"]) === slug);
+  // ---- 2. Projects row (found above by Registry ID, else create) ----
   const projectProps = {
     Version: rich(version),
     "Publish Status": sel("Public build live"),
@@ -206,8 +224,6 @@ async function main() {
   }
 
   // ---- 4. Registry sync (same rules as sync-registry-from-notion.py) ----
-  const registryPath = path.join(vaultDir, "programs/software-registry.json");
-  const registry = readJson(registryPath, { apps: [] });
   const currentIds = (registry.apps || []).map((a) => a.id);
   const currentMap = new Map((registry.apps || []).map((a) => [a.id, a]));
   const kept = [];
@@ -224,6 +240,19 @@ async function main() {
       continue;
     }
     kept.push({ id: rid, vault: v, name });
+  }
+  // An app already in the registry whose manifest is still in the vault stays, unless its Projects row says
+  // "Past — do not register". On Dec 7 a run that did not see two rows dropped Legal Case Manager and
+  // Divination Suite, and Software Manager stopped listing them. Dropping needs the row's own word.
+  const pastIds = new Set(projectRows.filter((r) => plainText(r.properties["Publish Status"]) === "Past — do not register")
+    .map((r) => plainText(r.properties["Registry ID"]).trim()).filter(Boolean));
+  for (const a of registry.apps || []) {
+    if (kept.some((k) => k.id === a.id) || pastIds.has(a.id)) continue;
+    const v = String(a.vault_path || "").replace(/\/?$/, "/");
+    if (v !== "/" && fs.existsSync(path.join(vaultDir, v, "app-manifest.json"))) {
+      kept.push({ id: a.id, vault: v, name: a.id });
+      console.log(`  registry KEEP: ${a.id} — no Projects row seen with a Vault Path, manifest still at ${v}`);
+    }
   }
   const keptIds = new Set(kept.map((k) => k.id));
   const newApps = [];
