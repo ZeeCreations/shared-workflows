@@ -115,8 +115,13 @@ back again.
 ## How the pieces read the app
 
 The register/gate scripts read `./package.json` (version) and
-`./host.config.json` (`appName`, `releasesRepo`, `privateRepo`) from the
-caller repo checkout. `asset_name` may contain `{version}` and it is replaced
+`./host.config.json` (`appName`, `releasesRepo`, `privateRepo`, and optional
+`vaultPath` for an app that lives deeper than `programs/<slug>/`, e.g.
+`programs/utilities/legal-case-manager/`) from the caller repo checkout.
+Without `vaultPath`, register uses the Projects row's Vault Path, then the
+registry entry, then `programs/<slug>/`. The registry sync never drops an app
+whose manifest is still in the vault unless its Projects row says
+"Past — do not register". The gate checks the manifest the registry points at. `asset_name` may contain `{version}` and it is replaced
 with the package version. The download URL is built as
 `https://github.com/<releasesRepo>/releases/download/v<version>/<asset>`.
 
