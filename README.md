@@ -6,9 +6,13 @@ each repo and re-discovering the same gaps.
 
 ## What it does
 
-A publish now does registration by itself:
+A merge now publishes, and a publish does registration by itself:
 
-1. **Build + publish** — the app's own workflow, unchanged.
+0. **Plan** (`plan-publish.yml`) — first job of each build workflow. A push to main (a merge) publishes when this
+   platform's installer for the app's version is not in its public Releases repo yet; a manual run with "publish"
+   ticked publishes too (recovery). Pull requests never publish. No workflow_dispatch, no checkbox needed for a normal
+   release: bump the version, merge, and it ships (Dec 6 rule "built means released", Software Manager v0.9.0 §2).
+1. **Build + publish** — the app's own workflow, its publish step gated on `needs.plan.outputs.publish == 'true'`.
 2. **Register** (`register.yml`) — writes the app manifest into AI-Vault,
    updates the Notion Projects row, updates the Notion Apps row, and re-runs
    the registry sync (same rules as AI-Vault
@@ -59,12 +63,22 @@ back again.
 
 1. Add the three secrets above to the app repo (Settings → Secrets and
    variables → Actions).
-2. In the app's Windows build workflow, after the publish step's job, add:
+2. In the app's Windows build workflow, add the plan job first, make the build job `needs: plan`, gate the publish
+   step on `needs.plan.outputs.publish == 'true'`, and after the build job add register + verify (below). Keep
+   `cancel-in-progress` off for main (`${{ github.ref != 'refs/heads/main' }}`) so a second merge never cancels a
+   release half-way.
 
 ```yaml
+  plan:
+    uses: ZeeCreations/shared-workflows/.github/workflows/plan-publish.yml@main
+    with:
+      asset_name: My-App-{version}-win-x64.exe
+      manual_publish: ${{ inputs.publish == true }}
+      # Mac workflow: runs_on: '["self-hosted","macOS"]' and the .dmg asset name
+
   register:
-    needs: windows
-    if: inputs.publish
+    needs: [plan, windows]
+    if: needs.plan.outputs.publish == 'true'
     uses: ZeeCreations/shared-workflows/.github/workflows/register.yml@main
     with:
       app_slug: my-app
@@ -75,8 +89,8 @@ back again.
       NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
 
   verify-registration:
-    needs: register
-    if: inputs.publish
+    needs: [plan, register]
+    if: needs.plan.outputs.publish == 'true'
     uses: ZeeCreations/shared-workflows/.github/workflows/check-registration.yml@main
     with:
       app_slug: my-app
@@ -133,8 +147,8 @@ Software, Level Demo — correct them in Notion if wrong).
 
 ## Recovery
 
-- **Register failed, publish succeeded:** re-run the publish workflow with
-  publish ticked. The publish script skips assets that already exist, and
+- **Register failed, publish succeeded:** re-run the failed jobs of the merge's
+  run, or run the workflow by hand with publish ticked. The publish script skips assets that already exist, and
   register converges (it merges, never duplicates).
 - **Gate failed after register:** read the failing check in the log. Usually
   a Notion write did not land — re-run the publish workflow.
@@ -152,6 +166,13 @@ Software, Level Demo — correct them in Notion if wrong).
   `fetch`, so nothing needs installing on the runners.
 - Workflows are called `@main` for now. Tag releases (`v1`, `v1.1`) when the
   pipeline stabilises and pin callers to a tag.
+
+## Which apps publish on merge (Dec 8, 2026)
+
+- Web AI Hub: `plan-publish.yml` in both build workflows.
+- Legal Case Manager: its own plan job (same rule: a push to main whose version has no release yet).
+- Software Manager: `release.yml` runs on every push to main that changes `VERSION`, and calls `register.yml` +
+  `check-registration.yml` after publishing.
 
 ## Scripts
 

@@ -1,0 +1,27 @@
+# Self-test of plan-publish.yml on both runners (runs when it changes). A pull request never publishes, so both must
+# answer publish=false with the reason; the version is given (this repo has no package.json).
+name: Test plan publish
+on:
+  pull_request:
+    paths: [".github/workflows/plan-publish.yml", ".github/workflows/test-plan-publish.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    uses: ./.github/workflows/plan-publish.yml
+    with: { asset_name: "Web-AI-Hub-{version}-win-x64.exe", version: "0.3.1", releases_repo: arpeggi5150/Web-AI-Hub-Releases }
+  mac:
+    uses: ./.github/workflows/plan-publish.yml
+    with: { asset_name: "Web-AI-Hub-{version}-mac-arm64.dmg", version: "0.3.1", releases_repo: arpeggi5150/Web-AI-Hub-Releases, runs_on: '["self-hosted","macOS"]' }
+  check:
+    needs: [windows, mac]
+    runs-on: [self-hosted, Windows]
+    steps:
+      - shell: powershell
+        run: |
+          $w = "${{ needs.windows.outputs.publish }}|${{ needs.windows.outputs.version }}|${{ needs.windows.outputs.reason }}"
+          $m = "${{ needs.mac.outputs.publish }}|${{ needs.mac.outputs.version }}|${{ needs.mac.outputs.reason }}"
+          Write-Output "windows: $w"; Write-Output "mac: $m"
+          $ok = "${{ github.event_name }}" -ne "pull_request" -or ($w -like "false|0.3.1|pull requests never publish" -and $m -like "false|0.3.1|pull requests never publish")
+          if (-not $ok) { Write-Output "::error::unexpected plan"; exit 1 }
