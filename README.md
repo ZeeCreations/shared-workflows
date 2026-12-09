@@ -35,6 +35,23 @@ And on a schedule, in this repo:
 - **Runner health** (`runner-health.yml`, every 6 hours) — checks R7-WIN11
   and Zees-MacBook-Neo are online. Fails visibly when one is down.
 
+## Fast releases on the self-hosted runners (Software Manager v0.9.1 §2, Dec 8)
+
+Two shared actions, used the same way by every app (`uses: ZeeCreations/shared-workflows/.github/actions/<name>@main`):
+
+- **`runner-cache`** — the build cache (node_modules, toolchains) lives on the runner's own disk, in
+  `<runner work folder>/runner-cache/<key>`, not in GitHub's cache service. Restore and save are a folder rename
+  (seconds), nothing is uploaded or downloaded, and entries unused for 14 days (or past the newest 6) are pruned.
+  Replaces `actions/cache`, which uploaded ~190-206 MB from the runner to GitHub on every miss (5-7 minutes at
+  0.0-0.2 MB/s in the v0.9.0 release run, Dec 8). Call `mode: restore` after checkout and `mode: save` with
+  `if: always()` at the end of the job (see `.github/actions/runner-cache/action.yml`).
+- **`release-upload`** — `scripts/release-upload.js`: a build's files into its draft release, 4 at a time, biggest
+  first, every attempt time-limited by size, slow or failed attempts retried with backoff (10/20/40/80 s). The Dec 7
+  rule stands: `f-<sha256>` files go up only when the draft lacks them and never with `--clobber`; named files keep
+  `--clobber`. Tests: `node --test tests/release-upload.test.js` (a stand-in gh, no network).
+
+Same assets, same delta feed, same registration chain, same publish-on-merge trigger: only the speed changes.
+
 ## Secrets
 
 Org secrets do NOT work for private repos on the free plan, so each secret
