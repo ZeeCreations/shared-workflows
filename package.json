@@ -1,0 +1,6 @@
+{
+  "name": "shared-workflows",
+  "private": true,
+  "type": "commonjs",
+  "description": "The scripts are CommonJS. This file keeps them CommonJS when this repo is checked out INSIDE an app whose own package.json says \"type\": \"module\" (register.yml and check-registration.yml check it out at pipeline/): without it, Node loads pipeline/scripts/*.js as ES modules and they stop at require (Software Manager v0.9.1 release run 48312267065, register-windows)."
+}
