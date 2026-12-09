@@ -1,0 +1,26 @@
+# release-upload — a build's files into its (draft) release: several at once, each attempt time-limited, slow or failed
+# attempts retried with backoff; the Dec 7 rule for shared f-<sha256> files kept (never --clobber, only when missing).
+# See scripts/release-upload.js. Software Manager v0.9.1 §2 (Zee approved Dec 8, 2026).
+#
+#   - uses: ZeeCreations/shared-workflows/.github/actions/release-upload@main
+#     with: { tag: "v${{ steps.v.outputs.version }}", dir: out/pkg }
+#     env: { GH_TOKEN: "${{ github.token }}" }
+name: release-upload
+description: Upload a folder of release files to a draft release, in parallel, with retry and backoff
+inputs:
+  tag: { description: "The release tag (the draft must exist)", required: true }
+  dir: { description: "The folder whose files are uploaded", required: true }
+  repo: { description: "owner/name (default: this repository)", required: false, default: "" }
+  parallel: { description: "Files at a time", required: false, default: "4" }
+  attempts: { description: "Attempts per file", required: false, default: "5" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        DIR: ${{ inputs.dir }}
+        REPO_IN: ${{ inputs.repo }}
+        PAR: ${{ inputs.parallel }}
+        ATT: ${{ inputs.attempts }}
+      run: node "$GITHUB_ACTION_PATH/../../../scripts/release-upload.js" --tag "$TAG" --dir "$DIR" --repo "${REPO_IN:-$GITHUB_REPOSITORY}" --parallel "$PAR" --attempts "$ATT"

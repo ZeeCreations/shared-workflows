@@ -1,0 +1,46 @@
+# runner-cache — a cache on the self-hosted runner's OWN disk (Software Manager v0.9.1 §2, Zee approved Dec 8, 2026).
+#
+# Why: actions/cache uploads the folder to GitHub on every miss and downloads it on every hit. From R7-WIN11 /
+# Zees-MacBook-Neo that is ~190-206 MB over the internet each time (5-7 min at 0.0-0.2 MB/s in the v0.9.0 release run,
+# Dec 8), for a folder that only ever lives on that same machine. Cache, don't re-download: the storage moves to where
+# the runners already are.
+#
+# How: entries live in <runner work folder>/runner-cache/<key>/data (same disk as the workspace, so restore and save are
+# a folder RENAME: seconds, not minutes; nothing goes to GitHub). The key is yours (put the lockfile hash in it).
+# Restore moves the entry into place; save moves the folder back (call it with `if: always()` at the end of the job).
+# Entries not used for 14 days are pruned on save, and at most `keep` entries are kept, newest first.
+# Two jobs on the same runner never share a folder (one runner runs one job at a time; R7-WIN11-2 has its own work folder).
+#
+#   - id: nm
+#     uses: ZeeCreations/shared-workflows/.github/actions/runner-cache@main
+#     with: { mode: restore, path: node_modules, key: "nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}" }
+#   - if: steps.nm.outputs.cache-hit != 'true'
+#     run: npm ci
+#   ...
+#   - if: always()
+#     uses: ZeeCreations/shared-workflows/.github/actions/runner-cache@main
+#     with: { mode: save, path: node_modules, key: "nm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}" }
+name: runner-cache
+description: Restore / save a folder from the self-hosted runner's own disk (no upload to GitHub)
+inputs:
+  mode: { description: "restore | save", required: true }
+  path: { description: "The folder to cache, relative to the workspace (e.g. node_modules)", required: true }
+  key: { description: "The cache key (include the lockfile hash)", required: true }
+  keep: { description: "Most entries kept on this runner", required: false, default: "6" }
+  max-age-days: { description: "Entries unused this long are removed on save", required: false, default: "14" }
+outputs:
+  cache-hit:
+    description: "'true' when restore found the key on this runner's disk"
+    value: ${{ steps.c.outputs.hit }}
+runs:
+  using: composite
+  steps:
+    - id: c
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        TARGET: ${{ inputs.path }}
+        KEY: ${{ inputs.key }}
+        KEEP: ${{ inputs.keep }}
+        AGE: ${{ inputs.max-age-days }}
+      run: bash "$GITHUB_ACTION_PATH/cache.sh"
