@@ -70,7 +70,7 @@ jobs:
         run: |
           git -C vault config user.name "github-actions[bot]"
           git -C vault config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C vault add "programs/${{ inputs.app_slug }}/app-manifest.json" programs/software-registry.json
+          $manifest = "programs/${{ inputs.app_slug }}/app-manifest.json"; if (Test-Path "host.config.json") { try { $hostCfg = Get-Content "host.config.json" -Raw | ConvertFrom-Json; if ($hostCfg.vaultPath) { $candidate = ($hostCfg.vaultPath.TrimEnd("/").Replace("\", "/")) + "/app-manifest.json"; if (Test-Path (Join-Path "vault" $candidate)) { $manifest = $candidate } } } catch { Write-Host "Could not read host.config.json vaultPath: $_" } }; if (-not (Test-Path (Join-Path "vault" $manifest))) { $found = Get-ChildItem -Path "vault/programs" -Recurse -Filter "app-manifest.json" -ErrorAction SilentlyContinue | Where-Object { $_.Directory.Name -eq "${{ inputs.app_slug }}" } | Select-Object -First 1; if ($found) { $manifest = $found.FullName.Substring((Resolve-Path "vault").Path.Length + 1).Replace("\", "/") } }; Write-Host "Manifest path: $manifest"; git -C vault add $manifest programs/software-registry.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git -C vault diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { echo "No vault changes to push."; exit 0 }
