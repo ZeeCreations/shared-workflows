@@ -1,0 +1,22 @@
+# Never generic names in Task Manager (Hard Rule, Zee Dec 9 2026) — one line in any app's workflow:
+#   - uses: ZeeCreations/shared-workflows/.github/actions/name-check@main
+#     with: { exe: "dist/win-unpacked/My App.exe", enforce: "true" }   # both optional
+# Checks package.json (productName set and not generic; description = productName, because electron-builder writes the
+# description into the exe's FileDescription, which is the name Task Manager's Processes list shows) and, on Windows,
+# the built exe's own FileDescription / ProductName. Warns on every run; with enforce: "true" a wrong name fails the job.
+name: name-check
+description: The app's real name everywhere Windows and macOS show it, never "Electron"
+inputs:
+  dir: { description: "The app's folder (package.json)", required: false, default: "." }
+  exe: { description: "A built Windows program to read (optional)", required: false, default: "" }
+  enforce: { description: "true: a wrong name fails the job (default: warn only)", required: false, default: "false" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env: { DIR_IN: "${{ inputs.dir }}", EXE_IN: "${{ inputs.exe }}", ENF: "${{ inputs.enforce }}" }
+      run: |
+        set -- --dir "$DIR_IN"
+        if [ -n "$EXE_IN" ]; then set -- "$@" --exe "$EXE_IN"; fi
+        if [ "$ENF" = "true" ]; then set -- "$@" --enforce; fi
+        node "$GITHUB_ACTION_PATH/../../../scripts/name-check.js" "$@"

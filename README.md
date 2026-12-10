@@ -52,6 +52,29 @@ Two shared actions, used the same way by every app (`uses: ZeeCreations/shared-w
 
 Same assets, same delta feed, same registration chain, same publish-on-merge trigger: only the speed changes.
 
+## Never generic names in Task Manager (Hard Rule, Zee Dec 9 2026; Software Manager v0.9.2 §2)
+
+`name-check` — one line in any app's workflow, after the build:
+
+```yaml
+- uses: ZeeCreations/shared-workflows/.github/actions/name-check@main
+  with: { exe: "dist/win-unpacked/My App.exe", enforce: "true" }   # both optional
+```
+
+`scripts/name-check.js` reads the app's `package.json` (and `electron-builder.json`): `productName` must be the app's
+real name, never "Electron", and `description` must equal `productName`, because electron-builder writes the
+description into the exe's FileDescription, which is the name Task Manager's Processes list shows (a tagline there
+becomes the process name). With `exe` it also reads the built Windows program's FileDescription / ProductName. It warns
+on every run; `enforce: "true"` makes a wrong name fail the job. Tests: `node --test tests/name-check.test.js`.
+
+## Scripts stay CommonJS inside "type": "module" apps
+
+`register.yml` and `check-registration.yml` check this repo out at `pipeline/` INSIDE the calling app's workspace. When
+the app's own `package.json` says `"type": "module"` (Software Manager, Legal Case Manager), Node used to load
+`pipeline/scripts/*.js` as ES modules and they stopped at `require` (Software Manager v0.9.1 release run 48312267065,
+register-windows, Dec 9 2026). This repo's own `package.json` (`"type": "commonjs"`) is the nearest one to the scripts,
+so they always load as CommonJS.
+
 ## Secrets
 
 Org secrets do NOT work for private repos on the free plan, so each secret
