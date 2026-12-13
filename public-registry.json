@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-13T08:02:52.250Z",
+ "generated_at": "2026-12-13T09:38:32.206Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-13",
  "count": 79,
@@ -191,7 +191,7 @@
     "id": "kami-garden",
     "name": "Kami Garden",
     "kind": "godot",
-    "version": "1.2.2000",
+    "version": "1.2.2600",
     "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
     "genre": "Simulation",
     "tags": [
@@ -323,9 +323,51 @@
   },
   {
    "id": "kami-garden-content-editor",
-   "public": false,
+   "public": true,
    "manifest_path": "programs/kami-garden-content-editor/app-manifest.json",
-   "vault_path": "programs/kami-garden-content-editor/"
+   "vault_path": "programs/kami-garden-content-editor/",
+   "manifest": {
+    "id": "kami-garden-content-editor",
+    "name": "Kami Garden Content Editor",
+    "kind": "electron",
+    "version": "2.0.0",
+    "description": "Desktop editor for Kami Garden content (gems, fruits, masks, consumables and items) with safe save and safe update.",
+    "genre": "Game tools",
+    "tags": [
+     "electron",
+     "tool",
+     "kami-garden"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Kami-Garden-Content-Editor-Releases",
+    "install": {
+     "method": "installer",
+     "note": "Download the Setup exe (or the portable exe) from ZeeCreations/Kami-Garden-Content-Editor-Releases release v2.0.0."
+    },
+    "launch": {
+     "command": "Kami Garden Content Editor.exe",
+     "launch_note": "Installed exe name not verified against a release asset; electron-builder productName is Kami Garden Content Editor — confirm on first install."
+    },
+    "entry": {
+     "file": "desktop/main.cjs"
+    },
+    "update": {
+     "check": "release-tag",
+     "method": "installer"
+    },
+    "requires": [],
+    "release": {
+     "asset": "Setup.*\\.exe$",
+     "tag_prefix": "v"
+    },
+    "data_dirs": [],
+    "exception": null
+   },
+   "release": null
   },
   {
    "id": "home-assistant-desktop",
@@ -1232,7 +1274,7 @@
     "id": "software-manager",
     "name": "Software Manager",
     "kind": "electron",
-    "version": "0.9.3",
+    "version": "0.9.4",
     "description": "One software that keeps everything updated, set up, and synced. A one-touch Update button in the top menu next to Settings (one tap updates everything the Updates tab counts, one at a time, ask-first). Eleven tabs: My Apps (every app Zee built, from the App Library registry, as a list or cards view, filtered by kind and genre: install (silent where the installer supports it), update (delta), Update All, uninstall, per-app Mac Allow for blocked apps, first-run Install all my apps; apps already on the machine show Installed with their own version or say plainly it can't be read), Updates (Windows / games / winget / GPU, or macOS updates on a Mac, each on a click; Common apps via free Ninite on Windows or Homebrew Cask on a Mac), Runners (keep this machine's runner online; one-tap Set up a runner on this machine), Tailscale (install on a tap, sign in once, tailnet machines, each Batcave node reachable or not), Health (records drift check with previewed fixes and an audit log), Build a new app (shows the whole flow first, one plain instruction per step; a four-step wizard: sign in, make the Setup token in the tab, name + brief, then prepare a new app's GitHub repos, releases secret, runner check, Vault brief, Notion rows and Claude App check from a queue, with an embedded github.com browser for sign-in and token walk-throughs; Settings can auto-fill setup values), Scheduled Tasks (lists this machine's scheduled tasks / launch agents with last result and next run; enable or disable on a click, never deletes), New machine (plain questions one at a time, skip any, saved after each answer; the locked starter loadout plus Raindrop tags, installed only on a tap; a setup preset with no secrets, saved locally, exported, emailed or synced through AI-Vault), Drawer (self-hosted apps with a big media pane, up to two system panes and a live green / red dot; optional read-only Proxmox / Unraid health, also in Health → Systems), AI apps (Muse, Gemini, Claude, ChatGPT, DeepSeek opened in their own app, Chrome or the browser) and Inventory (read-only Notion views: stale, human verified, who has access). New apps publish with the org's Releases GitHub App (no per-app releases token; see releases-app.md). Fix this app on every installed card (file check + launch test, reinstall the latest over the top keeping user data, reopen; Check all apps / Fix all; Not opening — tap Fix). Update immediately (default on, v0.9.0): installed apps update on their own within minutes (on open, on wake, every 5 minutes), an open app updates when it is closed, every update is launch-tested and rolled back on its own if it won't open; Sync now; new and third-party installs still ask first. Three themes, each in light and dark, picked in Settings (Aurora Glass, Premium Minimal, Neo-Brutalist); a fresh install follows the computer's light / dark until a mode is picked. A per-machine install in Program Files updates in the app after one Windows administrator prompt. Check reads versions from the manifests and asks GitHub about release files once per version; at GitHub's hourly limit it shows the last check and a direct download link. Sign in with GitHub is one click (browser sign-in code, read-only GitHub App, token kept in the system key store). Every GitHub API call carries the saved GitHub sign-in (5,000 an hour instead of 60); release downloads never do. Electron 33 + Node host on 127.0.0.1.",
     "genre": "Utilities",
     "platforms": [
@@ -1267,52 +1309,52 @@
    },
    "release": {
     "repo": "ZeeCreations/Software-Manager-Releases",
-    "tag_name": "v0.9.3",
-    "published_at": "2026-12-11T02:15:51Z",
-    "html_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/tag/v0.9.3",
-    "download_base": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/",
+    "tag_name": "v0.9.4",
+    "published_at": "2026-12-13T08:44:03Z",
+    "html_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/tag/v0.9.4",
+    "download_base": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/",
     "assets": [
      {
-      "name": "SoftwareManager-0.9.3-setup.exe",
-      "size": 81975307,
-      "digest": "sha256:ae7f521e5cb9a3c5175e33819f04b2193cb17ba2156d711abea537c86eb918b4",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/SoftwareManager-0.9.3-setup.exe"
-     },
-     {
-      "name": "SoftwareManager-0.9.3-mac-arm64.zip",
-      "size": 95055160,
-      "digest": "sha256:a78f4ee24c44001e24e29bb474f8856b32155fb30e9fcd218a1239164552e87b",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/SoftwareManager-0.9.3-mac-arm64.zip"
-     },
-     {
-      "name": "SoftwareManager-0.9.3-win-x64.zip",
-      "size": 111501950,
-      "digest": "sha256:601bc3c9dae5d1053ca1dc3832d3a33b308d4609677ace2fc6289ae8407596fb",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/SoftwareManager-0.9.3-win-x64.zip"
-     },
-     {
-      "name": "SoftwareManager-0.9.3-mac-arm64.dmg",
-      "size": 98423165,
-      "digest": "sha256:d0962cf86027db147ba180137a9a62ad7555c3551c6982ed565ab0fc0387754d",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/SoftwareManager-0.9.3-mac-arm64.dmg"
+      "name": "SoftwareManager-0.9.4-mac-arm64.zip",
+      "size": 95069205,
+      "digest": "sha256:05ff832b2bc843cdf8f5b1ee17b8e86e6466064089eede9b3f342f4799e10961",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/SoftwareManager-0.9.4-mac-arm64.zip"
      },
      {
       "name": "SHA256SUMS.txt",
       "size": 594,
-      "digest": "sha256:90717d46fefab1dd57a9586e0d2103198ebeecefa2e08bf1d66531ec7f683bb1",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/SHA256SUMS.txt"
+      "digest": "sha256:0ac7aedb25063b2274420f957b6cda27919dac2b6077c414bc4052e42a005d74",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/SHA256SUMS.txt"
+     },
+     {
+      "name": "SoftwareManager-0.9.4-mac-arm64.dmg",
+      "size": 98434928,
+      "digest": "sha256:5e896761470e86ef33c78379de2f14ef52a8c2c1164b9268a0c090f0c4c14dda",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/SoftwareManager-0.9.4-mac-arm64.dmg"
+     },
+     {
+      "name": "SoftwareManager-0.9.4-setup.exe",
+      "size": 81986630,
+      "digest": "sha256:053eb7485813028c8dddae549c44b615d5495fa6a7947624f8a32aee8c66356a",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/SoftwareManager-0.9.4-setup.exe"
+     },
+     {
+      "name": "SoftwareManager-0.9.4-win-x64.zip",
+      "size": 111516159,
+      "digest": "sha256:f6f1d9de97996ec36e2e6f47e1189eb421b49284147274bd361fce3afe473dbb",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/SoftwareManager-0.9.4-win-x64.zip"
      },
      {
       "name": "update-manifest-mac-arm64.json",
-      "size": 19440,
-      "digest": "sha256:e915bec53247a4f06f036dd4d2eaf437941930be701a943faecdb329e1e4833b",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/update-manifest-mac-arm64.json"
+      "size": 19441,
+      "digest": "sha256:87debcc07457c4de5c61c9f96e9f0ce3259ea76fbf6674c6bb8de968eb258cbd",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/update-manifest-mac-arm64.json"
      },
      {
       "name": "update-manifest-win-x64.json",
-      "size": 9472,
-      "digest": "sha256:b7f6e10e48ced77cce7ecd20e36fb4184e15498130aacb114245b54b16b641b6",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.3/update-manifest-win-x64.json"
+      "size": 9473,
+      "digest": "sha256:af5e27c8296835d0bb2973dde3439e69498a7ece887bbba5a002248f3b1fad4d",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.4/update-manifest-win-x64.json"
      }
     ],
     "blob_count": 167
@@ -3298,15 +3340,104 @@
   },
   {
    "id": "kami-garden-camera-editor",
-   "public": false,
+   "public": true,
    "manifest_path": "programs/kami-garden-camera-editor/app-manifest.json",
-   "vault_path": "programs/kami-garden-camera-editor/"
+   "vault_path": "programs/kami-garden-camera-editor/",
+   "manifest": {
+    "id": "kami-garden-camera-editor",
+    "name": "Kami Garden Camera Editor",
+    "kind": "godot",
+    "version": "0.1.0",
+    "description": "Desktop tool to set up the Kami Garden cameras: one list of every camera, place and point each one on a top-down map, field of view, near/far, follow target and mode, cutscene cameras (start, end, duration), and a preview of what each camera sees; saves to the same cameras.json layer the game reads.",
+    "genre": "Game tools",
+    "tags": [
+     "godot",
+     "tool",
+     "kami-garden"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Kami-Garden-Camera-Editor-Releases",
+    "install": {
+     "method": "portable",
+     "note": "Download CameraEditor.exe + CameraEditor.pck from ZeeCreations/Kami-Garden-Camera-Editor-Releases release v0.1.0; keep both files together in one folder, copy the folder anywhere."
+    },
+    "launch": {
+     "command": "CameraEditor.exe",
+     "launch_note": "Also opens inside the game: Settings > Debug > Camera Editor (its preview then shows the live world)."
+    },
+    "entry": {
+     "file": "games/ProjectChaos/remake/game/scripts/tools/camera_editor/camera_editor.gd"
+    },
+    "update": {
+     "check": "folder-manifest",
+     "method": "delta"
+    },
+    "requires": [],
+    "release": {
+     "asset": "\\.exe$",
+     "tag_prefix": "v"
+    },
+    "data_dirs": [
+     "%APPDATA%/Godot/app_userdata/Kami Garden/content/data"
+    ],
+    "exception": null
+   },
+   "release": null
   },
   {
    "id": "kami-garden-debug-editor",
-   "public": false,
+   "public": true,
    "manifest_path": "programs/kami-garden-debug-editor/app-manifest.json",
-   "vault_path": "programs/kami-garden-debug-editor/"
+   "vault_path": "programs/kami-garden-debug-editor/",
+   "manifest": {
+    "id": "kami-garden-debug-editor",
+    "name": "Kami Garden Debug Editor",
+    "kind": "godot",
+    "version": "0.1.0",
+    "description": "Desktop tool to manage Kami Garden's debug menu: rename, describe, tag, disable, add, remove and reorder debug functions and their categories. Reads and writes data/debug_functions.json (the user layer), the same file the game's debug menu reads; every locked thing in the lock registry gets its own function automatically.",
+    "genre": "Game tools",
+    "tags": [
+     "godot",
+     "tool",
+     "kami-garden",
+     "kge"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Kami-Garden-Debug-Editor-Releases",
+    "install": {
+     "method": "portable",
+     "note": "Download DebugEditor.exe + DebugEditor.pck from ZeeCreations/Kami-Garden-Debug-Editor-Releases release v0.1.0; keep both files together in one folder, copy the folder anywhere."
+    },
+    "launch": {
+     "command": "DebugEditor.exe",
+     "launch_note": "Built from the game project with Godot 4.7.2; first run on Zee's PC not verified yet."
+    },
+    "entry": {
+     "file": "games/ProjectChaos/remake/game/scripts/tools/debug_editor/debug_editor.gd"
+    },
+    "update": {
+     "check": "folder-manifest",
+     "method": "delta"
+    },
+    "requires": [],
+    "release": {
+     "asset": "\\.exe$",
+     "tag_prefix": "v"
+    },
+    "data_dirs": [
+     "%APPDATA%/Godot/app_userdata/Kami Garden/content/data"
+    ],
+    "exception": null
+   },
+   "release": null
   },
   {
    "id": "kami-garden-dialogue-editor",
@@ -3842,9 +3973,54 @@
   },
   {
    "id": "kami-garden-menu-editor",
-   "public": false,
+   "public": true,
    "manifest_path": "programs/kami-garden-menu-editor/app-manifest.json",
-   "vault_path": "programs/kami-garden-menu-editor/"
+   "vault_path": "programs/kami-garden-menu-editor/",
+   "manifest": {
+    "id": "kami-garden-menu-editor",
+    "name": "Kami Garden Menu Editor",
+    "kind": "godot",
+    "version": "0.1.0",
+    "description": "Editors Suite #30: desktop tool to lay out the Kami Garden pause menu: the Start row's tabs (order, names, shown or hidden), Quest and Equipment sub-tab names, the Bag's tabs and filters, layout numbers (screen fill, growth, player preview sizes), tab counts and starting filters, a missing-image list and a validation gate (two homes, empty tabs, items with no home, sizes that can't fit), with a live preview of the menu; saves to the same data layer the game reads.",
+    "genre": "Game tools",
+    "tags": [
+     "godot",
+     "tool",
+     "kami-garden"
+    ],
+    "platforms": [
+     "windows",
+     "mac"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Kami-Garden-Menu-Editor-Releases",
+    "install": {
+     "method": "portable",
+     "note": "Download MenuEditor.exe + MenuEditor.pck from ZeeCreations/Kami-Garden-Menu-Editor-Releases release v0.1.0; keep both files together in one folder, copy the folder anywhere."
+    },
+    "launch": {
+     "command": "MenuEditor.exe",
+     "launch_note": "Also opens inside the Editors Suite (title screen > Open Editor, or in game with debug's Editors in game on)."
+    },
+    "entry": {
+     "file": "games/ProjectChaos/remake/game/scripts/tools/menu_editor/menu_editor.gd"
+    },
+    "update": {
+     "check": "folder-manifest",
+     "method": "delta"
+    },
+    "requires": [],
+    "release": {
+     "asset": "\\.exe$",
+     "tag_prefix": "v"
+    },
+    "data_dirs": [
+     "%APPDATA%/Godot/app_userdata/Kami Garden/content/data"
+    ],
+    "exception": null
+   },
+   "release": null
   },
   {
    "id": "kami-garden-mini-apps-editor",
@@ -3992,9 +4168,53 @@
   },
   {
    "id": "kami-garden-music-editor",
-   "public": false,
+   "public": true,
    "manifest_path": "programs/kami-garden-music-editor/app-manifest.json",
-   "vault_path": "programs/kami-garden-music-editor/"
+   "vault_path": "programs/kami-garden-music-editor/",
+   "manifest": {
+    "id": "kami-garden-music-editor",
+    "name": "Kami Garden Music Editor",
+    "kind": "godot",
+    "version": "0.1.0",
+    "description": "Desktop tool (and in-game editor) for Kami Garden's songs: Music Triggers (4-24 notes), Playable Songs and Full Soundtrack Songs with toggles, note-button map, instrument names and order, song order, and .tabgarden read/write shared with TabGarden and Solara.",
+    "genre": "Game tools",
+    "tags": [
+     "godot",
+     "tool",
+     "kami-garden"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Kami-Garden-Music-Editor-Releases",
+    "install": {
+     "method": "portable",
+     "note": "Download MusicEditor.exe + MusicEditor.pck from ZeeCreations/Kami-Garden-Music-Editor-Releases release v0.1.0; keep both files together in one folder, copy the folder anywhere."
+    },
+    "launch": {
+     "command": "MusicEditor.exe",
+     "launch_note": "Also opens inside the game: Settings > Debug > Music Editor, or the title's Music Editor button."
+    },
+    "entry": {
+     "file": "games/ProjectChaos/remake/game/scripts/tools/music_editor/music_editor.gd"
+    },
+    "update": {
+     "check": "folder-manifest",
+     "method": "delta"
+    },
+    "requires": [],
+    "release": {
+     "asset": "\\.exe$",
+     "tag_prefix": "v"
+    },
+    "data_dirs": [
+     "%APPDATA%/Godot/app_userdata/Kami Garden/content/data"
+    ],
+    "exception": null
+   },
+   "release": null
   },
   {
    "id": "kami-garden-nature-designer",
