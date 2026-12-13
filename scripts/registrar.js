@@ -24,6 +24,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
 
+const RECENT_MS = 6 * 3600000;
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 
 /** "1.2.3" from "v1.2.3" (only plain v-tags: register.js and gate.js build download links as /download/v<version>/). */
@@ -55,7 +56,7 @@ function installersOf(assets, version) {
   return out;
 }
 /** What to do with one app. Pure. → { action: "register"|"current"|"skip", why, version, tag, installers } */
-function decide(manifest, release) {
+function decide(manifest, release, now = Date.now()) {
   const pub = String(manifest?.public_repo || "").trim();
   if (!REPO_RE.test(pub)) return { action: "skip", why: "no public -Releases repo" };
   if (!release) return { action: "current", why: "no public release yet" };
@@ -68,7 +69,16 @@ function decide(manifest, release) {
     if (pv && (!mv || compareVersions(pv, mv) > 0)) return { action: "skip", why: `release ${release.tag_name} is newer than manifest ${mv || "none"} but its tag is not a plain v<version>: register it by hand`, tag: release.tag_name };
     return { action: "current", why: "prefixed tag, not newer" };
   }
-  if (mv && compareVersions(version, mv) <= 0) return { action: "current", why: `manifest ${mv} ≥ release ${version}` };
+  if (mv && compareVersions(version, mv) < 0) return { action: "current", why: `manifest ${mv} > release ${version} (release still building)` };
+  if (mv && compareVersions(version, mv) === 0) {
+    // Same version: registered already. A release only hours old may still be getting its other platform's installer
+    // (Web AI Hub publishes Windows and Mac from two workflows): each platform is read back, and one that does not read
+    // back is registered then. Older releases are left to the daily drift audit (no Notion calls every 5 minutes).
+    const age = now - Date.parse(release.published_at || "");
+    const installers = installersOf(release.assets, version);
+    if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers };
+    return { action: "current", why: `manifest ${mv} = release ${version}` };
+  }
   const installers = installersOf(release.assets, version);
   if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg)`, tag: release.tag_name };
   return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers };
@@ -104,24 +114,32 @@ async function main() {
     if (d.action === "current") continue;
     if (d.action === "skip") { if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } continue; }
     console.log(`\n== ${id}: ${d.why} (${d.installers.map((i) => i.platform).join(" + ")})`);
-    if (dry) { report.registered.push({ id, version: d.version, dry: true, installers: d.installers }); continue; }
+    if (d.action === "verify" && !process.env.NOTION_TOKEN) continue;
+    if (dry) { if (d.action === "register") report.registered.push({ id, version: d.version, dry: true, installers: d.installers }); continue; }
     // The two files register.js / gate.js read from "the app repo", written from the manifest + release.
     const work = fs.mkdtempSync(path.join(os.tmpdir(), `reg-${id}-`));
     const vp = String(e.vault_path || m.vault_path || `programs/${id}/`);
     fs.writeFileSync(path.join(work, "package.json"), JSON.stringify({ name: id, productName: m.name || id, version: d.version, description: String(m.description || "").slice(0, 500) }));
     fs.writeFileSync(path.join(work, "host.config.json"), JSON.stringify({ appName: m.name || id, releasesRepo: m.public_repo, privateRepo: m.private_repo || "", vaultPath: vp }));
     let ok = true, step = "";
-    for (const i of d.installers) {
+    let todo = d.installers;
+    if (d.action === "verify") {
+      todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault }).ok; });
+      if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); continue; }
+      console.log(`  ${todo.map((i) => i.platform).join(" + ")} did not read back: registering ${todo.length === 1 ? "it" : "them"}`);
+    }
+    for (const i of todo) {
       const env = { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, DRY_RUN: "false", GITHUB_ENV: "" };
       console.log(`  register ${i.platform} (${i.asset_name})`);
       if (!run("register.js", work, env).ok) { ok = false; step = `register ${i.platform}`; break; }
     }
     // Read-back (Z, Dec 13: "registration read-back verified"): every platform must pass the gate.
-    if (ok) for (const i of d.installers) {
+    if (ok) for (const i of todo) {
       console.log(`  read back ${i.platform}`);
       if (!run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault }).ok) { ok = false; step = `read-back ${i.platform}`; break; }
     }
-    if (ok) report.registered.push({ id, version: d.version, platforms: d.installers.map((i) => i.platform) });
+    fs.rmSync(work, { recursive: true, force: true });
+    if (ok) report.registered.push({ id, version: d.version, platforms: todo.map((i) => i.platform) });
     else { report.failed.push({ id, version: d.version, step }); console.log(`::error::${id} v${d.version}: ${step} failed`); }
   }
   fs.writeFileSync(process.env.REPORT || "registrar-report.json", JSON.stringify(report, null, 1) + "\n");

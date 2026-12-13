@@ -50,3 +50,11 @@ test("await-registration: only manifest AND release at this version count", () =
   doc.apps[0].release.tag_name = "v1.0.0";
   assert.match(registeredIn(doc, "a", "1.1.0").words, /newest public release is v1.0.0/);
 });
+
+test("decide: same version, release under 6 h old → read back each platform (Windows and Mac publish separately); older → nothing", () => {
+  const now = Date.parse("2026-12-13T12:00:00Z");
+  const r = { ...rel("v0.6.0", ["Web-AI-Hub-0.6.0-win-x64.exe", "Web-AI-Hub-0.6.0-mac-arm64.dmg"]), published_at: "2026-12-13T10:00:00Z" };
+  const d = decide(m("0.6.0"), r, now);
+  assert.strictEqual(d.action, "verify"); assert.deepStrictEqual(d.installers.map((i) => i.platform), ["windows", "macos"]);
+  assert.strictEqual(decide(m("0.6.0"), { ...r, published_at: "2026-12-12T10:00:00Z" }, now).action, "current");
+});
