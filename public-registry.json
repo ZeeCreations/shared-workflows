@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-13T09:38:32.206Z",
+ "generated_at": "2026-12-13T10:09:24.913Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-13",
  "count": 79,
@@ -210,11 +210,11 @@
      "source": "release-zip"
     },
     "launch": {
-     "command": "ProjectChaosRemake.exe",
-     "launch_note": "Installed exe name from the manifest entry — confirm on first install."
+     "command": "KamiGarden.exe",
+     "launch_note": "KamiGarden.exe (renamed from ProjectChaosRemake.exe in 1.2.1705, Zee lock Dec 12; the updater removes the old exe and points shortcuts at the new one). Window title and Task Manager: Kami Garden."
     },
     "entry": {
-     "file": "ProjectChaosRemake.exe"
+     "file": "KamiGarden.exe"
     },
     "update": {
      "check": "release-tag",
