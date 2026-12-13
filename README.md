@@ -235,3 +235,21 @@ Software, Level Demo — correct them in Notion if wrong).
 Test a change to `register.js` without writing anything: call
 `register.yml` with `dry_run: true` (workflow_dispatch on a caller, or the
 manual test below). `node --check scripts/*.js` for syntax.
+
+## Public registry, no sign-in (org-secrets + public-registry brief, Zee Dec 12 2026)
+
+`public-registry.yml` (every 10 minutes, on demand, and when its script changes) builds **one public file** from
+AI-Vault `programs/software-registry.json`, every app's manifest and each app's newest public release, and commits it
+with the app icons to this repo's `registry` branch:
+
+```
+https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json
+```
+
+Software Manager reads that one file with no token and no GitHub API call (raw.githubusercontent.com and release
+downloads are not the API, so the 60-an-hour limit never applies). Each app entry: `manifest` (public fields only:
+`scripts/public-registry.js` PUBLIC_FIELDS; no vault paths, private repo names or notes), `release` (`tag_name`,
+`html_url`, `download_base`, `assets[]` with `browser_download_url`, `size`, `digest`; delta `f-<sha256>` blobs are
+not listed: their URL is `download_base` + name) and `icon_url`. Apps whose builds are not public (no `public_repo`)
+appear as `{ id, public: false, manifest_path, vault_path }` (paths only; a signed-in Software Manager reads those apps from the Vault). A build that lost more than a fifth of the apps is refused, never published.
+Runs on GitHub-hosted ubuntu (this repo is public); needs only `VAULT_TOKEN`. Tests: `node --test tests/public-registry.test.js`.
