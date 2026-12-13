@@ -1,0 +1,51 @@
+# Await registration (reusable, NO secrets). Called by an app's release workflow after its installers are public,
+# instead of register.yml + check-registration.yml. The central registrar (public-registry.yml in this repo, every
+# 5 minutes) registers the release and reads it back; this job waits until the public registry shows the app at
+# this version and FAILS the release run if it does not within timeout_minutes.
+# Inputs: app_slug; version (blank = the caller's package.json); runs_on (JSON, default the Windows runner).
+name: Await registration
+on:
+  workflow_call:
+    inputs:
+      app_slug:
+        required: true
+        type: string
+      version:
+        required: false
+        type: string
+        default: ""
+      timeout_minutes:
+        required: false
+        type: number
+        default: 40
+      runs_on:
+        required: false
+        type: string
+        default: '["self-hosted","Windows"]'
+permissions:
+  contents: read
+jobs:
+  await-registration:
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
+    timeout-minutes: ${{ inputs.timeout_minutes + 5 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ZeeCreations/shared-workflows
+          ref: main
+          path: pipeline
+          sparse-checkout: |
+            scripts
+            package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Wait for the central registrar (public registry read back)
+        env:
+          APP_SLUG: ${{ inputs.app_slug }}
+          VERSION: ${{ inputs.version }}
+          TIMEOUT_MIN: ${{ inputs.timeout_minutes }}
+        run: node pipeline/scripts/await-registration.js

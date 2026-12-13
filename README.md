@@ -4,6 +4,32 @@ One central set of reusable GitHub Actions workflows every app calls.
 Fixed once here, fixed for all apps. No more copy-pasting a workflow into
 each repo and re-discovering the same gaps.
 
+## Central registrar: no tokens in app repos (Zee Dec 13 2026)
+
+ZeeCreations is on GitHub Free, where **organization secrets never reach private repos**. So app repos hold no Vault or
+Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secrets**, used only by this public repo:
+
+- **Registrar + public registry** (`public-registry.yml`, every 5 minutes, GitHub-hosted): `scripts/registrar.js`
+  registers every app whose newest public release (plain `v<version>` tag) is newer than its manifest, with the same
+  `register.js`, then **reads it back** with the same `gate.js`; Vault changes are pushed and the pushed commit is checked.
+  Then it rebuilds the public registry. Any failure opens/updates the issue **"Registrar failed"** (assigned to Zee);
+  the next clean run closes it. Manual run: Actions → Registrar + public registry → Run workflow (dry run / one app).
+- **Await registration** (`await-registration.yml`, reusable, **no secrets**): an app's release run calls it after its
+  installers are public, instead of `register.yml` + `check-registration.yml`. It waits (default 40 min) until the public
+  registry shows the app at this version with this release, and fails the release run otherwise.
+  ```yaml
+  register:
+    needs: [plan, publish]
+    if: always() && needs.plan.outputs.publish == 'true' && needs.publish.result == 'success'
+    uses: ZeeCreations/shared-workflows/.github/workflows/await-registration.yml@main
+    with: { app_slug: my-app }
+  ```
+- **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
+- A newer release with a prefixed tag (`song-sense-v1.0.1`) is not registered automatically (the shared links are
+  `/download/v<version>/`): the registrar warns and the drift audit lists it.
+- `register.yml` / `check-registration.yml` stay only for callers that keep their own tokens (AI-Vault's Kami Garden
+  editor workflows). App repos in ZeeCreations must not hold `VAULT_TOKEN` / `NOTION_TOKEN`.
+
 ## What it does
 
 A merge now publishes, and a publish does registration by itself:

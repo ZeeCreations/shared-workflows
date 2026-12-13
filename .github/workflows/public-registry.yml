@@ -1,40 +1,58 @@
-# Public registry (org-secrets + public-registry brief, Zee Dec 12 2026, step 4).
-# Every 10 minutes (and on demand) rebuilds public-registry.json from AI-Vault + each app's public -Releases repo and
-# commits it, with the app icons, to this repo's `registry` branch. Software Manager reads it with NO sign-in and NO
-# GitHub API call:
-#   https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json
-# Only apps whose builds are already public are published in full (scripts/public-registry.js: public fields only).
+# Central registrar + public registry (org-secrets + public-registry brief, Zee Dec 12-13 2026, option B).
 #
-# Runs on GitHub-hosted ubuntu (this repo is public, so its minutes are free; a public repo must never run on the
-# self-hosted runners). Never runs for pull requests. Secret: VAULT_TOKEN (org secret, read-only use here: a sparse
-# clone of AI-Vault programs/). Writes only with this repo's own GITHUB_TOKEN.
-name: Public registry
+# ZeeCreations is on GitHub Free: organization secrets never reach private repos. So no app repo holds a Vault or
+# Notion token any more. This job, in this PUBLIC repo (which does get the org secrets VAULT_TOKEN + NOTION_TOKEN),
+# every 5 minutes:
+#   1. Registrar (scripts/registrar.js): every app whose newest public release is newer than its manifest is
+#      registered with the same register.js (manifest + downloads + checksums, Notion Projects + Apps rows, registry),
+#      then READ BACK with the same gate.js. Vault changes are pushed and the pushed commit is checked on GitHub.
+#   2. Public registry (scripts/public-registry.js): one public, no-auth file Software Manager reads, committed with the
+#      icons to this repo's `registry` branch:
+#        https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json
+#   3. Alert: any failure opens (or comments on) the issue "Registrar failed" in this repo; the next clean run closes it.
+# App release runs wait for step 1 with await-registration.yml (no secrets).
+#
+# Runs on GitHub-hosted ubuntu (this repo is public, so its minutes are free; a public repo never runs on the
+# self-hosted runners). Never runs for pull requests.
+name: Registrar + public registry
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Registrar: decide and print only (the public registry is still rebuilt)"
+        type: boolean
+        default: false
+      only:
+        description: "Registrar: only this app id (blank = all)"
+        type: string
+        default: ""
   push:
     branches: [main]
-    paths: [scripts/public-registry.js, .github/workflows/public-registry.yml]
+    paths: [scripts/public-registry.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: public-registry
   cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Secrets present
+      - name: Org secrets present
         env:
           VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: |
-          if [ -z "$VAULT_TOKEN" ]; then echo "::error::VAULT_TOKEN is not available to ZeeCreations/shared-workflows (set it once as a ZeeCreations org secret)."; exit 1; fi
+          miss=""; [ -z "$VAULT_TOKEN" ] && miss="$miss VAULT_TOKEN"; [ -z "$NOTION_TOKEN" ] && miss="$miss NOTION_TOKEN"
+          if [ -n "$miss" ]; then echo "::error::Not available to ZeeCreations/shared-workflows:$miss. Set them once as ZeeCreations org secrets (Settings → Secrets and variables → Actions → New organization secret, Repository access: public repositories or this repo)."; exit 1; fi
       - name: Sparse clone of AI-Vault programs/
         env:
           VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
@@ -42,7 +60,35 @@ jobs:
           git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${VAULT_TOKEN}@github.com/arpeggi5150/AI-Vault.git" vault
           git -C vault sparse-checkout set programs
           git -C vault checkout
+      - name: Registrar (register new public releases, then read back)
+        id: registrar
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          VAULT_DIR: vault
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          ONLY: ${{ inputs.only }}
+          REPORT: registrar-report.json
+        run: node scripts/registrar.js
+      - name: Push Vault changes (and check the pushed commit on GitHub)
+        if: ${{ always() && steps.registrar.outcome != 'skipped' }}
+        env:
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+        run: |
+          cd vault
+          git add -A programs
+          if git diff --cached --quiet; then echo "No Vault change."; exit 0; fi
+          ids=$(node -e 'const r=require("../registrar-report.json");console.log(r.registered.map(x=>`${x.id} ${x.version}`).join(", ")||"partial")' 2>/dev/null || echo partial)
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Registrar: $ids"
+          for i in 1 2 3; do
+            if git push -q origin HEAD:main; then break; fi
+            echo "push rejected, rebasing on the newest Vault ($i)"; git fetch -q --depth 20 origin main && git rebase -q origin/main || exit 1
+          done
+          want=$(git rev-parse HEAD); have=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$want" != "$have" ]; then echo "::error::Vault push not read back: main is $have, expected $want"; exit 1; fi
+          echo "Vault main is $have (read back)."
       - name: Check out the registry branch
+        if: ${{ always() }}
         run: |
           if git ls-remote --exit-code --heads origin registry >/dev/null; then
             git clone --depth 1 --single-branch --branch registry "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out
@@ -51,6 +97,7 @@ jobs:
             printf '# Public registry\n\nGenerated by .github/workflows/public-registry.yml on main. Do not edit by hand.\n' > out/README.md
           fi
       - name: Build public-registry.json
+        if: ${{ always() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           VAULT_DIR: vault
@@ -58,6 +105,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: node scripts/public-registry.js
       - name: Commit if changed
+        if: ${{ always() }}
         run: |
           cd out
           git add -A
@@ -65,6 +113,35 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "public registry $(date -u +%Y-%m-%dT%H:%MZ)"
           git push origin registry
       - name: Read back with no sign-in
+        if: ${{ always() }}
         run: |
           sleep 5
           curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/registry/public-registry.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);console.log(`raw (no auth): ${d.count} apps, generated ${d.generated_at}`);if(!d.count)process.exit(1)})'
+      - name: Report in the summary
+        if: ${{ always() }}
+        run: |
+          [ -f registrar-report.json ] && { echo '### Registrar'; echo '```json'; cat registrar-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Alert (open or update the "Registrar failed" issue)
+        if: ${{ failure() && github.event_name != 'push' }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const title = "Registrar failed";
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            let rep = ""; try { rep = fs.readFileSync("registrar-report.json", "utf8"); } catch {}
+            const body = `The central registrar / public registry run failed: ${run}\n\n${rep ? "```json\n" + rep + "\n```" : "(no report: it failed before the registrar ran; see the run)"}\n\nRegistration did not land (or was not read back) for the apps under \`failed\`. Fix the cause, then run **Registrar + public registry** again (Actions → Run workflow). This issue closes itself on the next clean run.`;
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "registrar" });
+            const hit = open.find((i) => i.title === title);
+            if (hit) await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body });
+            else await github.rest.issues.create({ ...context.repo, title, body, labels: ["registrar"], assignees: [context.repo.owner === "ZeeCreations" ? "arpeggi5150" : context.repo.owner] });
+      - name: Close the alert after a clean run
+        if: ${{ success() }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "registrar" });
+            for (const i of open.filter((i) => i.title === "Registrar failed")) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: i.number, body: `Clean run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}` });
+              await github.rest.issues.update({ ...context.repo, issue_number: i.number, state: "closed" });
+            }
