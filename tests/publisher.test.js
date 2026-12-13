@@ -1,0 +1,148 @@
+// node --test tests/publisher.test.js — central publisher + gh-api client, no network.
+const test = require("node:test");
+const assert = require("node:assert");
+const crypto = require("node:crypto");
+const { checkStage, planCopy, publishOne } = require("../scripts/publisher.js");
+const { client } = require("../scripts/gh-api.js");
+
+const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
+const file = (name, text) => { const buf = Buffer.from(text); return { name, buf, size: buf.length, sha256: sha(buf) }; };
+const asset = (f, id, extra = {}) => ({ id, name: f.name, size: f.size, digest: `sha256:${f.sha256}`, state: "uploaded", ...extra });
+
+test("checkStage: every listed file staged with the same size + SHA-256, nothing extra", () => {
+  const a = file("App-1.0.0-Setup.exe", "exe"), b = file("manifest-win.json", "{}");
+  const ready = { tag: "v1.0.0", files: [a, b].map(({ name, size, sha256 }) => ({ name, size, sha256 })) };
+  const rel = { tag_name: "v1.0.0" };
+  assert.strictEqual(checkStage(ready, rel, [asset(a, 1), asset(b, 2), { name: "stage-ready.json" }]).ok, true);
+  assert.match(checkStage(ready, { tag_name: "v1.0.1" }, []).why, /names tag v1.0.0/);
+  assert.match(checkStage(ready, rel, [asset(a, 1)]).why, /manifest-win.json is listed but not staged/);
+  assert.match(checkStage(ready, rel, [asset(a, 1), asset(b, 2, { state: "starter" })]).why, /does not match/);
+  assert.match(checkStage(ready, rel, [asset(a, 1), asset(b, 2), asset(file("x.bin", "x"), 3)]).why, /not listed: x.bin/);
+});
+
+test("planCopy: delta (same SHA-256 kept), feeds last, leftovers and half uploads removed", () => {
+  const a = file("a.bin", "a"), b = file("b.bin", "b"), m = file("manifest-win.json", "m");
+  const ready = { files: [m, a, b].map(({ name, size, sha256 }) => ({ name, size, sha256 })), last: ["manifest-win.json"] };
+  const p = planCopy(ready, [asset(a, 1), asset(b, 2, { state: "starter" }), asset(file("old.bin", "o"), 3)]);
+  assert.deepStrictEqual(p.copy.map((f) => f.name), ["b.bin", "manifest-win.json"]);
+  assert.deepStrictEqual(p.keep, ["a.bin"]);
+  assert.deepStrictEqual(p.remove.map((x) => x.name).sort(), ["b.bin", "old.bin"]);
+});
+
+/** A tiny in-memory GitHub: repos → releases → assets. */
+function fakeGitHub() {
+  let next = 100;
+  const repos = { "Z/App": [], "Z/App-Releases": [] };
+  const blobs = new Map();
+  const relOf = (id) => Object.values(repos).flat().find((r) => r.id === id);
+  const gh = {
+    calls: [],
+    async all(url) {
+      gh.calls.push(`GET ${url}`);
+      let mm = url.match(/^\/repos\/(.+?)\/releases\/(\d+)\/assets/);
+      if (mm) return { status: 200, items: relOf(Number(mm[2])).assets.map((a) => ({ ...a })) };
+      mm = url.match(/^\/repos\/(.+?)\/releases/);
+      return { status: 200, items: repos[mm[1]].map((r) => ({ ...r })) };
+    },
+    async request(method, url, { body } = {}) {
+      gh.calls.push(`${method} ${url}`);
+      let mm;
+      if (method === "GET" && (mm = url.match(/\/releases\/assets\/(\d+)$/))) return { status: 200, buf: blobs.get(Number(mm[1])) };
+      if (method === "POST" && (mm = url.match(/^\/repos\/(.+?)\/releases$/))) { const r = { id: next++, tag_name: body.tag_name, name: body.name, draft: true, assets: [], upload_url: "u{?name}" }; repos[mm[1]].push(r); return { status: 201, json: r }; }
+      if (method === "PATCH" && (mm = url.match(/\/releases\/(\d+)$/))) { const r = relOf(Number(mm[1])); r.draft = false; return { status: 200, json: { html_url: `https://x/${r.tag_name}` } }; }
+      if (method === "DELETE" && (mm = url.match(/^\/repos\/(.+?)\/releases\/assets\/(\d+)$/))) { for (const r of repos[mm[1]]) r.assets = r.assets.filter((a) => a.id !== Number(mm[2])); return { status: 204 }; }
+      if (method === "DELETE" && (mm = url.match(/^\/repos\/(.+?)\/releases\/(\d+)$/))) { repos[mm[1]] = repos[mm[1]].filter((r) => r.id !== Number(mm[2])); return { status: 204 }; }
+      throw new Error(`fake: ${method} ${url}`);
+    },
+    async upload(repo, rel, name, buf) { gh.calls.push(`UPLOAD ${repo} ${name}`); const id = next++; blobs.set(id, buf); relOf(rel.id).assets.push({ id, name, size: buf.length, digest: `sha256:${sha(buf)}`, state: "uploaded" }); },
+  };
+  const stage = (repo, tag, files) => { const r = { id: next++, tag_name: tag, name: `App ${tag}`, draft: true, assets: [], upload_url: "u{?name}" }; for (const f of files) { const id = next++; blobs.set(id, f.buf); r.assets.push({ id, name: f.name, size: f.size, digest: `sha256:${f.sha256}`, state: "uploaded" }); } repos[repo].push(r); return r; };
+  const publicGet = async (url) => { const name = decodeURIComponent(url.split("/").pop()); const r = repos["Z/App-Releases"].find((x) => !x.draft && url.includes(`/download/${x.tag_name}/`)); const a = r && r.assets.find((x) => x.name === name); return a ? { status: 200, buf: blobs.get(a.id) } : { status: 404, buf: Buffer.alloc(0) }; };
+  return { gh, repos, stage, publicGet };
+}
+
+test("publishOne: copies the stage to a new public draft (feed last), publishes, fresh-checks, removes the stage", async () => {
+  const { gh, repos, stage, publicGet } = fakeGitHub();
+  const files = [file("App-1.0.0-Setup.exe", "installer"), file("aa.bin", "feed file"), file("manifest-win.json", "{\"v\":1}")];
+  const ready = { tag: "v1.0.0", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })), last: ["manifest-win.json"] };
+  const rel = stage("Z/App", "v1.0.0", files);
+  const lines = [];
+  const r = await publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready, dry: false, log: (s) => lines.push(s), get: publicGet });
+  assert.strictEqual(r.files, 3);
+  const pub = repos["Z/App-Releases"][0];
+  assert.strictEqual(pub.draft, false);
+  assert.deepStrictEqual(pub.assets.map((a) => a.name), ["App-1.0.0-Setup.exe", "aa.bin", "manifest-win.json"], "feed manifest uploaded last");
+  assert.strictEqual(repos["Z/App"].length, 0, "stage removed after the fresh check");
+  assert.ok(lines.some((l) => /fresh download check OK for all 3 files/.test(l)));
+});
+
+test("publishOne: a re-run keeps files already there (delta) and replaces a half upload", async () => {
+  const { gh, repos, stage, publicGet } = fakeGitHub();
+  const files = [file("a.bin", "A"), file("b.bin", "B")];
+  const ready = { tag: "v2.0.0", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) };
+  const rel = stage("Z/App", "v2.0.0", files);
+  const pubDraft = stage("Z/App-Releases", "v2.0.0", [files[0]]);
+  pubDraft.assets.push({ id: 999, name: "b.bin", size: 1, digest: null, state: "starter" });
+  await publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready, dry: false, log: () => {}, get: publicGet });
+  assert.deepStrictEqual(gh.calls.filter((c) => c.startsWith("UPLOAD")), ["UPLOAD Z/App-Releases b.bin"]);
+  assert.ok(gh.calls.includes("DELETE /repos/Z/App-Releases/releases/assets/999"));
+});
+
+test("publishOne: never touches a release that is already public with other files", async () => {
+  const { gh, stage, publicGet } = fakeGitHub();
+  const files = [file("a.bin", "A")];
+  const rel = stage("Z/App", "v3.0.0", files);
+  const pub = stage("Z/App-Releases", "v3.0.0", [file("a.bin", "different")]); pub.draft = false;
+  await assert.rejects(publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready: { tag: "v3.0.0", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) }, dry: false, log: () => {}, get: publicGet }), /already public but differs/);
+});
+
+// ---- gh-api client ----
+const res = (status, body, h = {}) => ({ status, ok: status < 300, headers: new Map(Object.entries(h)), text: async () => (typeof body === "string" ? body : JSON.stringify(body)), arrayBuffer: async () => Buffer.from(JSON.stringify(body)) });
+
+test("gh-api: waits for a near rate-limit reset, then succeeds; the rate line says what is left", async () => {
+  let n = 0; const waits = [];
+  const now = 1_000_000_000_000;
+  const fetchFn = async () => (++n === 1
+    ? res(403, { message: "API rate limit exceeded for user ID 1." }, { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(now / 1000 + 30), "x-ratelimit-used": "5000" })
+    : res(200, [], { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": String(now / 1000 + 3600), "x-ratelimit-used": "1" }));
+  const gh = client("t", { fetch: fetchFn, sleep: async (ms) => waits.push(ms), now: () => now, log: () => {} });
+  const r = await gh.request("GET", "/x");
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(waits.length, 1); assert.ok(waits[0] >= 30000 && waits[0] <= 32000);
+  assert.match(gh.rateLine(), /4999 of 5000 left, resets .*Z; 2 calls this run, 1 waits/);
+});
+
+test("gh-api: a far reset fails at once with the reset time in plain words (never a bare 403)", async () => {
+  const now = 1_000_000_000_000;
+  const fetchFn = async () => res(403, { message: "API rate limit exceeded" }, { "x-ratelimit-limit": "5000", "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(now / 1000 + 3000) });
+  const gh = client("t", { fetch: fetchFn, sleep: async () => {}, now: () => now, log: () => {}, rateWaitMaxS: 900 });
+  await assert.rejects(gh.request("GET", "/x"), /rate limit for this token: 0 of 5000 calls left, resets 2001-09-09T02:36:40Z/);
+});
+
+test("gh-api: network errors and 5xx are retried with backoff; a plain 403 (no permission) is returned, not retried", async () => {
+  let n = 0;
+  const fetchFn = async () => { n++; if (n === 1) throw new Error("socket hang up"); if (n === 2) return res(502, "bad gateway"); return res(200, { ok: 1 }); };
+  const gh = client("t", { fetch: fetchFn, sleep: async () => {}, log: () => {} });
+  assert.strictEqual((await gh.request("GET", "/x")).json.ok, 1);
+  assert.strictEqual(n, 3);
+  const gh2 = client("t", { fetch: async () => res(403, { message: "Resource not accessible by integration" }), sleep: async () => {}, log: () => {} });
+  assert.strictEqual((await gh2.request("GET", "/x")).status, 403);
+});
+
+test("gh-api upload: a cut-off try frees the name (starter) and retries; SHA-256 checked", async () => {
+  const buf = Buffer.from("installer bytes");
+  let tries = 0; const deleted = [];
+  const post = async () => (++tries === 1 ? { status: 0, text: "not done in 120 s (crawling)" } : { status: 201, json: { id: 7, digest: `sha256:${sha(buf)}` } });
+  const fetchFn = async (url, o) => { if (o.method === "DELETE") { deleted.push(url); return res(204, ""); } return res(200, [{ id: 5, name: "a.exe", state: "starter" }]); };
+  const gh = client("t", { fetch: fetchFn, sleep: async () => {}, log: () => {} });
+  const out = await gh.upload("Z/R", { id: 1, upload_url: "https://uploads.github.com/repos/Z/R/releases/1/assets{?name,label}" }, "a.exe", buf, "application/octet-stream", { post });
+  assert.strictEqual(out.id, 7); assert.strictEqual(tries, 2);
+  assert.deepStrictEqual(deleted, ["https://api.github.com/repos/Z/R/releases/assets/5"]);
+});
+
+test("app-check: needs every app's public + private repo from the manifests", () => {
+  const { neededRepos } = require("../scripts/app-check.js");
+  const man = { "a.json": { public_repo: "ZeeCreations/A-Releases", private_repo: "ZeeCreations/A" }, "b.json": { version: "1" } };
+  const need = neededRepos({ apps: [{ id: "a", manifest_path: "a.json" }, { id: "b", manifest_path: "b.json" }, { id: "c", manifest_path: "missing.json" }] }, (p) => { if (!man[p]) throw new Error("no"); return man[p]; });
+  assert.deepStrictEqual([...need.keys()], ["zeecreations/a-releases", "zeecreations/a"]);
+});
