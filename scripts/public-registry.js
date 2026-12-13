@@ -8,7 +8,7 @@
 // Icons go beside it as icons/<id>.<ext>.
 //
 // Only apps whose builds are already public (the manifest names a public_repo) are published in full. Any other app is
-// listed as { id, public: false } so the count stays whole and Software Manager reads that one app the signed way.
+// listed as { id, public: false, manifest_path, vault_path } so the count stays whole and Software Manager reads that one app the signed way.
 // Nothing from a manifest is published unless its field is in PUBLIC_FIELDS (no vault paths, private repo names,
 // notes or version sources).
 //
@@ -63,12 +63,14 @@ async function build({ registry, readManifest, releases, iconUrl = () => null, n
   for (const e of list) {
     const id = String(e?.id || "");
     if (!ID_RE.test(id)) continue;
+    // Where it lives in the (private) Vault: paths only, so a signed-in Software Manager can still read or fix it.
+    const where = { manifest_path: String(e.manifest_path || ""), vault_path: String(e.vault_path || "") };
     let m;
     try { m = readManifest(String(e.manifest_path || "")); }
-    catch (err) { problems.push(`${id}: manifest unreadable (${err.message})`); apps.push({ id, public: false, problem: "manifest unreadable" }); continue; }
+    catch (err) { problems.push(`${id}: manifest unreadable (${err.message})`); apps.push({ id, public: false, ...where, problem: "manifest unreadable" }); continue; }
     const pub = String(m?.public_repo || "").trim();
-    if (!REPO_RE.test(pub)) { apps.push({ id, public: false }); continue; }
-    const entry = { id, public: true, manifest: publicManifest({ ...m, id }), release: null };
+    if (!REPO_RE.test(pub)) { apps.push({ id, public: false, ...where }); continue; }
+    const entry = { id, public: true, ...where, manifest: publicManifest({ ...m, id }), release: null };
     const icon = iconUrl(id, m); if (icon) entry.icon_url = icon;
     try {
       const rl = await releases(pub);

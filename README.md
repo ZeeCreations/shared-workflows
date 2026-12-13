@@ -251,5 +251,5 @@ downloads are not the API, so the 60-an-hour limit never applies). Each app entr
 `scripts/public-registry.js` PUBLIC_FIELDS; no vault paths, private repo names or notes), `release` (`tag_name`,
 `html_url`, `download_base`, `assets[]` with `browser_download_url`, `size`, `digest`; delta `f-<sha256>` blobs are
 not listed: their URL is `download_base` + name) and `icon_url`. Apps whose builds are not public (no `public_repo`)
-appear as `{ id, public: false }`. A build that lost more than a fifth of the apps is refused, never published.
+appear as `{ id, public: false, manifest_path, vault_path }` (paths only; a signed-in Software Manager reads those apps from the Vault). A build that lost more than a fifth of the apps is refused, never published.
 Runs on GitHub-hosted ubuntu (this repo is public); needs only `VAULT_TOKEN`. Tests: `node --test tests/public-registry.test.js`.

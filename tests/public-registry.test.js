@@ -44,6 +44,7 @@ test("build: public apps in full, others listed by id only, problems reported", 
   assert.strictEqual(doc.apps[1].manifest, undefined);
   assert.strictEqual(problems.length, 1);
   assert.ok(!JSON.stringify(doc).includes("O/B"));
+  assert.strictEqual(doc.apps[1].manifest_path, "p/b.json");
 });
 
 test("a -Releases repo with no release yet: release null, not an error", async () => {
