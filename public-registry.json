@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-13T07:00:59.675Z",
+ "generated_at": "2026-12-13T07:44:08.418Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-12",
- "count": 79,
+ "updated": "2026-12-13",
+ "count": 77,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -183,13 +183,6 @@
    "vault_path": "programs/utilities/safe-folder-audit/"
   },
   {
-   "id": "kami-garden",
-   "public": false,
-   "manifest_path": "games/ProjectChaos/app-manifest.json",
-   "vault_path": "games/ProjectChaos/",
-   "problem": "manifest unreadable"
-  },
-  {
    "id": "astrology-app",
    "public": true,
    "manifest_path": "programs/mini-apps/astrology-app/app-manifest.json",
@@ -345,13 +338,6 @@
     "blob_count": 0
    },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/tabgarden.png"
-  },
-  {
-   "id": "chase-bands",
-   "public": false,
-   "manifest_path": "games/chase-bands/app-manifest.json",
-   "vault_path": "games/chase-bands/",
-   "problem": "manifest unreadable"
   },
   {
    "id": "organize-sc64",
