@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-13T10:20:33.365Z",
+ "generated_at": "2026-12-13T19:40:42.975Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-13",
- "count": 79,
+ "count": 81,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -191,7 +191,7 @@
     "id": "kami-garden",
     "name": "Kami Garden",
     "kind": "godot",
-    "version": "1.2.2700",
+    "version": "1.2.3004",
     "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
     "genre": "Simulation",
     "tags": [
@@ -3496,7 +3496,7 @@
     "id": "kami-garden-editors-suite",
     "name": "Kami Garden Editors Suite",
     "kind": "godot",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "The master Kami Garden editor and hub: every KGE editor as a tab, status per editor (installed/update/missing), Quick edit of the game's core records, edits that survive game updates, rolling backups (daily 15 / weekly 4 / monthly 12). Reads and writes the game's own data through the user content layer.",
     "genre": "Game tools",
     "tags": [
@@ -4403,6 +4403,106 @@
     "data_dirs": [
      "%APPDATA%/Godot/app_userdata/Kami Garden/content/data",
      "%APPDATA%/Godot/app_userdata/Kami Garden"
+    ],
+    "exception": null
+   },
+   "release": null
+  },
+  {
+   "id": "kami-garden-level-select-editor",
+   "public": true,
+   "manifest_path": "programs/kami-garden-level-select-editor/app-manifest.json",
+   "vault_path": "programs/kami-garden-level-select-editor/",
+   "manifest": {
+    "id": "kami-garden-level-select-editor",
+    "name": "Kami Garden Level Select Editor",
+    "kind": "godot",
+    "version": "0.1.0",
+    "description": "Kami Garden Level Select Editor as its own desktop app (the same tool the Editors Suite opens), on the game's own data files through the user content layer.",
+    "genre": "Game tools",
+    "tags": [
+     "godot",
+     "tool",
+     "kami-garden"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Kami-Garden-Level-Select-Editor-Releases",
+    "install": {
+     "method": "portable",
+     "note": "Download LevelSelectEditor.exe + LevelSelectEditor.pck from ZeeCreations/Kami-Garden-Level-Select-Editor-Releases; keep both files together in one folder."
+    },
+    "launch": {
+     "command": "LevelSelectEditor.exe",
+     "launch_note": "Also opens inside the game: Settings > Debug > Camera Editor (its preview then shows the live world)."
+    },
+    "entry": {
+     "file": "games/ProjectChaos/remake/game/scripts/tools/kge/kge_launcher.gd"
+    },
+    "update": {
+     "check": "folder-manifest",
+     "method": "delta"
+    },
+    "requires": [],
+    "release": {
+     "asset": "\\.exe$",
+     "tag_prefix": "v"
+    },
+    "data_dirs": [
+     "%APPDATA%/Godot/app_userdata/Kami Garden/content/data"
+    ],
+    "exception": null
+   },
+   "release": null
+  },
+  {
+   "id": "kami-garden-viewers-editor",
+   "public": true,
+   "manifest_path": "programs/kami-garden-viewers-editor/app-manifest.json",
+   "vault_path": "programs/kami-garden-viewers-editor/",
+   "manifest": {
+    "id": "kami-garden-viewers-editor",
+    "name": "Kami Garden Viewers Editor",
+    "kind": "godot",
+    "version": "0.1.0",
+    "description": "Kami Garden Viewers Editor as its own desktop app (the same tool the Editors Suite opens), on the game's own data files through the user content layer.",
+    "genre": "Game tools",
+    "tags": [
+     "godot",
+     "tool",
+     "kami-garden"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Kami-Garden-Viewers-Editor-Releases",
+    "install": {
+     "method": "portable",
+     "note": "Download ViewersEditor.exe + ViewersEditor.pck from ZeeCreations/Kami-Garden-Viewers-Editor-Releases; keep both files together in one folder."
+    },
+    "launch": {
+     "command": "ViewersEditor.exe",
+     "launch_note": "Also opens inside the game: Settings > Debug > Camera Editor (its preview then shows the live world)."
+    },
+    "entry": {
+     "file": "games/ProjectChaos/remake/game/scripts/tools/kge/kge_launcher.gd"
+    },
+    "update": {
+     "check": "folder-manifest",
+     "method": "delta"
+    },
+    "requires": [],
+    "release": {
+     "asset": "\\.exe$",
+     "tag_prefix": "v"
+    },
+    "data_dirs": [
+     "%APPDATA%/Godot/app_userdata/Kami Garden/content/data"
     ],
     "exception": null
    },
