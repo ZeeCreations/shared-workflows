@@ -58,7 +58,7 @@ jobs:
           VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
         run: |
           git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${VAULT_TOKEN}@github.com/arpeggi5150/AI-Vault.git" vault
-          git -C vault sparse-checkout set programs
+          git -C vault sparse-checkout set --no-cone '/programs/' '/games/**/app-manifest.json'
           git -C vault checkout
       - name: Registrar (register new public releases, then read back)
         id: registrar
