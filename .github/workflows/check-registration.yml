@@ -18,6 +18,11 @@ on:
       asset_name:
         required: true
         type: string
+      extra_assets:
+        description: "More installers of the same release (comma separated, may contain {version}); manifest links + checksums only"
+        required: false
+        type: string
+        default: ""
     secrets:
       VAULT_TOKEN:
         required: true
@@ -56,5 +61,6 @@ jobs:
           APP_SLUG: ${{ inputs.app_slug }}
           PLATFORM: ${{ inputs.platform }}
           ASSET_NAME: ${{ inputs.asset_name }}
+          EXTRA_ASSETS: ${{ inputs.extra_assets }}
           VAULT_DIR: vault
         run: node pipeline/scripts/gate.js

@@ -3,10 +3,11 @@
 // Notion Projects row + Notion Apps row must all reflect this version.
 // Read-only. Exits 1 with a clear message on the first failure set.
 // Env: APP_SLUG, PLATFORM, ASSET_NAME (may contain {version}), NOTION_TOKEN,
-//   VAULT_DIR (default "vault"), PROJECTS_DB_ID, APPS_DB_ID.
+//   VAULT_DIR (default "vault"), PROJECTS_DB_ID, APPS_DB_ID, EXTRA_ASSETS (more installers, manifest links only).
 
 const fs = require("fs");
 const path = require("path");
+const { assetList, checkDownloads } = require("./manifest-downloads");
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -98,6 +99,8 @@ async function main() {
   check(!!manifest, "manifest exists", manifestPath);
   if (manifest) check(manifest.version === version, "manifest version", `manifest=${manifest.version} expected=${version}`);
   if (manifest && releasesRepo) check(manifest.public_repo === releasesRepo, "manifest public_repo", `manifest=${manifest.public_repo} expected=${releasesRepo}`);
+  // Download links + checksum file names must be this version's (a stale link = the old installer).
+  for (const r of checkDownloads(manifest, { releasesRepo, version, assets: assetList(assetPattern, process.env.EXTRA_ASSETS, version) })) check(r.ok, r.label, r.detail);
 
   // Projects row
   const projectRows = await queryDatabase(PROJECTS_DB, {

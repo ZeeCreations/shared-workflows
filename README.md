@@ -67,6 +67,17 @@ description into the exe's FileDescription, which is the name Task Manager's Pro
 becomes the process name). With `exe` it also reads the built Windows program's FileDescription / ProductName. It warns
 on every run; `enforce: "true"` makes a wrong name fail the job. Tests: `node --test tests/name-check.test.js`.
 
+## Download links + checksums in the manifest (Batcave v0.5.0, Dec 13 2026)
+
+`register.js` used to set `version` and leave `downloads` on the old release, so a manifest could say the new version
+and hand out the old installer. Now, for every asset it is given (`asset_name` + optional `extra_assets`, e.g. the
+Intel `.dmg` next to the Apple silicon one), it writes `downloads.<key>` and `downloads.release_page` for this version
+and, when the manifest keeps a `checksums` object, downloads each installer once and writes its size + SHA-256
+(`checksums.<key> = { bytes, sha256, file }`). `gate.js` FAILS the run when a link or a checksum file name is not this
+version's. Keys: `.exe` = `windows`, `arm64 .dmg` = `mac_arm64`, `x64 .dmg` = `mac_x64`, other `.dmg` = `mac`.
+Apps whose manifest has no `downloads` / `checksums` object are not touched. Tests:
+`node --test tests/manifest-downloads.test.js`.
+
 ## Scripts stay CommonJS inside "type": "module" apps
 
 `register.yml` and `check-registration.yml` check this repo out at `pipeline/` INSIDE the calling app's workspace. When
