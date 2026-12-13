@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-13T07:44:08.418Z",
+ "generated_at": "2026-12-13T08:02:52.250Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-13",
- "count": 77,
+ "count": 79,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -183,6 +183,84 @@
    "vault_path": "programs/utilities/safe-folder-audit/"
   },
   {
+   "id": "kami-garden",
+   "public": true,
+   "manifest_path": "games/ProjectChaos/app-manifest.json",
+   "vault_path": "games/ProjectChaos/",
+   "manifest": {
+    "id": "kami-garden",
+    "name": "Kami Garden",
+    "kind": "godot",
+    "version": "1.2.2000",
+    "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
+    "genre": "Simulation",
+    "tags": [
+     "game",
+     "godot"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "arpeggi5150/Kami-Garden-Releases",
+    "install": {
+     "method": "folder-copy",
+     "note": "Download KamiGarden-<version>-windows.zip from Kami-Garden-Releases and extract it into the library folder.",
+     "source": "release-zip"
+    },
+    "launch": {
+     "command": "ProjectChaosRemake.exe",
+     "launch_note": "Installed exe name from the manifest entry — confirm on first install."
+    },
+    "entry": {
+     "file": "ProjectChaosRemake.exe"
+    },
+    "update": {
+     "check": "release-tag",
+     "method": "folder-copy",
+     "note": "Replace the game folder with the new release; keep data_dirs (saves)."
+    },
+    "requires": [],
+    "release": {
+     "asset": "windows\\.zip$",
+     "tag_prefix": "kami-garden-v"
+    },
+    "data_dirs": [
+     "%APPDATA%/Godot/app_userdata/Kami Garden/"
+    ],
+    "exception": null
+   },
+   "release": {
+    "repo": "arpeggi5150/Kami-Garden-Releases",
+    "tag_name": "kami-garden-v1.2.900",
+    "published_at": "2026-12-13T06:06:08Z",
+    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.900",
+    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.900/",
+    "assets": [
+     {
+      "name": "KamiGarden-1.2.900-web.zip",
+      "size": 71372473,
+      "digest": "sha256:3818c9cbbcd6e51e2074c556ba9311109a8406be9dfeba3dff0fc2aac06cb66a",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.900/KamiGarden-1.2.900-web.zip"
+     },
+     {
+      "name": "KamiGarden-1.2.900-windows.zip",
+      "size": 99185709,
+      "digest": "sha256:7ad490c55d5163c8521481c44d81eaa1606942159d13b849dee26c04c0e0cd8e",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.900/KamiGarden-1.2.900-windows.zip"
+     },
+     {
+      "name": "version.json",
+      "size": 484,
+      "digest": "sha256:355f7d98100fad1189d425aae5befe402e5e11c6c3b3d6d326ef5a0839d0c7dc",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.900/version.json"
+     }
+    ],
+    "blob_count": 0
+   }
+  },
+  {
    "id": "astrology-app",
    "public": true,
    "manifest_path": "programs/mini-apps/astrology-app/app-manifest.json",
@@ -338,6 +416,12 @@
     "blob_count": 0
    },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/tabgarden.png"
+  },
+  {
+   "id": "chase-bands",
+   "public": false,
+   "manifest_path": "games/chase-bands/app-manifest.json",
+   "vault_path": "games/chase-bands/"
   },
   {
    "id": "organize-sc64",
