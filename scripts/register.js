@@ -18,9 +18,14 @@
 //   PROJECTS_DB_ID  default a82389c5-a5a5-40a5-a165-3031ee325189
 //   APPS_DB_ID      default 429a6f3f-cca7-81ed-9e24-d9dc1be52910
 //   VISIBILITY      used only when creating a Projects row, default "Hybrid"
+//   EXTRA_ASSETS    optional, more installers of the same release (comma separated, may contain {version}), e.g.
+//                   the Intel .dmg next to the Apple silicon one. Manifest only: links + checksums, never Notion.
+//   CHECKSUMS       "false" skips downloading the installers to hash them (default: hash when the manifest
+//                   keeps a "checksums" object)
 
 const fs = require("fs");
 const path = require("path");
+const { assetList, applyDownloads, sumOf, downloadKey, releaseUrls } = require("./manifest-downloads");
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -158,6 +163,18 @@ async function main() {
   if (releasesRepo) manifest.public_repo = releasesRepo;
   if (!manifest.status) manifest.status = "Current";
   if (!manifest.visibility) manifest.visibility = releasesRepo ? "Hybrid" : "Private";
+  // Download links (+ size and SHA-256) for this version: a manifest must never say the new version and still
+  // hand out the old installer.
+  const assets = assetList(assetPattern, process.env.EXTRA_ASSETS, version);
+  const sums = {};
+  if (manifest.checksums && typeof manifest.checksums === "object" && process.env.CHECKSUMS !== "false") {
+    for (const a of assets) {
+      if (!downloadKey(a)) continue;
+      sums[a] = await sumOf(releaseUrls(releasesRepo, version).file(a));
+      console.log(`  checksum: ${a} ${sums[a].bytes} bytes sha256 ${sums[a].sha256}`);
+    }
+  }
+  for (const c of applyDownloads(manifest, { releasesRepo, version, assets, sums })) console.log(`  manifest ${c}`);
   const sorted = {};
   for (const k of Object.keys(manifest).sort()) sorted[k] = manifest[k];
   const manifestText = JSON.stringify(sorted, null, 0) + "\n";
