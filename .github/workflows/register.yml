@@ -1,3 +1,5 @@
+# DEPRECATED for ZeeCreations app repos (Dec 13 2026): use await-registration.yml (no secrets); the central
+# registrar in public-registry.yml registers every release. Kept for AI-Vault's own workflows only.
 # Register on publish (reusable). Called by an app's publish workflow AFTER
 # the installer is uploaded. Writes the manifest + Notion Projects row +
 # Notion Apps row + software-registry.json, then pushes the vault changes.

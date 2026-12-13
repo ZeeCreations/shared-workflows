@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// Central registrar (org-secrets + public-registry brief, Zee Dec 12-13 2026, option B "free central registrar").
+//
+// ZeeCreations is on GitHub Free, where organization secrets never reach private repos. So app repos hold NO Vault or
+// Notion token: this one job, in this PUBLIC repo (which does receive the org secrets), registers every new public
+// release itself:
+//   1. For every app in AI-Vault programs/software-registry.json whose manifest names a public -Releases repo, read
+//      that repo's newest public release (public data, no app token).
+//   2. Newer than the manifest → run the SAME register.js the per-app jobs ran (manifest + downloads + checksums,
+//      Notion Projects row, Notion Apps row, registry sync), once per platform the release has an installer for.
+//   3. Read it back with the SAME gate.js (manifest version + links, registry entry, Projects row, Apps row). A
+//      registration that does not read back is a failure.
+// register.js / gate.js read the app's package.json + host.config.json from their working folder; the registrar
+// writes those two small files from the manifest + release for each app (nothing is read from the private app repo).
+//
+// Exit 1 when any registration or read-back failed (the workflow then opens/updates the "Registrar failed" issue).
+// Writes REPORT (default registrar-report.json): { at, checked, registered: [...], skipped: [...], failed: [...] }.
+//
+// Env: VAULT_DIR (default "vault"), NOTION_TOKEN (required unless DRY_RUN), GITHUB_TOKEN (release reads),
+//      DRY_RUN ("true": decide and print, write nothing), ONLY (one app id), REPORT.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { spawnSync } = require("child_process");
+const { newestPublicRelease } = require("./public-registry");
+
+const RECENT_MS = 6 * 3600000;
+const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
+
+/** "1.2.3" from "v1.2.3" (only plain v-tags: register.js and gate.js build download links as /download/v<version>/). */
+function tagVersionPlain(tag) {
+  const m = /^v(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$/.exec(String(tag || ""));
+  return m ? m[1] : "";
+}
+/** a > b → 1, a < b → -1, equal 0 (numeric parts; a pre-release sorts below its release). Pure. */
+function compareVersions(a, b) {
+  const split = (v) => { const [core, pre = ""] = String(v || "").replace(/^v/, "").split(/-(.*)/s); return { n: core.split(".").map((x) => Number(x) || 0), pre }; };
+  const x = split(a), y = split(b);
+  for (let i = 0; i < Math.max(x.n.length, y.n.length); i++) { const d = (x.n[i] || 0) - (y.n[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  if (x.pre === y.pre) return 0;
+  if (!x.pre) return 1; if (!y.pre) return -1;
+  return x.pre > y.pre ? 1 : -1;
+}
+/** The installers of a release, by platform, as register.js patterns ({version} in place of the version). Pure.
+ *  → [{ platform, asset_name, extra_assets }] (windows first, then macos). */
+function installersOf(assets, version) {
+  const names = (assets || []).map((a) => a && a.name).filter(Boolean);
+  const pat = (n) => n.split(version).join("{version}");
+  const out = [];
+  const exes = names.filter((n) => /\.exe$/i.test(n) && !/blockmap/i.test(n));
+  const win = exes.find((n) => /setup/i.test(n)) || exes[0] || names.find((n) => /\.msi$/i.test(n));
+  if (win) out.push({ platform: "windows", asset_name: pat(win), extra_assets: "" });
+  const dmgs = names.filter((n) => /\.dmg$/i.test(n));
+  const mac = dmgs.find((n) => /arm64|aarch64/i.test(n)) || dmgs.find((n) => !/x64|intel/i.test(n)) || dmgs[0];
+  if (mac) out.push({ platform: "macos", asset_name: pat(mac), extra_assets: dmgs.filter((n) => n !== mac).map(pat).join(",") });
+  return out;
+}
+/** What to do with one app. Pure. → { action: "register"|"current"|"skip", why, version, tag, installers } */
+function decide(manifest, release, now = Date.now()) {
+  const pub = String(manifest?.public_repo || "").trim();
+  if (!REPO_RE.test(pub)) return { action: "skip", why: "no public -Releases repo" };
+  if (!release) return { action: "current", why: "no public release yet" };
+  const version = tagVersionPlain(release.tag_name);
+  const mv = String(manifest.version || "");
+  if (!version) {
+    // A prefixed tag (song-sense-v1.0.1): the shared register/gate links are /download/v<version>/, so a newer one is
+    // reported for a hand registration (and listed by the drift audit), never registered with wrong links.
+    const pv = (/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(String(release.tag_name)) || [])[1] || "";
+    if (pv && (!mv || compareVersions(pv, mv) > 0)) return { action: "skip", why: `release ${release.tag_name} is newer than manifest ${mv || "none"} but its tag is not a plain v<version>: register it by hand`, tag: release.tag_name };
+    return { action: "current", why: "prefixed tag, not newer" };
+  }
+  if (mv && compareVersions(version, mv) < 0) return { action: "current", why: `manifest ${mv} > release ${version} (release still building)` };
+  if (mv && compareVersions(version, mv) === 0) {
+    // Same version: registered already. A release only hours old may still be getting its other platform's installer
+    // (Web AI Hub publishes Windows and Mac from two workflows): each platform is read back, and one that does not read
+    // back is registered then. Older releases are left to the daily drift audit (no Notion calls every 5 minutes).
+    const age = now - Date.parse(release.published_at || "");
+    const installers = installersOf(release.assets, version);
+    if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers };
+    return { action: "current", why: `manifest ${mv} = release ${version}` };
+  }
+  const installers = installersOf(release.assets, version);
+  if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg)`, tag: release.tag_name };
+  return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers };
+}
+
+function run(script, cwd, env) {
+  const r = spawnSync(process.execPath, [path.join(__dirname, script)], { cwd, env: { ...process.env, ...env }, encoding: "utf8", timeout: 15 * 60000 });
+  const out = `${r.stdout || ""}${r.stderr || ""}`;
+  for (const line of out.split(/\r?\n/)) if (line) console.log(`    ${line}`);
+  return { ok: r.status === 0, out };
+}
+
+async function main() {
+  const vault = path.resolve(process.env.VAULT_DIR || "vault"), dry = process.env.DRY_RUN === "true", only = (process.env.ONLY || "").trim();
+  if (!dry && !process.env.NOTION_TOKEN) { console.log("::error::NOTION_TOKEN is not available to this repo (set it once as a ZeeCreations org secret)."); process.exit(1); }
+  const registry = JSON.parse(fs.readFileSync(path.join(vault, "programs/software-registry.json"), "utf8"));
+  const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" };
+  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const report = { at: new Date().toISOString(), dry, checked: 0, registered: [], skipped: [], failed: [] };
+  for (const e of registry.apps || []) {
+    const id = String(e?.id || "");
+    if (!id || (only && id !== only)) continue;
+    let m;
+    try { m = JSON.parse(fs.readFileSync(path.join(vault, String(e.manifest_path || "")), "utf8")); } catch { continue; }
+    if (!REPO_RE.test(String(m.public_repo || ""))) continue;
+    report.checked++;
+    let rel = null;
+    try {
+      const res = await fetch(`https://api.github.com/repos/${m.public_repo}/releases?per_page=30`, { headers });
+      if (res.status !== 404) { if (!res.ok) throw new Error(`GitHub ${res.status}`); rel = newestPublicRelease(await res.json(), m.public_repo, m.release?.tag_prefix ? String(m.release.tag_prefix) : ""); }
+    } catch (err) { report.failed.push({ id, step: "read releases", error: err.message }); console.log(`::error::${id}: could not read ${m.public_repo} releases (${err.message})`); continue; }
+    const d = decide(m, rel);
+    if (d.action === "current") continue;
+    if (d.action === "skip") { if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } continue; }
+    console.log(`\n== ${id}: ${d.why} (${d.installers.map((i) => i.platform).join(" + ")})`);
+    if (d.action === "verify" && !process.env.NOTION_TOKEN) continue;
+    if (dry) { if (d.action === "register") report.registered.push({ id, version: d.version, dry: true, installers: d.installers }); continue; }
+    // The two files register.js / gate.js read from "the app repo", written from the manifest + release.
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), `reg-${id}-`));
+    const vp = String(e.vault_path || m.vault_path || `programs/${id}/`);
+    fs.writeFileSync(path.join(work, "package.json"), JSON.stringify({ name: id, productName: m.name || id, version: d.version, description: String(m.description || "").slice(0, 500) }));
+    fs.writeFileSync(path.join(work, "host.config.json"), JSON.stringify({ appName: m.name || id, releasesRepo: m.public_repo, privateRepo: m.private_repo || "", vaultPath: vp }));
+    let ok = true, step = "";
+    let todo = d.installers;
+    if (d.action === "verify") {
+      todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault }).ok; });
+      if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); continue; }
+      console.log(`  ${todo.map((i) => i.platform).join(" + ")} did not read back: registering ${todo.length === 1 ? "it" : "them"}`);
+    }
+    for (const i of todo) {
+      const env = { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, DRY_RUN: "false", GITHUB_ENV: "" };
+      console.log(`  register ${i.platform} (${i.asset_name})`);
+      if (!run("register.js", work, env).ok) { ok = false; step = `register ${i.platform}`; break; }
+    }
+    // Read-back (Z, Dec 13: "registration read-back verified"): every platform must pass the gate.
+    if (ok) for (const i of todo) {
+      console.log(`  read back ${i.platform}`);
+      if (!run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault }).ok) { ok = false; step = `read-back ${i.platform}`; break; }
+    }
+    fs.rmSync(work, { recursive: true, force: true });
+    if (ok) report.registered.push({ id, version: d.version, platforms: todo.map((i) => i.platform) });
+    else { report.failed.push({ id, version: d.version, step }); console.log(`::error::${id} v${d.version}: ${step} failed`); }
+  }
+  fs.writeFileSync(process.env.REPORT || "registrar-report.json", JSON.stringify(report, null, 1) + "\n");
+  console.log(`\nRegistrar: ${report.checked} apps checked, ${report.registered.length} registered${dry ? " (dry run)" : ""}, ${report.skipped.length} need a hand, ${report.failed.length} failed.`);
+  if (report.failed.length) process.exit(1);
+}
+
+module.exports = { decide, installersOf, compareVersions, tagVersionPlain };
+if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });

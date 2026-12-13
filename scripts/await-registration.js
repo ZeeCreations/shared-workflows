@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Await registration (central registrar, Zee Dec 13 2026). An app's release run calls this instead of register.yml +
+// check-registration.yml: it holds no Vault or Notion token. It waits until the PUBLIC registry (no sign-in) shows this
+// app at this version with this release, which happens only after the central registrar registered it AND read it back
+// (manifest, registry, Projects row, Apps row). Fails the release run when that does not happen in time.
+// Env: APP_SLUG (required), VERSION (default: ./package.json version), TIMEOUT_MIN (default 40), EVERY_S (default 60),
+//      PUBLIC_REGISTRY (default the shared-workflows registry branch file).
+const fs = require("fs");
+const URL_DEFAULT = "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json";
+
+/** Is this app registered at this version in the public registry? Pure. → { ok, words } */
+function registeredIn(doc, id, version) {
+  const a = (doc?.apps || []).find((x) => x.id === id);
+  if (!a) return { ok: false, words: `${id} is not in the public registry yet` };
+  if (!a.public) return { ok: false, words: `${id} is listed but its builds are not public (no public_repo in its manifest)` };
+  const mv = String(a.manifest?.version || ""), tag = String(a.release?.tag_name || "");
+  if (mv !== version) return { ok: false, words: `manifest says ${mv || "nothing"}, waiting for ${version}` };
+  if (tag !== `v${version}`) return { ok: false, words: `manifest is ${version} but the newest public release is ${tag || "none"}` };
+  return { ok: true, words: `${id} v${version}: registered and read back (public registry generated ${doc.generated_at})` };
+}
+
+async function main() {
+  const id = (process.env.APP_SLUG || "").trim();
+  if (!id) throw new Error("APP_SLUG is required");
+  let version = (process.env.VERSION || "").trim();
+  if (!version) version = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+  const url = process.env.PUBLIC_REGISTRY || URL_DEFAULT;
+  const until = Date.now() + Number(process.env.TIMEOUT_MIN || 40) * 60000, every = Number(process.env.EVERY_S || 60) * 1000;
+  for (let n = 1; ; n++) {
+    let r;
+    try {
+      const res = await fetch(`${url}?t=${Date.now()}`, { headers: { "Cache-Control": "no-cache" } });
+      r = res.ok ? registeredIn(await res.json(), id, version) : { ok: false, words: `public registry answered ${res.status}` };
+    } catch (err) { r = { ok: false, words: `public registry not reachable (${err.message})` }; }
+    console.log(`[${new Date().toISOString()}] check ${n}: ${r.words}`);
+    if (r.ok) return;
+    if (Date.now() + every > until) {
+      console.log(`::error::${id} v${version} was not registered within ${process.env.TIMEOUT_MIN || 40} minutes. See the "Registrar failed" issue and the "Registrar + public registry" runs in ZeeCreations/shared-workflows.`);
+      process.exit(1);
+    }
+    await new Promise((ok) => setTimeout(ok, every));
+  }
+}
+module.exports = { registeredIn };
+if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

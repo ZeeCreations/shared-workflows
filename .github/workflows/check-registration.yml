@@ -1,3 +1,5 @@
+# DEPRECATED for ZeeCreations app repos (Dec 13 2026): use await-registration.yml (no secrets); the central
+# registrar in public-registry.yml registers every release. Kept for AI-Vault's own workflows only.
 # Registration gate (reusable). Called by an app's publish workflow AFTER
 # the register job. Verifies manifest + registry + Projects row + Apps row
 # all reflect this version. Fails the publish run when registration did not
