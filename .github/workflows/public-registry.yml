@@ -34,6 +34,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write   # the "next" job starts the next run (workflow_dispatch)
 concurrency:
   group: public-registry
   cancel-in-progress: false
@@ -151,3 +152,22 @@ jobs:
               await github.rest.issues.createComment({ ...context.repo, issue_number: i.number, body: `Clean run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}` });
               await github.rest.issues.update({ ...context.repo, issue_number: i.number, state: "closed" });
             }
+
+  # GitHub's scheduler barely fires here (Dec 13: no "schedule" run of any workflow in this repo from 07:10Z to
+  # 13:20Z), and every app release waits on this registrar. So each run starts the next one about 4 minutes after
+  # it ends; the cron above stays as a backup. Only one run can wait in the "public-registry" group (a newer
+  # waiting run replaces an older one, which then never dispatches), so this never becomes two loops. Hosted
+  # minutes are free for a public repo. To pause the loop, disable this workflow in Actions.
+  next:
+    needs: publish
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Start the next registrar run in about 4 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 240
+          gh workflow run public-registry.yml --repo "${{ github.repository }}" --ref main
+          echo "Next run dispatched."
