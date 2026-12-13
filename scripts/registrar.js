@@ -44,7 +44,11 @@ function compareVersions(a, b) {
 /** The installers of a release, by platform, as register.js patterns ({version} in place of the version). Pure.
  *  → [{ platform, asset_name, extra_assets }] (windows first, then macos). */
 function installersOf(assets, version) {
-  const names = (assets || []).map((a) => a && a.name).filter(Boolean);
+  const all = (assets || []).map((a) => a && a.name).filter(Boolean);
+  // Releases that keep every older installer (Web AI Hub's v0.6.0 also holds 0.1.0 … 0.7.0) must name this version's
+  // file, never the first one listed: prefer names that carry the version, and only fall back when none do.
+  const withVersion = all.filter((n) => n.includes(version));
+  const names = withVersion.some((n) => /\.(exe|msi|dmg)$/i.test(n)) ? withVersion : all;
   const pat = (n) => n.split(version).join("{version}");
   const out = [];
   const exes = names.filter((n) => /\.exe$/i.test(n) && !/blockmap/i.test(n));
@@ -141,6 +145,19 @@ async function main() {
     fs.rmSync(work, { recursive: true, force: true });
     if (ok) report.registered.push({ id, version: d.version, platforms: todo.map((i) => i.platform) });
     else { report.failed.push({ id, version: d.version, step }); console.log(`::error::${id} v${d.version}: ${step} failed`); }
+  }
+  // Registry guard: register.js rebuilds software-registry.json from the manifests it can see, so an entry whose
+  // manifest was not checked out (Dec 13: games/ was outside the sparse clone, kami-garden + chase-bands dropped)
+  // would vanish. The registrar only ever adds or updates: put any lost entry back and raise the alert.
+  const regFile = path.join(vault, "programs/software-registry.json");
+  const after = JSON.parse(fs.readFileSync(regFile, "utf8"));
+  const kept = new Set((after.apps || []).map((x) => x.id));
+  const lost = (registry.apps || []).filter((x) => !kept.has(x.id));
+  if (lost.length) {
+    after.apps = [...(after.apps || []), ...lost];
+    fs.writeFileSync(regFile, JSON.stringify(after) + "\n");
+    report.failed.push({ id: "software-registry", step: `register.js dropped ${lost.map((x) => x.id).join(", ")} (put back)` });
+    console.log(`::error::register.js dropped ${lost.map((x) => x.id).join(", ")} from the registry; they were put back`);
   }
   fs.writeFileSync(process.env.REPORT || "registrar-report.json", JSON.stringify(report, null, 1) + "\n");
   console.log(`\nRegistrar: ${report.checked} apps checked, ${report.registered.length} registered${dry ? " (dry run)" : ""}, ${report.skipped.length} need a hand, ${report.failed.length} failed.`);

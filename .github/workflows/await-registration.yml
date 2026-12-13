@@ -27,7 +27,8 @@ permissions:
 jobs:
   await-registration:
     runs-on: ${{ fromJSON(inputs.runs_on) }}
-    timeout-minutes: ${{ inputs.timeout_minutes + 5 }}
+    # Expressions have no arithmetic: the script enforces timeout_minutes itself; this is only the hard stop.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:

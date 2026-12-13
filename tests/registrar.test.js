@@ -58,3 +58,10 @@ test("decide: same version, release under 6 h old → read back each platform (W
   assert.strictEqual(d.action, "verify"); assert.deepStrictEqual(d.installers.map((i) => i.platform), ["windows", "macos"]);
   assert.strictEqual(decide(m("0.6.0"), { ...r, published_at: "2026-12-12T10:00:00Z" }, now).action, "current");
 });
+
+test("installersOf picks this version's files from a release that keeps older ones (Web AI Hub v0.6.0)", () => {
+  const names = ["Web-AI-Hub-0.1.0-mac-arm64.dmg", "Web-AI-Hub-0.1.0-win-x64.exe", "Web-AI-Hub-0.5.0-win-x64.exe", "Web-AI-Hub-0.6.0-mac-arm64.dmg", "Web-AI-Hub-0.6.0-win-x64.exe", "Web-AI-Hub-0.7.0-mac-arm64.dmg"];
+  const i = installersOf(names.map((name) => ({ name })), "0.6.0");
+  assert.deepStrictEqual(i.map((x) => x.asset_name), ["Web-AI-Hub-{version}-win-x64.exe", "Web-AI-Hub-{version}-mac-arm64.dmg"]);
+  assert.strictEqual(i[1].extra_assets, "");
+});
