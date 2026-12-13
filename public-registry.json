@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-13T21:23:19.535Z",
+ "generated_at": "2026-12-13T22:09:01.273Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-13",
- "count": 81,
+ "count": 82,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -5898,6 +5898,60 @@
     },
     "data_dirs": [
      "%APPDATA%/Godot/app_userdata/Kami Garden/content/data"
+    ],
+    "exception": null
+   },
+   "release": null
+  },
+  {
+   "id": "characterperfect",
+   "public": true,
+   "manifest_path": "programs/characterperfect/app-manifest.json",
+   "vault_path": "programs/characterperfect/",
+   "manifest": {
+    "id": "characterperfect",
+    "name": "CharacterPerfect",
+    "kind": "electron",
+    "version": "0.0.0",
+    "description": "Perfect Suite core for beings: species templates, body proportions at true scale, rigs/animation sets, outfits/gear slots, masks/transformations. Subsumes existing Kami Garden character work with no redundancy: inventory first, convert to the universal cell/asset format with stable CharacterPerfect IDs cross-referenced to Kami IDs, merge back into Kami via adapter. Perfect Suite is the home base, Kami Garden is a consumer. Biology boundary: a named individual is CharacterPerfect built from a species; living flora/fauna is BioPerfect.",
+    "genre": "Character",
+    "tags": [
+     "electron",
+     "perfect-suite",
+     "character",
+     "beings",
+     "rigs",
+     "outfits",
+     "kami-garden"
+    ],
+    "platforms": [
+     "windows",
+     "macos"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/CharacterPerfect-Releases",
+    "install": {
+     "method": "installer",
+     "note": "No build yet. Planned: Windows CharacterPerfect-<version>-win-x64.exe, Mac CharacterPerfect-<version>-mac-arm64.dmg from ZeeCreations/CharacterPerfect-Releases.",
+     "silentArgs": "/S"
+    },
+    "launch": {
+     "command": "CharacterPerfect.exe",
+     "launch_note": "No build yet — registered pre-release Dec 13, 2026; nothing to launch until first release publishes."
+    },
+    "entry": {
+     "file": "CharacterPerfect.exe"
+    },
+    "update": {
+     "check": "release-manifest",
+     "method": "in-app-delta",
+     "note": "Planned: delta updates from the public Releases repo via standalone updater (never self-overwrite). No release feed exists yet. Zero per-repo secrets: private repo releases in-repo with GITHUB_TOKEN, central registrar mirrors to the public -Releases repo and registers with the org RELEASES_TOKEN."
+    },
+    "requires": [],
+    "data_dirs": [
+     "%APPDATA%/CharacterPerfect",
+     "~/Library/Application Support/CharacterPerfect"
     ],
     "exception": null
    },
