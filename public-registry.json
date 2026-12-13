@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-13T20:12:09.184Z",
+ "generated_at": "2026-12-13T21:08:20.428Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-13",
  "count": 81,
@@ -4574,7 +4574,7 @@
     "update": {
      "check": "release-manifest",
      "method": "version-pin",
-     "note": "Planned: merge to main starts release on shared-workflows pipeline; register-on-publish in CI with read-back; consumers update by pinning the new exact version. No release feed exists yet."
+     "note": "Planned: merge to main starts in-repo release (GITHUB_TOKEN, no per-repo secrets) on shared-workflows pipeline; central registrar mirrors to PerfectCore-Releases and registers with org secrets, read-back verified; consumers update by pinning the new exact version. No release feed exists yet."
     },
     "requires": [],
     "data_dirs": [],
