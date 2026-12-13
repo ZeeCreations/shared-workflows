@@ -79,10 +79,16 @@ jobs:
           git add -A programs
           if git diff --cached --quiet; then echo "No Vault change."; exit 0; fi
           ids=$(node -e 'const r=require("../registrar-report.json");console.log(r.registered.map(x=>`${x.id} ${x.version}`).join(", ")||"partial")' 2>/dev/null || echo partial)
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Registrar: $ids"
-          for i in 1 2 3; do
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Registrar: $ids"; ours=$(git rev-parse HEAD)
+          # The Vault moves all the time (Kami Garden lanes): on a rejection, put our one commit on top of the newest
+          # main. cherry-pick needs only our commit and its parent, so it works in this shallow clone (Dec 13 run
+          # 49093682730: rebase stopped on "Committer identity unknown").
+          for i in 1 2 3 4 5; do
             if git push -q origin HEAD:main; then break; fi
-            echo "push rejected, rebasing on the newest Vault ($i)"; git fetch -q --depth 20 origin main && git rebase -q origin/main || exit 1
+            echo "push rejected, putting the registrar commit on the newest Vault ($i)"
+            git fetch -q --depth 1 origin main && git checkout -q -B registrar FETCH_HEAD && git cherry-pick "$ours" >/dev/null || { echo "::error::the registrar commit does not apply on the newest Vault main"; exit 1; }
+            sleep $((i * 3))
           done
           want=$(git rev-parse HEAD); have=$(git ls-remote origin refs/heads/main | cut -f1)
           if [ "$want" != "$have" ]; then echo "::error::Vault push not read back: main is $have, expected $want"; exit 1; fi
