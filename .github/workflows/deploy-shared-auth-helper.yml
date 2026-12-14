@@ -71,6 +71,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          $ErrorActionPreference = 'Continue'
           $out = npx --yes wrangler@4 deploy 2>&1 | Out-String
           Write-Output $out
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -85,6 +86,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          $ErrorActionPreference = 'Continue'
           $names = npx --yes wrangler@4 secret list --format json 2>$null | Out-String
           if ($names -match '"STATE_KEY"') { Write-Output "STATE_KEY already set; kept (sign-ins in progress keep working)."; exit 0 }
           $bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
