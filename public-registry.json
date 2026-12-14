@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-14T11:23:02.452Z",
+ "generated_at": "2026-12-14T11:48:52.605Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-14",
  "count": 82,
@@ -2453,7 +2453,7 @@
     "id": "legal-case-manager",
     "name": "Legal Case Manager",
     "kind": "electron",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "Private, local-first desktop app for organising custody case records: events, evidence with SHA-256 hashing and an append-only audit log, timeline, court dates and deadlines, lawyer calls, costs, exhibits and attorney handover packages. Ships blank, no tracking, no hidden AI.",
     "tags": [
      "electron",
@@ -2488,82 +2488,82 @@
    },
    "release": {
     "repo": "ZeeCreations/Legal-Case-Manager-Releases",
-    "tag_name": "v0.1.2",
-    "published_at": "2026-12-14T09:09:26Z",
-    "html_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/tag/v0.1.2",
-    "download_base": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/",
+    "tag_name": "v0.1.3",
+    "published_at": "2026-12-14T11:45:18Z",
+    "html_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/tag/v0.1.3",
+    "download_base": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/",
     "assets": [
      {
       "name": "latest-mac.yml",
       "size": 642,
-      "digest": "sha256:f55c752e440773d0886f768f604eeebb4cf0a30b5036db88fefad439d492fc76",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/latest-mac.yml"
+      "digest": "sha256:2f1f5b3a1fde1866c70f6993f0a0e58aea54e259ec82953518ab46886afcdb03",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/latest-mac.yml"
      },
      {
       "name": "latest.yml",
       "size": 457,
-      "digest": "sha256:460f503927b962fab9c3a1fd80749eadf64c3edc5d45ac52988424445d78c5d8",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/latest.yml"
+      "digest": "sha256:3882aee2126a2dd54768cb76ca094bf06c9f79786cda9c32e4faa5f6765158cc",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/latest.yml"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-arm64.dmg",
-      "size": 124245688,
-      "digest": "sha256:862f4ff5bc96519233d17e126b0bd0263b6e9eb03074ca12273f01fc2b90e32e",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-arm64.dmg"
+      "name": "Legal-Case-Manager-0.1.3-arm64.dmg",
+      "size": 124245661,
+      "digest": "sha256:cc17cbd22f69e39852c997079fc427ad6f9d44700981109e55704ab854acf47e",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-arm64.dmg"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-arm64.dmg.blockmap",
-      "size": 130222,
-      "digest": "sha256:1fb4bb57870ef25e7b34cbba7124240a3ca7e06d6e385912d40ed51c17f2879d",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-arm64.dmg.blockmap"
+      "name": "Legal-Case-Manager-0.1.3-arm64.dmg.blockmap",
+      "size": 130244,
+      "digest": "sha256:13b0b021817651bdf743c76f68dd69e0aa97c59aa8465d6083cc110bdade2bcb",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-arm64.dmg.blockmap"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-arm64.zip",
-      "size": 119955692,
-      "digest": "sha256:8d658ac4e8b32d8d0f95dd1f8364b988bbbf28fe9196720f30f5a6a6a0fd4e71",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-arm64.zip"
+      "name": "Legal-Case-Manager-0.1.3-arm64.zip",
+      "size": 119955727,
+      "digest": "sha256:88557f453267668e271dc7cffd4c408a44fde619861a60664b2af7791e4b9faa",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-arm64.zip"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-arm64.zip.blockmap",
-      "size": 125797,
-      "digest": "sha256:2266d47a8fa203d13365e28e2d9a2bc542a717d1dcd4432ffa9baee17c62e6fc",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-arm64.zip.blockmap"
+      "name": "Legal-Case-Manager-0.1.3-arm64.zip.blockmap",
+      "size": 125555,
+      "digest": "sha256:9ff45e35b5df69c16b11107af6db0d2c99ee212b116247d6311ea31f982450bd",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-arm64.zip.blockmap"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-x64.dmg",
-      "size": 129279576,
-      "digest": "sha256:ae2655a720816ab5be93a5179a9ba30fa15931d0926102cadcc07e64854dff0a",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-x64.dmg"
+      "name": "Legal-Case-Manager-0.1.3-x64.dmg",
+      "size": 129279503,
+      "digest": "sha256:f19b9af693aebe5a543732238d91ff172b7266876179c62fefb2de33588717f4",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-x64.dmg"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-x64.dmg.blockmap",
-      "size": 134683,
-      "digest": "sha256:20deacb3e898a21fa8c70d83b224459ea3cd4ce3e96dbf129a244f14ca7e10c5",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-x64.dmg.blockmap"
+      "name": "Legal-Case-Manager-0.1.3-x64.dmg.blockmap",
+      "size": 134610,
+      "digest": "sha256:7332375bb7e0dc995da78efb241474e999d0536ef340e09a06f91a656cb175df",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-x64.dmg.blockmap"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-x64.zip",
-      "size": 124972633,
-      "digest": "sha256:4278afff3d49fdae670592aeb050b5d5aaab6fc7683ee2e290a33690c6c48487",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-x64.zip"
+      "name": "Legal-Case-Manager-0.1.3-x64.zip",
+      "size": 124972668,
+      "digest": "sha256:02518df7476be2a828d9b90119afd9c837abd813baca518672d014dd6675791b",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-x64.zip"
      },
      {
-      "name": "Legal-Case-Manager-0.1.2-x64.zip.blockmap",
-      "size": 131094,
-      "digest": "sha256:ce0cb0910caf7bb129b91175d459eeab76a9a2bffbae3a91efcaf8969daa37b8",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-0.1.2-x64.zip.blockmap"
+      "name": "Legal-Case-Manager-0.1.3-x64.zip.blockmap",
+      "size": 130954,
+      "digest": "sha256:6a1c333489a541dfd0fdd8d1efb84fb2b8839b2f9e6b2bc7e55b5195b130016a",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-0.1.3-x64.zip.blockmap"
      },
      {
-      "name": "Legal-Case-Manager-Setup-0.1.2.exe",
-      "size": 104478775,
-      "digest": "sha256:75de45ea1bf60b38103aebf62c9e6917338dc6d0ce56bb128b5786323b5cb8f9",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-Setup-0.1.2.exe"
+      "name": "Legal-Case-Manager-Setup-0.1.3.exe",
+      "size": 104478660,
+      "digest": "sha256:e4db214178685cf4c90057788fc04514c988a28d3d1f64f52fd8a0fd0682cf8b",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-Setup-0.1.3.exe"
      },
      {
-      "name": "Legal-Case-Manager-Setup-0.1.2.exe.blockmap",
-      "size": 110367,
-      "digest": "sha256:8ccf94dd158fcdd8450220fa5c2b056844680a7d958984662250fb5f76535083",
-      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.2/Legal-Case-Manager-Setup-0.1.2.exe.blockmap"
+      "name": "Legal-Case-Manager-Setup-0.1.3.exe.blockmap",
+      "size": 110540,
+      "digest": "sha256:c7ddaa883a0afdeff917a41cbf427c62ee635aa36b6fcc5497c2e5695bc08a2a",
+      "browser_download_url": "https://github.com/ZeeCreations/Legal-Case-Manager-Releases/releases/download/v0.1.3/Legal-Case-Manager-Setup-0.1.3.exe.blockmap"
      }
     ],
     "blob_count": 0
