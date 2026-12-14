@@ -17,6 +17,12 @@
 // Exit 1 when any app failed (the workflow's "Registrar failed" alert then opens). Report: PUBLISH_REPORT
 // (default publisher-report.json) { at, staged, published: [...], failed: [...], rate }.
 // Env: APP_TOKEN (installation token; GITHUB_TOKEN as fallback for a dry look), VAULT_DIR, ONLY, DRY_RUN.
+//
+// Apps built inside AI-Vault (the Kami Garden editors, Dec 14 2026): their manifests name stage_repo
+// arpeggi5150/AI-Vault (not private_repo, which Software Manager reads as the app's own repo). Many apps stage in
+// that ONE repo, so the draft's tag is "<app id>-v<version>" and stage-ready.json carries { app, public_tag }: a
+// draft is only ever published for the app it names, under public_tag (the plain v<version> the registrar wants).
+// Stage repos outside ZeeCreations are read with VAULT_APP_TOKEN (the App's arpeggi5150 installation).
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -27,6 +33,7 @@ const READY = "stage-ready.json";
 
 /** Check a stage-ready.json against the staged draft's assets. Pure. → { ok, why, files } */
 function checkStage(ready, rel, assets) {
+  if (ready && ready.public_tag !== undefined && !/^v\d+\.\d+\.\d+$/.test(String(ready.public_tag))) return { ok: false, why: `${READY} public_tag ${ready.public_tag} is not v<major>.<minor>.<patch>` };
   if (!ready || ready.tag !== rel.tag_name) return { ok: false, why: `${READY} names tag ${ready?.tag}, the draft is ${rel.tag_name}` };
   if (!Array.isArray(ready.files) || !ready.files.length) return { ok: false, why: `${READY} lists no files` };
   for (const f of ready.files) {
@@ -52,9 +59,22 @@ function planCopy(ready, publicAssets) {
   return { copy, keep, remove };
 }
 
-async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log, get }) {
-  const tag = rel.tag_name;
-  const staged = await gh.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
+/** Where an app stages: stage_repo (apps built in a shared repo) or its own private_repo. Pure. */
+function stageRepoOf(m) {
+  const s = String(m?.stage_repo || m?.private_repo || "");
+  return REPO_RE.test(s) ? s : "";
+}
+
+/** Does this staged draft belong to app `id`? A shared stage repo needs stage-ready.json to name the app. Pure. */
+function belongs(ready, id, shared) {
+  if (ready && ready.app !== undefined) return ready.app === id;
+  return !shared;
+}
+
+async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log, get, stageGh }) {
+  const sg = stageGh || gh;
+  const tag = ready.public_tag || rel.tag_name;
+  const staged = await sg.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
   if (staged.status !== 200) throw new Error(`could not list the staged files (HTTP ${staged.status})`);
   const c = checkStage(ready, rel, staged.items);
   if (!c.ok) throw new Error(`staged draft ${tag} is not ready: ${c.why}`);
@@ -80,7 +100,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     const byName = new Map(staged.items.map((a) => [a.name, a]));
     let bytes = 0;
     for (const f of p.copy) {
-      const r = await gh.request("GET", `/repos/${stageRepo}/releases/assets/${byName.get(f.name).id}`, { headers: { Accept: "application/octet-stream" }, raw: true });
+      const r = await sg.request("GET", `/repos/${stageRepo}/releases/assets/${byName.get(f.name).id}`, { headers: { Accept: "application/octet-stream" }, raw: true });
       if (r.status !== 200 || sha256(r.buf) !== f.sha256 || r.buf.length !== f.size) throw new Error(`${f.name}: staged download does not match (HTTP ${r.status})`);
       await gh.upload(publicRepo, pub, f.name, r.buf, byName.get(f.name).content_type || "application/octet-stream");
       bytes += f.size;
@@ -110,7 +130,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   if (bad.length) throw new Error(`fresh download check failed for ${bad.length} file(s): ${bad.slice(0, 5).join("; ")}`);
   log(`${id} ${tag}: fresh download check OK for all ${files.length} files (size + SHA-256, no sign-in).`);
   // The stage has done its job.
-  const d = await gh.request("DELETE", `/repos/${stageRepo}/releases/${rel.id}`);
+  const d = await sg.request("DELETE", `/repos/${stageRepo}/releases/${rel.id}`);
   if (d.status !== 204) log(`::warning::${id}: could not remove the staged draft (HTTP ${d.status}); it is skipped next time because ${publicRepo} ${tag} is public.`);
   return { id, tag, files: files.length, release: `https://github.com/${publicRepo}/releases/tag/${tag}` };
 }
@@ -126,35 +146,49 @@ async function main() {
   const report = { at: new Date().toISOString(), app_token: !!token, staged: 0, published: [], failed: [], rate: "" };
   const out = () => { report.rate = gh.rateLine(); fs.writeFileSync(process.env.PUBLISH_REPORT || "publisher-report.json", JSON.stringify(report, null, 2)); console.log(report.rate); };
   const gh = client(token);
+  const vaultToken = process.env.VAULT_APP_TOKEN || "";
+  const vgh = vaultToken ? client(vaultToken) : null;
+  const ghFor = (repo) => (repo.toLowerCase().startsWith("zeecreations/") ? gh : vgh);
   if (!token) { console.log("::warning::No GitHub App token (RELEASE_APP_ID / RELEASE_APP_PRIVATE_KEY org secrets not set yet): publisher skipped."); out(); return; }
   const registry = JSON.parse(fs.readFileSync(path.join(vault, "programs/software-registry.json"), "utf8"));
+  const manifests = [];
   for (const e of registry.apps || []) {
     const id = String(e?.id || "");
-    if (!id || (only && id !== only)) continue;
+    if (!id) continue;
     let m; try { m = JSON.parse(fs.readFileSync(path.join(vault, String(e.manifest_path || "")), "utf8")); } catch { continue; }
-    const stageRepo = String(m.private_repo || ""), publicRepo = String(m.public_repo || "");
-    if (!REPO_RE.test(stageRepo) || !REPO_RE.test(publicRepo)) continue;
+    manifests.push({ id, m });
+  }
+  const stageCount = new Map();
+  for (const { m } of manifests) { const s = stageRepoOf(m).toLowerCase(); if (s) stageCount.set(s, (stageCount.get(s) || 0) + 1); }
+  for (const { id, m } of manifests) {
+    if (only && id !== only) continue;
+    const stageRepo = stageRepoOf(m), publicRepo = String(m.public_repo || "");
+    if (!stageRepo || !REPO_RE.test(publicRepo)) continue;
+    const shared = stageCount.get(stageRepo.toLowerCase()) > 1;
+    const sg = ghFor(stageRepo);
+    if (!sg) { if (m.stage_repo) console.log(`::warning::${id}: stages in ${stageRepo} but there is no VAULT_APP_TOKEN (install the App on arpeggi5150, only AI-Vault).`); continue; }
     let rels;
     try {
-      const r = await gh.all(`/repos/${stageRepo}/releases`, 2);
+      const r = await sg.all(`/repos/${stageRepo}/releases`, 2);
       if (r.status === 404 || r.status === 403) { continue; } // the App is not installed there: that app does not stage
       if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
       rels = [];
       for (const x of r.items.filter((v) => v.draft)) { // the release object may not list every asset
         let a = (x.assets || []).find((v) => v.name === READY);
-        if (!a && (x.assets || []).length >= 100) a = (await gh.all(`/repos/${stageRepo}/releases/${x.id}/assets`)).items.find((v) => v.name === READY);
+        if (!a && (x.assets || []).length >= 100) a = (await sg.all(`/repos/${stageRepo}/releases/${x.id}/assets`)).items.find((v) => v.name === READY);
         if (a && a.state === "uploaded") rels.push({ ...x, ready: a });
       }
     } catch (err) { report.failed.push({ id, step: "list staged drafts", error: err.message }); console.log(`::error::${id}: ${err.message}`); continue; }
     for (const rel of rels) {
-      report.staged++;
       try {
         const a = rel.ready;
-        const r = await gh.request("GET", `/repos/${stageRepo}/releases/assets/${a.id}`, { headers: { Accept: "application/octet-stream" }, raw: true });
+        const r = await sg.request("GET", `/repos/${stageRepo}/releases/assets/${a.id}`, { headers: { Accept: "application/octet-stream" }, raw: true });
         if (r.status !== 200) throw new Error(`could not read ${READY} (HTTP ${r.status})`);
         const ready = JSON.parse(r.buf.toString("utf8"));
-        console.log(`\n== ${id} ${rel.tag_name}: staged in ${stageRepo}, ${ready.files?.length || 0} files -> ${publicRepo}`);
-        report.published.push(await publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (s) => console.log(s), get: publicGet }));
+        if (!belongs(ready, id, shared)) continue; // another app's draft in a shared stage repo
+        report.staged++;
+        console.log(`\n== ${id} ${rel.tag_name}: staged in ${stageRepo}, ${ready.files?.length || 0} files -> ${publicRepo} ${ready.public_tag || rel.tag_name}`);
+        report.published.push(await publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (s) => console.log(s), get: publicGet, stageGh: sg }));
       } catch (err) { report.failed.push({ id, tag: rel.tag_name, error: err.message }); console.log(`::error::${id} ${rel.tag_name}: ${err.message}`); }
     }
   }
@@ -162,5 +196,5 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { checkStage, planCopy, publishOne, READY };
+module.exports = { checkStage, planCopy, publishOne, stageRepoOf, belongs, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });

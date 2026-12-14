@@ -20,7 +20,8 @@ function neededRepos(registry, readManifest) {
     let m; try { m = readManifest(String(e.manifest_path || "")); } catch { continue; }
     if (!REPO_RE.test(String(m.public_repo || ""))) continue;
     need.set(m.public_repo.toLowerCase(), `${e.id}: public releases`);
-    if (REPO_RE.test(String(m.private_repo || ""))) need.set(m.private_repo.toLowerCase(), `${e.id}: staged drafts`);
+    const stage = String(m.stage_repo || m.private_repo || "");
+    if (REPO_RE.test(stage)) need.set(stage.toLowerCase(), `${e.id}: staged drafts`);
   }
   return need;
 }

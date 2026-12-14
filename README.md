@@ -27,6 +27,11 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
 - A newer release with a prefixed tag (`song-sense-v1.0.1`) is not registered automatically (the shared links are
   `/download/v<version>/`): the registrar warns and the drift audit lists it.
+- **Apps built inside AI-Vault** (the Kami Garden editors, Dec 14 2026): the release run stages its files in a DRAFT
+  release of `arpeggi5150/AI-Vault` with its own `GITHUB_TOKEN` (tag `<app id>-v<version>`), uploading
+  `stage-ready.json` last with `{ app, tag, public_tag: "v<version>", files, last }`. The manifest names
+  `stage_repo: "arpeggi5150/AI-Vault"`. The publisher reads that shared repo with the App's arpeggi5150 installation
+  token (`VAULT_APP_TOKEN`), publishes a draft only for the app it names, under `public_tag`, then removes the draft.
 - `register.yml` / `check-registration.yml` stay only for callers that keep their own tokens (AI-Vault's Kami Garden
   editor workflows). App repos in ZeeCreations must not hold `VAULT_TOKEN` / `NOTION_TOKEN`.
 

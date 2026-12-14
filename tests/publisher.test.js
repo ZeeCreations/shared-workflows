@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const { checkStage, planCopy, publishOne } = require("../scripts/publisher.js");
+const { checkStage, planCopy, publishOne, stageRepoOf, belongs } = require("../scripts/publisher.js");
 const { client } = require("../scripts/gh-api.js");
 
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
@@ -94,6 +94,26 @@ test("publishOne: never touches a release that is already public with other file
   const rel = stage("Z/App", "v3.0.0", files);
   const pub = stage("Z/App-Releases", "v3.0.0", [file("a.bin", "different")]); pub.draft = false;
   await assert.rejects(publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready: { tag: "v3.0.0", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) }, dry: false, log: () => {}, get: publicGet }), /already public but differs/);
+});
+
+test("shared stage repo (AI-Vault editors): stage_repo wins, drafts are matched by app, public_tag is the public tag", async () => {
+  assert.strictEqual(stageRepoOf({ stage_repo: "arpeggi5150/AI-Vault", private_repo: "Z/Own" }), "arpeggi5150/AI-Vault");
+  assert.strictEqual(stageRepoOf({ private_repo: "Z/Own" }), "Z/Own");
+  assert.strictEqual(stageRepoOf({}), "");
+  assert.strictEqual(belongs({ app: "cam" }, "cam", true), true);
+  assert.strictEqual(belongs({ app: "menu" }, "cam", true), false, "another app's draft is never published as this app");
+  assert.strictEqual(belongs({}, "cam", true), false, "a shared stage repo needs the app named");
+  assert.strictEqual(belongs({}, "cam", false), true, "an app's own repo works as before");
+  const { gh, repos, stage, publicGet } = fakeGitHub();
+  const files = [file("Cam-0.1.0.zip", "zip"), file("SHA256SUMS.txt", "sums")];
+  const ready = { app: "cam", tag: "cam-v0.1.0", public_tag: "v0.1.0", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) };
+  const rel = stage("Z/App", "cam-v0.1.0", files);
+  assert.strictEqual(checkStage(ready, rel, rel.assets).ok, true);
+  assert.match(checkStage({ ...ready, public_tag: "latest" }, rel, rel.assets).why, /public_tag latest/);
+  const r = await publishOne(gh, { id: "cam", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready, dry: false, log: () => {}, get: publicGet, stageGh: gh });
+  assert.strictEqual(repos["Z/App-Releases"][0].tag_name, "v0.1.0");
+  assert.strictEqual(r.release, "https://github.com/Z/App-Releases/releases/tag/v0.1.0");
+  assert.strictEqual(repos["Z/App"].length, 0, "stage removed");
 });
 
 // ---- gh-api client ----
