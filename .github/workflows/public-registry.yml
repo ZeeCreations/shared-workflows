@@ -96,6 +96,7 @@ jobs:
         id: publisher
         env:
           APP_TOKEN: ${{ steps.org-token.outputs.token }}
+          VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}  # stage drafts in AI-Vault (Kami Garden editors)
           VAULT_DIR: vault
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           ONLY: ${{ inputs.only }}
