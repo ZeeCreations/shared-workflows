@@ -1,0 +1,52 @@
+# GitHub App check (brief Dec 13 2026): run this once after setting up the release App, and before any brief that
+# depends on it. It mints both installation tokens and says, one line per repo, whether the App reaches every repo
+# the pipeline needs (each app's public -Releases repo + private repo, and AI-Vault), plus the rate limit left.
+# Hosted runner: this repo is public (free minutes) and only public repos receive the org secrets on GitHub Free.
+name: GitHub App check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Org secrets present
+        env:
+          ID: ${{ secrets.RELEASE_APP_ID }}
+          KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: |
+          miss=""; [ -z "$ID" ] && miss="$miss RELEASE_APP_ID"; [ -z "$KEY" ] && miss="$miss RELEASE_APP_PRIVATE_KEY"
+          if [ -n "$miss" ]; then echo "::error::Not available to this repo:$miss. Set them as ZeeCreations organization secrets (Repository access: public repositories)."; exit 1; fi
+      - id: org-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ZeeCreations
+      - id: vault-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: arpeggi5150
+          repositories: AI-Vault
+      - name: Sparse clone of AI-Vault programs/ (with the App token)
+        env:
+          TOKEN: ${{ steps.vault-token.outputs.token || steps.org-token.outputs.token }}
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${TOKEN}@github.com/arpeggi5150/AI-Vault.git" vault || { echo "::error::Could not read arpeggi5150/AI-Vault with the App: install the App on arpeggi5150 (Only select repositories: AI-Vault)."; exit 1; }
+          git -C vault sparse-checkout set --no-cone '/programs/' '/games/**/app-manifest.json'
+          git -C vault checkout
+      - name: Check
+        env:
+          APP_TOKEN: ${{ steps.org-token.outputs.token }}
+          VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
+          VAULT_DIR: vault
+        run: node scripts/app-check.js
