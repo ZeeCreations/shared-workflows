@@ -1,0 +1,107 @@
+# COPY THIS FILE TO ZeeCreations/shared-workflows/.github/workflows/
+#
+# Why it lives there and not in this repo: on the free GitHub plan, org secrets
+# only reach public repos. shared-workflows is public and already gets the org
+# secrets (central publisher route), so Shared-Auth-Helper itself needs zero
+# Actions secrets.
+#
+# Org secrets it uses (names only, set once, visibility "Public repositories"):
+#   RELEASES_TOKEN         already exists: reads the private helper repo
+#   CLOUDFLARE_API_TOKEN   Cloudflare API token, template "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID  Cloudflare account ID
+#
+# Provider client secrets (Notion, Google, ...) are NOT GitHub secrets at all.
+# They go straight into Cloudflare, one per app (see the helper's docs/SETUP.md).
+#
+# Run by hand only (Actions tab, "Deploy shared auth helper", Run workflow), so
+# pull requests from forks can never start it.
+name: Deploy shared auth helper
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Shared-Auth-Helper branch or tag to deploy"
+        default: main
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy (R7-WIN11)
+    runs-on: [self-hosted, Windows]
+    timeout-minutes: 15
+    env:
+      npm_config_cache: ${{ github.workspace }}/../.sah-cache/npm
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Check the org secrets reach this repo (names only)
+        shell: powershell
+        env:
+          HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_RT: ${{ secrets.RELEASES_TOKEN != '' }}
+        run: |
+          $missing = @()
+          if ($env:HAS_CF -ne "true") { $missing += "CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID" }
+          if ($env:HAS_RT -ne "true") { $missing += "RELEASES_TOKEN" }
+          if ($missing.Count) { Write-Output "::error::Org secrets missing or not visible to public repos: $($missing -join ', ')"; exit 1 }
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ZeeCreations/Shared-Auth-Helper
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.RELEASES_TOKEN }}
+          path: helper
+          persist-credentials: false
+
+      - name: Tests first
+        shell: powershell
+        working-directory: helper
+        run: |
+          node scripts/check-apps.js; if ($LASTEXITCODE -ne 0) { exit 1 }
+          node --test "test/*.test.js"; if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Deploy the worker
+        id: deploy
+        shell: powershell
+        working-directory: helper
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          $out = npx --yes wrangler@4 deploy 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $m = [regex]::Match($out, "https://[a-z0-9.-]+\.workers\.dev")
+          if (-not $m.Success) { Write-Output "::error::Deployed, but no workers.dev address was printed."; exit 1 }
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "url=$($m.Value)`n")
+
+      - name: Make the state signing key once (random, never printed)
+        shell: powershell
+        working-directory: helper
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          $names = npx --yes wrangler@4 secret list --format json 2>$null | Out-String
+          if ($names -match '"STATE_KEY"') { Write-Output "STATE_KEY already set; kept (sign-ins in progress keep working)."; exit 0 }
+          $bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+          [Convert]::ToBase64String($bytes) | npx --yes wrangler@4 secret put STATE_KEY | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Output "STATE_KEY created."
+
+      - name: Check the helper answers and refuses strangers
+        shell: powershell
+        run: |
+          $u = "${{ steps.deploy.outputs.url }}"
+          Start-Sleep -Seconds 5
+          $h = Invoke-RestMethod "$u/v1/health"
+          if (-not $h.ok) { Write-Output "::error::/v1/health did not answer ok"; exit 1 }
+          try { Invoke-WebRequest "$u/v1/start?app=not-registered&provider=notion&redirect_uri=https%3A%2F%2Fevil.example%2F&state=abcdefgh12" -UseBasicParsing -MaximumRedirection 0 | Out-Null; $s = 200 } catch { $s = [int]$_.Exception.Response.StatusCode }
+          if ($s -ne 400) { Write-Output "::error::unregistered app answered $s, expected 400"; exit 1 }
+          try { Invoke-WebRequest "$u/v1/start?app=legal-case-manager&provider=notion&redirect_uri=https%3A%2F%2Fevil.example%2F&state=abcdefgh12" -UseBasicParsing -MaximumRedirection 0 | Out-Null; $r = 200 } catch { $r = [int]$_.Exception.Response.StatusCode }
+          if ($r -ne 400) { Write-Output "::error::unlisted redirect answered $r, expected 400"; exit 1 }
+          Write-Output "Helper answers at $u (health ok, unregistered app 400, unlisted redirect 400)."
+          Add-Content $env:GITHUB_STEP_SUMMARY "Shared auth helper: **$u**`n`nProvider redirect URI for every app: **$u/v1/callback**"
