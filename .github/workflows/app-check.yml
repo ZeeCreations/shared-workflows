@@ -23,18 +23,23 @@ jobs:
         run: |
           miss=""; [ -z "$ID" ] && miss="$miss RELEASE_APP_ID"; [ -z "$KEY" ] && miss="$miss RELEASE_APP_PRIVATE_KEY"
           if [ -n "$miss" ]; then echo "::error::Not available to this repo:$miss. Set them as ZeeCreations organization secrets (Repository access: public repositories)."; exit 1; fi
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env:
+          RAW_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: bash scripts/app-key.sh
       - id: org-token
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          private-key: ${{ steps.app-key.outputs.pem }}
           owner: ZeeCreations
       - id: vault-token
         continue-on-error: true
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          private-key: ${{ steps.app-key.outputs.pem }}
           owner: arpeggi5150
           repositories: AI-Vault
       - name: Sparse clone of AI-Vault programs/ (with the App token)

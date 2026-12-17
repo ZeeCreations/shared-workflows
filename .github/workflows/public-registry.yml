@@ -51,13 +51,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        if: ${{ env.HAS_APP == 'true' }}
+        env:
+          RAW_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: bash scripts/app-key.sh
       - name: GitHub App token for ZeeCreations (public -Releases repos + staged drafts in app repos)
         id: org-token
         if: ${{ env.HAS_APP == 'true' }}
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          private-key: ${{ steps.app-key.outputs.pem }}
           owner: ZeeCreations
       - name: GitHub App token for AI-Vault (arpeggi5150)
         id: vault-token
@@ -66,7 +72,7 @@ jobs:
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          private-key: ${{ steps.app-key.outputs.pem }}
           owner: arpeggi5150
           repositories: AI-Vault
       - name: Org secrets present
