@@ -96,6 +96,28 @@ test("publishOne: never touches a release that is already public with other file
   await assert.rejects(publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready: { tag: "v3.0.0", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) }, dry: false, log: () => {}, get: publicGet }), /already public but differs/);
 });
 
+test("publishOne: a stale stage of a tag already public elsewhere is skipped, nothing touched (Batcave v0.5.1, Dec 17)", async () => {
+  const { gh, repos, stage, publicGet } = fakeGitHub();
+  const files = [file("a.dmg", "A")];
+  const rel = stage("Z/App", "v0.5.1", files);
+  rel.assets[0].digest = "sha256:" + "0".repeat(64); // the stage no longer matches stage-ready.json
+  const pub = stage("Z/App-Releases", "v0.5.1", files); pub.draft = false;
+  const lines = [];
+  const r = await publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready: { tag: "v0.5.1", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) }, dry: false, log: (s) => lines.push(s), get: publicGet });
+  assert.match(r.skipped, /already public/);
+  assert.ok(lines.some((l) => /::warning::.*already public. Skipped, nothing touched/.test(l)));
+  assert.deepStrictEqual(gh.calls.filter((c) => !/^GET /.test(c)), [], "no upload, delete or publish");
+  assert.strictEqual(repos["Z/App"].length, 1, "stage left as is");
+});
+
+test("publishOne: a stage that does not match and is not public yet still fails", async () => {
+  const { gh, stage, publicGet } = fakeGitHub();
+  const files = [file("a.dmg", "A")];
+  const rel = stage("Z/App", "v0.6.0", files);
+  rel.assets[0].digest = "sha256:" + "0".repeat(64);
+  await assert.rejects(publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready: { tag: "v0.6.0", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) }, dry: false, log: () => {}, get: publicGet }), /is not ready/);
+});
+
 test("shared stage repo (AI-Vault editors): stage_repo wins, drafts are matched by app, public_tag is the public tag", async () => {
   assert.strictEqual(stageRepoOf({ stage_repo: "arpeggi5150/AI-Vault", private_repo: "Z/Own" }), "arpeggi5150/AI-Vault");
   assert.strictEqual(stageRepoOf({ private_repo: "Z/Own" }), "Z/Own");
