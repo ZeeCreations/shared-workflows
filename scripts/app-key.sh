@@ -2,7 +2,8 @@
 # App key check + repair (Dec 17 2026). RELEASE_APP_PRIVATE_KEY failed in create-github-app-token with
 # "Invalid keyData ... asn1 wrong tag" twice (Dec 14, Dec 17), which says nothing about WHAT was pasted.
 # This step reads the secret from $RAW_KEY, repairs the usual paste damage (Windows CR, the whole key on one line
-# with literal \n, surrounding quotes or spaces, the .pem file base64-encoded once more), checks it parses as a
+# with literal \n, surrounding quotes or spaces, the .pem file base64-encoded once more, only the base64 body with
+# the BEGIN/END lines left out), checks it parses as a
 # private key with openssl, and hands the repaired key to the token steps as output "pem" (masked line by line).
 # When it still doesn't parse it prints only the SHAPE (header line, line count, length, CR / literal-\n counts)
 # and never a character of the key body. Env: RAW_KEY. Writes "pem" and "ok" to $GITHUB_OUTPUT.
@@ -24,8 +25,18 @@ fixed=$(printf '%s' "$fixed" | tr -d '\r')
 fixed=$(printf '%s' "$fixed" | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//')
 case "$fixed" in *'\n'*) fixed=$(printf '%b' "$(printf '%s' "$fixed" | sed 's/%/%%/g')");; esac
 if ! try "$fixed" && ! printf '%s' "$fixed" | grep -q -- '-----BEGIN'; then
-  dec=$(printf '%s' "$fixed" | tr -d ' \n' | base64 -d 2>/dev/null || true)
-  if printf '%s' "$dec" | grep -q -- '-----BEGIN'; then fixed=$(printf '%s' "$dec" | tr -d '\r'); fi
+  body=$(printf '%s' "$fixed" | tr -d ' \t\n')
+  # The .pem file base64-encoded once more: decodes to text with a BEGIN line. (grep -a: no binary into a variable.)
+  if printf '%s' "$body" | base64 -d 2>/dev/null | grep -a -q -- '-----BEGIN'; then
+    fixed=$(printf '%s' "$body" | base64 -d 2>/dev/null | tr -d '\r')
+  # Only the base64 body, BEGIN/END lines left out (Dec 17 run 50005707959: 26 lines of 64, no header).
+  # It decodes to the key itself (DER): put the header back, PKCS#1 first (what GitHub gives), then PKCS#8.
+  elif printf '%s' "$body" | grep -q -E '^[A-Za-z0-9+/]+={0,2}$'; then
+    for kind in "RSA PRIVATE KEY" "PRIVATE KEY"; do
+      cand=$(printf -- '-----BEGIN %s-----\n%s\n-----END %s-----' "$kind" "$(printf '%s' "$body" | fold -w 64)" "$kind")
+      if try "$cand"; then fixed="$cand"; echo "::warning::RELEASE_APP_PRIVATE_KEY has no -----BEGIN/-----END lines (only the base64 body was pasted); added them back as $kind."; break; fi
+    done
+  fi
 fi
 if try "$fixed"; then
   [ "$fixed" != "$k" ] && echo "::warning::RELEASE_APP_PRIVATE_KEY needed repair (line breaks / quotes / spaces / base64) before it parsed; consider re-pasting the .pem as is."
