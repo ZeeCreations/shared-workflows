@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-17T15:35:30.415Z",
+ "generated_at": "2026-12-17T16:35:18.294Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-17",
  "count": 82,
@@ -233,52 +233,52 @@
    },
    "release": {
     "repo": "arpeggi5150/Kami-Garden-Releases",
-    "tag_name": "kami-garden-v1.2.3238",
-    "published_at": "2026-12-17T14:53:03Z",
-    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3238",
-    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/",
+    "tag_name": "kami-garden-v1.2.3239",
+    "published_at": "2026-12-17T16:27:50Z",
+    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3239",
+    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/",
     "assets": [
      {
-      "name": "KamiGarden-1.2.3238-delta-from-1.2.3235.kgdelta",
-      "size": 1284614,
-      "digest": "sha256:f73be462137a0eaac76e45e191781af687c176e3b5e7333965c5998189b89cf7",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/KamiGarden-1.2.3238-delta-from-1.2.3235.kgdelta"
+      "name": "KamiGarden-1.2.3239-delta-from-1.2.3236.kgdelta",
+      "size": 1541878,
+      "digest": "sha256:7ba2bd12c0775afd81948df19cc9123b2db0ddaf94cd51c27828b099de054d81",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/KamiGarden-1.2.3239-delta-from-1.2.3236.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3238-delta-from-1.2.3236.kgdelta",
-      "size": 1218464,
-      "digest": "sha256:35681492223b92aad385aed1ddb99ff67a0cc9dca462dba2b82edb42c22a951b",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/KamiGarden-1.2.3238-delta-from-1.2.3236.kgdelta"
+      "name": "KamiGarden-1.2.3239-delta-from-1.2.3237.kgdelta",
+      "size": 1411117,
+      "digest": "sha256:a8b360da09bd314d80b1a70a9dde85c8004e0415fa9d2f3ee4b2c7adbd2227c4",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/KamiGarden-1.2.3239-delta-from-1.2.3237.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3238-delta-from-1.2.3237.kgdelta",
-      "size": 1045941,
-      "digest": "sha256:6cf3c1d2546aed1eabd82edbfebf6474f8cc3d9e47dd6326215ffb6d07e209da",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/KamiGarden-1.2.3238-delta-from-1.2.3237.kgdelta"
+      "name": "KamiGarden-1.2.3239-delta-from-1.2.3238.kgdelta",
+      "size": 1260648,
+      "digest": "sha256:236efd59d49a39dac34a52db8f5a1e815469c95a020790cb41246bc9da68fbd7",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/KamiGarden-1.2.3239-delta-from-1.2.3238.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3238-mac.zip",
-      "size": 164213018,
-      "digest": "sha256:275b39fc7d5f74453110be44fe0060acce3b7061c8c0461dcb1a808dfda10325",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/KamiGarden-1.2.3238-mac.zip"
+      "name": "KamiGarden-1.2.3239-mac.zip",
+      "size": 164223381,
+      "digest": "sha256:3b94573dbe9d36098252af62f1c93d537da43cb3dc7d8ad2e17d340c2f7ff0eb",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/KamiGarden-1.2.3239-mac.zip"
      },
      {
-      "name": "KamiGarden-1.2.3238-web.zip",
-      "size": 113541388,
-      "digest": "sha256:c384a9265214bafcf097a9ea9784a4d375b23e64d8e261e3bb13274cb63401ea",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/KamiGarden-1.2.3238-web.zip"
+      "name": "KamiGarden-1.2.3239-web.zip",
+      "size": 113551745,
+      "digest": "sha256:d7be71bd73883b74e062dd5ac6cb47c7ac869c63525d6e161f8d56dfc8d1271e",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/KamiGarden-1.2.3239-web.zip"
      },
      {
-      "name": "KamiGarden-1.2.3238-windows.zip",
-      "size": 141362020,
-      "digest": "sha256:7928e01053e37c9aaf4bfa26afdd0e8110ae92ee91cbad8978c0a3659005962a",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/KamiGarden-1.2.3238-windows.zip"
+      "name": "KamiGarden-1.2.3239-windows.zip",
+      "size": 141370932,
+      "digest": "sha256:f30ea750d810980e9aebe809b112317731d77f7e97c368e79f417ff3523c1b16",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/KamiGarden-1.2.3239-windows.zip"
      },
      {
       "name": "version.json",
-      "size": 667,
-      "digest": "sha256:ce5635629c9c150fbacf6a5a0af865dcae9a9d9b3f5e4a3afd80c905266fa4f5",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3238/version.json"
+      "size": 703,
+      "digest": "sha256:194a9079994e825d8a5dd61b3d843b1ed4d05d71cbd3b79004d2632309f93c15",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3239/version.json"
      }
     ],
     "blob_count": 0
