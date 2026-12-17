@@ -1,8 +1,8 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-14T11:48:52.605Z",
+ "generated_at": "2026-12-17T08:19:50.761Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-14",
+ "updated": "2026-12-17",
  "count": 82,
  "apps": [
   {
@@ -191,7 +191,7 @@
     "id": "kami-garden",
     "name": "Kami Garden",
     "kind": "godot",
-    "version": "1.2.3206",
+    "version": "1.2.3235",
     "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
     "genre": "Simulation",
     "tags": [
@@ -233,52 +233,52 @@
    },
    "release": {
     "repo": "arpeggi5150/Kami-Garden-Releases",
-    "tag_name": "kami-garden-v1.2.3205",
-    "published_at": "2026-12-14T11:16:40Z",
-    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3205",
-    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/",
+    "tag_name": "kami-garden-v1.2.3235",
+    "published_at": "2026-12-16T01:14:43Z",
+    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3235",
+    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/",
     "assets": [
      {
-      "name": "KamiGarden-1.2.3205-delta-from-1.2.3202.kgdelta",
-      "size": 13109922,
-      "digest": "sha256:938418937a906e92777b5052077c4c3d696c930bd533a638ada840b978e21ade",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/KamiGarden-1.2.3205-delta-from-1.2.3202.kgdelta"
+      "name": "KamiGarden-1.2.3235-delta-from-1.2.3232.kgdelta",
+      "size": 1229112,
+      "digest": "sha256:d40c8fe87f9981884c267622e12ac896ccec4a28662bed61b0d8311e88f1509f",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/KamiGarden-1.2.3235-delta-from-1.2.3232.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3205-delta-from-1.2.3203.kgdelta",
-      "size": 1810040,
-      "digest": "sha256:cd1d6122161cec7cda6776ea70f9b9b6ca26b58598840a7a3bd836e1462593a1",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/KamiGarden-1.2.3205-delta-from-1.2.3203.kgdelta"
+      "name": "KamiGarden-1.2.3235-delta-from-1.2.3233.kgdelta",
+      "size": 1107668,
+      "digest": "sha256:dd8712524b2392d3595b66d469ad270624c07e88289b9b135ede9b05a740e652",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/KamiGarden-1.2.3235-delta-from-1.2.3233.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3205-delta-from-1.2.3204.kgdelta",
-      "size": 1349120,
-      "digest": "sha256:58706db0b0df6916b9c66a828c1db61ce051fbc29e4af110a4b8b1c462f13d4a",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/KamiGarden-1.2.3205-delta-from-1.2.3204.kgdelta"
+      "name": "KamiGarden-1.2.3235-delta-from-1.2.3234.kgdelta",
+      "size": 1010523,
+      "digest": "sha256:02108509893c12b85c073594a41611dca3458b878b2cb56296421801ff004400",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/KamiGarden-1.2.3235-delta-from-1.2.3234.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3205-mac.zip",
-      "size": 163143643,
-      "digest": "sha256:beb2a71b8badf0dd7dcedac28de890cac14d024095c43427057eab7777bafe44",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/KamiGarden-1.2.3205-mac.zip"
+      "name": "KamiGarden-1.2.3235-mac.zip",
+      "size": 164177221,
+      "digest": "sha256:c45138f31c5f147105a686ccc0248f9d85f144fa4f0c1fc5efad9be743b62197",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/KamiGarden-1.2.3235-mac.zip"
      },
      {
-      "name": "KamiGarden-1.2.3205-web.zip",
-      "size": 112472011,
-      "digest": "sha256:ba5e350e8a746b1f3440be9927e3ccb4353bbd699fdda83415deafcf7678772d",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/KamiGarden-1.2.3205-web.zip"
+      "name": "KamiGarden-1.2.3235-web.zip",
+      "size": 113505585,
+      "digest": "sha256:22403bd42bcbc2e376b9ffeb11b88ba4042cfe73839fdb017420494b1d58dd83",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/KamiGarden-1.2.3235-web.zip"
      },
      {
-      "name": "KamiGarden-1.2.3205-windows.zip",
-      "size": 140293095,
-      "digest": "sha256:47735b44f7d8f45b540ddd91c5aff065b16f63e00c82a07d221527184e53c6ee",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/KamiGarden-1.2.3205-windows.zip"
+      "name": "KamiGarden-1.2.3235-windows.zip",
+      "size": 141323057,
+      "digest": "sha256:b017c83e2a377d62a03ddb9644d5aa7274f8ee3b96497f327fd42c053a249467",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/KamiGarden-1.2.3235-windows.zip"
      },
      {
       "name": "version.json",
-      "size": 651,
-      "digest": "sha256:48e9b082147c9a58825a480188ece9f26d331abfde8e9a4d2f023ff0f92ffcc8",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3205/version.json"
+      "size": 654,
+      "digest": "sha256:a59a6fd6c075fd3830abf5e58e88726307f4c0f57174de8b95dc8cf0cc08b653",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3235/version.json"
      }
     ],
     "blob_count": 0
@@ -391,7 +391,34 @@
     "data_dirs": [],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/Kami-Garden-Content-Editor-Releases",
+    "tag_name": "v2.0.0",
+    "published_at": "2026-12-17T08:14:24Z",
+    "html_url": "https://github.com/ZeeCreations/Kami-Garden-Content-Editor-Releases/releases/tag/v2.0.0",
+    "download_base": "https://github.com/ZeeCreations/Kami-Garden-Content-Editor-Releases/releases/download/v2.0.0/",
+    "assets": [
+     {
+      "name": "Kami.Garden.Content.Editor.2.0.0.exe",
+      "size": 110461456,
+      "digest": "sha256:4d115da94c8ed4aa711938d69ae48ede9fc2f1289e03188c4d102dfb6b00af3d",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Content-Editor-Releases/releases/download/v2.0.0/Kami.Garden.Content.Editor.2.0.0.exe"
+     },
+     {
+      "name": "Kami.Garden.Content.Editor.Setup.2.0.0.exe",
+      "size": 121375606,
+      "digest": "sha256:eeb2a8dd20ab60045fb269114da892e92d69863a6beb678a562a50fe4aced17f",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Content-Editor-Releases/releases/download/v2.0.0/Kami.Garden.Content.Editor.Setup.2.0.0.exe"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 212,
+      "digest": "sha256:1faa4f73f6da535e8dc0c60fabc19c261552c95fbfaaa22a889f3d1982ab2d76",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Content-Editor-Releases/releases/download/v2.0.0/SHA256SUMS-win.txt"
+     }
+    ],
+    "blob_count": 0
+   }
   },
   {
    "id": "home-assistant-desktop",
@@ -1108,7 +1135,7 @@
     "id": "web-ai-hub",
     "name": "Web AI Hub",
     "kind": "electron",
-    "version": "0.6.0",
+    "version": "0.9.0",
     "description": "One window for Gemini, Claude, ChatGPT, DeepSeek and more: real embedded browser tabs (one saved sign-in per AI), Send to one or all, plugin steps with a Stop button, editable AI list, delta updates. Electron 33. Shared core is the same one the Utility Suite AI Hub module will use.",
     "genre": "AI & web",
     "platforms": [
@@ -1142,151 +1169,49 @@
    },
    "release": {
     "repo": "arpeggi5150/Web-AI-Hub-Releases",
-    "tag_name": "v0.6.0",
-    "published_at": "2026-12-13T05:56:51Z",
-    "html_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/tag/v0.6.0",
-    "download_base": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/",
+    "tag_name": "v0.9.0",
+    "published_at": "2026-12-15T01:52:13Z",
+    "html_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/tag/v0.9.0",
+    "download_base": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/",
     "assets": [
      {
       "name": "SHA256SUMS-mac.txt",
-      "size": 1940,
-      "digest": "sha256:989ce9a24540a7e812c22740c8550ce61efda3edd89632a63d0a460534a6ee64",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/SHA256SUMS-mac.txt"
+      "size": 194,
+      "digest": "sha256:f461d258054fc2df51a71851362678704648df667acaad420dceb8f09b9a09f6",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/SHA256SUMS-mac.txt"
      },
      {
       "name": "SHA256SUMS-win.txt",
-      "size": 864,
-      "digest": "sha256:5e3ee8c2099bc7d16fa72cfee9cc169f7cb00e12f8a3ce6634ac1cb0e0d05ff6",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/SHA256SUMS-win.txt"
+      "size": 96,
+      "digest": "sha256:e8457edc3a7f27a68d019f2c9d45b619c4f08889c26631bd8b04b62735425c0b",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/SHA256SUMS-win.txt"
      },
      {
       "name": "update-manifest-darwin-arm64.json",
-      "size": 84036,
-      "digest": "sha256:58a1fb3c44ce34420d813e0506d51e62186e77e40a15ac1807cb4d510a0e5afe",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/update-manifest-darwin-arm64.json"
+      "size": 90587,
+      "digest": "sha256:9bcd12faceb1581e141bef792487404ca45e04a86a527b90ee876cad8917d02b",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/update-manifest-darwin-arm64.json"
      },
      {
       "name": "update-manifest-win32-x64.json",
-      "size": 68148,
-      "digest": "sha256:60a946a9bea655e7a91f41b0b5d9ece29238f08dc254c5b4e30ee4ddd819a068",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/update-manifest-win32-x64.json"
+      "size": 74502,
+      "digest": "sha256:f8782a813b0a8cf9cefb75a4668f45f5373c744c822e9360ac2a66aeb4506a07",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/update-manifest-win32-x64.json"
      },
      {
-      "name": "Web-AI-Hub-0.1.0-mac-arm64.dmg",
-      "size": 98413158,
-      "digest": "sha256:fc4d695c1ff20cc2f37dec1f8816747fc8cc3ad2b141d6fb4db6d8dc3afd649a",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.1.0-mac-arm64.dmg"
+      "name": "Web-AI-Hub-0.9.0-mac-arm64.dmg",
+      "size": 99662984,
+      "digest": "sha256:bfdc0d874d0581cf00fd04c36f07d4a7c47c3ff6acfff58fb42629e144fba2c4",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/Web-AI-Hub-0.9.0-mac-arm64.dmg"
      },
      {
-      "name": "Web-AI-Hub-0.1.0-win-x64.exe",
-      "size": 81749373,
-      "digest": "sha256:cda2d4e70496996c2aa14fabaca24d4c3d15a862e7a88d1b79c9cfaaa9da9479",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.1.0-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.2.0-mac-arm64.dmg",
-      "size": 97550863,
-      "digest": "sha256:e05056e765422fa3981135dac051c37776efb3dd6c3f428a8b5b97f3443aa41c",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.2.0-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.2.0-win-x64.exe",
-      "size": 81798342,
-      "digest": "sha256:39cad9514679c60d1ad6a16e3fad9c34057cda08df7ea8ad64e9a72f7a01ce73",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.2.0-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.0-mac-arm64.dmg",
-      "size": 97580369,
-      "digest": "sha256:e087af9fe402434d5f57980d8b8b79b2e95cb2cca75292349c2ebdfba8a3e684",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.0-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.0-win-x64.exe",
-      "size": 81831732,
-      "digest": "sha256:2e6f84c4f4825b0063dac0078b88016b104b3c9db3e4f43c4fd5ed72fb5f2fb7",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.0-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.1-mac-arm64.dmg",
-      "size": 97605882,
-      "digest": "sha256:4b49401ea4869077d91d8d877df9e459573b1e47364ae70957d2d9999f07093a",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.1-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.1-win-x64.exe",
-      "size": 81831736,
-      "digest": "sha256:041d02f61c2448bc36b2dbf2d53fe59bec9efd1f18ec6dd3d69493f5b12090bd",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.1-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.2-mac-arm64.dmg",
-      "size": 97591253,
-      "digest": "sha256:f3a3e681ea5bffe2a8d1d589ac551fa45026bb9d073e8a73393343f4d729c900",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.2-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.2-win-x64.exe",
-      "size": 81848149,
-      "digest": "sha256:74833617f4ee9e6aa15f2750a0d3f7605d44ad6693885ec10b719264372d7d2b",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.2-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.3-mac-arm64.dmg",
-      "size": 98335338,
-      "digest": "sha256:9038a8eda38c5c9badca57bf720a8c8c1111475156656d90c487324e2795b7b5",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.3-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.3.3-win-x64.exe",
-      "size": 82435585,
-      "digest": "sha256:618fc8fa9c58dc2383fd160c57d55b3186d0395289dfec68ebe6b89975c5ffc1",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.3.3-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.4.0-mac-arm64.dmg",
-      "size": 99501263,
-      "digest": "sha256:cf177af87033957f6412edc88a70565ff5433ad052ef2cf30d077db1585ede1e",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.4.0-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.4.0-win-x64.exe",
-      "size": 82901731,
-      "digest": "sha256:6fe82ef418db5aca8abc6f2dfc14fb7f36fa4d91bc6f6d0989185e3103399274",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.4.0-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.5.0-mac-arm64.dmg",
-      "size": 99510369,
-      "digest": "sha256:7e314fefbcacc457d08c86be6e49b6ba757df9669447be37da12b22569f1dd4e",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.5.0-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.5.0-win-x64.exe",
-      "size": 82917365,
-      "digest": "sha256:d743ca7b2cb78df007e3eea050b5ef25379049397a2430da426210fb4fc2e355",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.5.0-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.6.0-mac-arm64.dmg",
-      "size": 99561729,
-      "digest": "sha256:493c7d23331649837fce2fb9a61f4493e23834ed32c6467791b91c5af4c647b6",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.6.0-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.6.0-win-x64.exe",
-      "size": 82949348,
-      "digest": "sha256:b21d788c718b46b40b66203989cc87f8deb1e48e86753cd4634557c67da2fa18",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.6.0-win-x64.exe"
-     },
-     {
-      "name": "Web-AI-Hub-0.7.0-mac-arm64.dmg",
-      "size": 99593590,
-      "digest": "sha256:412ed9611abd834002436f0d912648e29b476e7922dc7bcca68a45204ced764d",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.6.0/Web-AI-Hub-0.7.0-mac-arm64.dmg"
+      "name": "Web-AI-Hub-0.9.0-win-x64.exe",
+      "size": 83046770,
+      "digest": "sha256:346b73c989913226fc57e1ce1cd2efb7228b4f5213dfa1dbe4576f9e51f24fc5",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/Web-AI-Hub-0.9.0-win-x64.exe"
      }
     ],
-    "blob_count": 45
+    "blob_count": 55
    }
   },
   {
@@ -3857,7 +3782,40 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/Kami-Garden-Camera-Editor-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-17T08:16:15Z",
+    "html_url": "https://github.com/ZeeCreations/Kami-Garden-Camera-Editor-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/Kami-Garden-Camera-Editor-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "CameraEditor.exe",
+      "size": 109175808,
+      "digest": "sha256:27bc6c31677d5d8a2ea625bbbd6d4f09cdd909d3c5ee81b0922d8e4337a97228",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Camera-Editor-Releases/releases/download/v0.1.0/CameraEditor.exe"
+     },
+     {
+      "name": "CameraEditor.pck",
+      "size": 117964424,
+      "digest": "sha256:cdc6a234b35cc4abd499d111b82982ad225a9e63a992c28cabc4d73299c39f1f",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Camera-Editor-Releases/releases/download/v0.1.0/CameraEditor.pck"
+     },
+     {
+      "name": "manifest.json",
+      "size": 218,
+      "digest": "sha256:f40fab3c6710b2fe359f86c4a143237d683798045f5acc453527ebd229465232",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Camera-Editor-Releases/releases/download/v0.1.0/manifest.json"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 166,
+      "digest": "sha256:b018f4add15303ca65cfc400c7b47f3aa452d57df700301e9e99737d652d7685",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Camera-Editor-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+     }
+    ],
+    "blob_count": 0
+   }
   },
   {
    "id": "kami-garden-debug-editor",
@@ -3908,7 +3866,40 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/Kami-Garden-Debug-Editor-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-17T08:16:46Z",
+    "html_url": "https://github.com/ZeeCreations/Kami-Garden-Debug-Editor-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/Kami-Garden-Debug-Editor-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "DebugEditor.exe",
+      "size": 109175808,
+      "digest": "sha256:7c3be3254d9a302aa0d8d7a39d45482b9e1b55f429d93bbfde4ecdb1716d3e78",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Debug-Editor-Releases/releases/download/v0.1.0/DebugEditor.exe"
+     },
+     {
+      "name": "DebugEditor.pck",
+      "size": 117696792,
+      "digest": "sha256:648d35cce9a6c64cd798acf0a413faff3ecd9e6b8b13cbdabc933c344d289540",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Debug-Editor-Releases/releases/download/v0.1.0/DebugEditor.pck"
+     },
+     {
+      "name": "manifest.json",
+      "size": 216,
+      "digest": "sha256:5e4a2fa6b205ac315f8e2c0da9a72688b6ccc83b41d07d943c7f03e78ffe9fd1",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Debug-Editor-Releases/releases/download/v0.1.0/manifest.json"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 164,
+      "digest": "sha256:bea690f7bb0e76fc32caa3c4b71314619f1f82980dc5a7794cc931af1537af97",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Debug-Editor-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+     }
+    ],
+    "blob_count": 0
+   }
   },
   {
    "id": "kami-garden-dialogue-editor",
@@ -4491,7 +4482,40 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/Kami-Garden-Menu-Editor-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-17T08:17:50Z",
+    "html_url": "https://github.com/ZeeCreations/Kami-Garden-Menu-Editor-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/Kami-Garden-Menu-Editor-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "manifest.json",
+      "size": 214,
+      "digest": "sha256:753847c663bce4391d4e2d9de906f1c2ed0d9b6fa5c76d1969a5bf94a26c7444",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Menu-Editor-Releases/releases/download/v0.1.0/manifest.json"
+     },
+     {
+      "name": "MenuEditor.exe",
+      "size": 109175808,
+      "digest": "sha256:ae74a08bdb0c2d61b1be470c46e1ef3083b8375f73d7792eb3fe9e0dd24da48e",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Menu-Editor-Releases/releases/download/v0.1.0/MenuEditor.exe"
+     },
+     {
+      "name": "MenuEditor.pck",
+      "size": 117696792,
+      "digest": "sha256:f5aad1ec44939a3dba4611d59ec1f994bb4e74ef01b1365c00352627db1f8e5f",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Menu-Editor-Releases/releases/download/v0.1.0/MenuEditor.pck"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 162,
+      "digest": "sha256:52cf26eefa8ae798f8688ec6da78178bd6fd48d2f9acafa047cd86078fcda57e",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Menu-Editor-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+     }
+    ],
+    "blob_count": 0
+   }
   },
   {
    "id": "kami-garden-mini-apps-editor",
@@ -4685,7 +4709,40 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/Kami-Garden-Music-Editor-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-17T08:18:33Z",
+    "html_url": "https://github.com/ZeeCreations/Kami-Garden-Music-Editor-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/Kami-Garden-Music-Editor-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "manifest.json",
+      "size": 216,
+      "digest": "sha256:0a5bac6ecc60e8d7d0eacda8b121c1bbe2d137fe76dde50e7884c7c31324a617",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Music-Editor-Releases/releases/download/v0.1.0/manifest.json"
+     },
+     {
+      "name": "MusicEditor.exe",
+      "size": 109175808,
+      "digest": "sha256:25c2581d73e3202338f6165dea45849689c28103631ef1022e8f1e0085760bc7",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Music-Editor-Releases/releases/download/v0.1.0/MusicEditor.exe"
+     },
+     {
+      "name": "MusicEditor.pck",
+      "size": 117964408,
+      "digest": "sha256:4ae9f3718cb4a1da6a595fee2ff159e8ddb2878a3fd23e1462647fc0c9298d76",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Music-Editor-Releases/releases/download/v0.1.0/MusicEditor.pck"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 164,
+      "digest": "sha256:fce530e93c5cc0acce4853160e5c2ce65aa44561a8c52ce034aca0ee5a21db55",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Music-Editor-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+     }
+    ],
+    "blob_count": 0
+   }
   },
   {
    "id": "kami-garden-nature-designer",
