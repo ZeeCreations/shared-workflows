@@ -47,7 +47,7 @@ for (const [name, raw] of Object.entries(good)) {
 }
 test("headerless body says so in a warning, never prints the key", () => {
   const r = run(bodyOf(pem1));
-  assert.match(r.log, /no -----BEGIN\/-----END lines.*added them back as RSA PRIVATE KEY/);
+  assert.match(r.log, /missing its -----BEGIN\/END RSA PRIVATE KEY----- lines; added them/);
   const line = bodyOf(pem1).split("\n")[3];
   assert.ok(!r.log.includes(line) || r.log.includes(`::add-mask::${line}`));
   assert.ok(!r.log.replace(/::add-mask::.*\n/g, "").includes(line));
