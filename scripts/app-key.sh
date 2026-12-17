@@ -24,8 +24,21 @@ fixed=$(printf '%s' "$fixed" | tr -d '\r')
 fixed=$(printf '%s' "$fixed" | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//')
 case "$fixed" in *'\n'*) fixed=$(printf '%b' "$(printf '%s' "$fixed" | sed 's/%/%%/g')");; esac
 if ! try "$fixed" && ! printf '%s' "$fixed" | grep -q -- '-----BEGIN'; then
-  dec=$(printf '%s' "$fixed" | tr -d ' \n' | base64 -d 2>/dev/null || true)
+  dec=$(printf "%s" "$fixed" | tr -d " \n" | base64 -d 2>/dev/null | tr -d "\000" || true)
   if printf '%s' "$dec" | grep -q -- '-----BEGIN'; then fixed=$(printf '%s' "$dec" | tr -d '\r'); fi
+fi
+# The .pem body pasted without its -----BEGIN/END----- lines (Dec 17: 26 lines of base64, no header):
+# put the lines back, PKCS#8 ("PRIVATE KEY") is tried first because it is strict, then PKCS#1 ("RSA PRIVATE KEY", what GitHub hands out).
+if ! try "$fixed" && ! printf '%s' "$fixed" | grep -q -- '-----BEGIN' && printf '%s' "$fixed" | tr -d '\n' | grep -Eq '^[A-Za-z0-9+/]+={0,2}$'; then
+  body=$(printf '%s' "$fixed" | tr -d ' \n' | fold -w 64)
+  # The DER says which: PKCS#8 = SEQUENCE { INTEGER 0, SEQUENCE { algorithm } ... }, PKCS#1 = SEQUENCE { INTEGER 0, INTEGER n ... }.
+  third=$(printf '%s' "$body" | base64 -d 2>/dev/null | openssl asn1parse -inform DER 2>/dev/null | sed -n 3p)
+  case "$third" in *SEQUENCE*) types="PRIVATE KEY";; *INTEGER*) types="RSA PRIVATE KEY";; *) types="RSA PRIVATE KEY|PRIVATE KEY";; esac
+  IFS='|' read -r -a tlist <<< "$types"
+  for t in "${tlist[@]}"; do
+    cand=$(printf -- '-----BEGIN %s-----\n%s\n-----END %s-----' "$t" "$body" "$t")
+    if try "$cand"; then fixed="$cand"; echo "::warning::RELEASE_APP_PRIVATE_KEY was missing its -----BEGIN/END $t----- lines; added them. Re-paste the whole .pem file to stop this warning."; break; fi
+  done
 fi
 if try "$fixed"; then
   [ "$fixed" != "$k" ] && echo "::warning::RELEASE_APP_PRIVATE_KEY needed repair (line breaks / quotes / spaces / base64) before it parsed; consider re-pasting the .pem as is."
