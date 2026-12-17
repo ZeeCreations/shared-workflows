@@ -77,11 +77,17 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   const staged = await sg.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
   if (staged.status !== 200) throw new Error(`could not list the staged files (HTTP ${staged.status})`);
   const c = checkStage(ready, rel, staged.items);
-  if (!c.ok) throw new Error(`staged draft ${tag} is not ready: ${c.why}`);
   // The public release: a draft of the same tag (made here when missing). Already public with these files → done.
   const list = await gh.all(`/repos/${publicRepo}/releases`, 3);
   if (list.status !== 200) throw new Error(`could not list ${publicRepo} releases (HTTP ${list.status}): is the App installed on it?`);
   let pub = list.items.find((r) => r.tag_name === tag);
+  // A leftover stage of a tag that is already public by another route (Batcave v0.5.1, published by hand Dec 14,
+  // failed every registrar run from Dec 17): nothing to publish. Skip it, touch neither side, say how to clear it.
+  if (!c.ok && pub && !pub.draft) {
+    log(`::warning::${id} ${tag}: leftover staged draft in ${stageRepo} (${c.why}), but ${publicRepo} ${tag} is already public. Skipped, nothing touched. Delete the draft "${rel.tag_name}" in ${stageRepo} to stop this warning.`);
+    return { id, tag, skipped: "already public; stale stage left as is" };
+  }
+  if (!c.ok) throw new Error(`staged draft ${tag} is not ready: ${c.why}`);
   if (pub && !pub.draft) {
     const have = await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`);
     const p = planCopy(ready, have.items);
