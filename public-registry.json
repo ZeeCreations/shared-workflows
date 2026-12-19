@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-19T14:56:53.001Z",
+ "generated_at": "2026-12-19T16:32:34.220Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-19",
  "count": 83,
@@ -1317,7 +1317,7 @@
    "vault_path": "programs/batcave-security-ai/",
    "manifest": {
     "id": "batcave-security-ai",
-    "name": "Batcave Security AI",
+    "name": "Vigil",
     "kind": "electron",
     "version": "0.5.1",
     "description": "Local-first security hub. Today start screen, recorder added once with all its cameras, real-thing labels (Person, Car, Animal, Package, Something moved), clips after the label, one visit = one event, always-on Node services (Windows + Mac) over Tailscale, the Brain (Unraid Docker) that watches all cameras, door/window/smoke/water/CO sensors through Home Assistant, auto-find of Unraid, Proxmox, Home Assistant and the Brain, evidence export (original + small MP4, Save picture, zoom/crop, Share to Google Drive / YouTube unlisted), Saved library, Other cameras at this time, Recycle Bin (14 days), Maybes, a plain reason per camera when a recorder will not connect, events and daily review digest, local text AI (Ollama). Video and camera logins never leave your network.",
