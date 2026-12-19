@@ -1,8 +1,8 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-19T14:38:41.568Z",
+ "generated_at": "2026-12-19T14:56:53.001Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-18",
+ "updated": "2026-12-19",
  "count": 83,
  "apps": [
   {
@@ -5455,7 +5455,64 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/Solution-Registry-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T14:55:58Z",
+    "html_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 201,
+      "digest": "sha256:d1459c34a7963b169435ae53c9265ef1dad0254d65c37c787352c878afa30505",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 397,
+      "digest": "sha256:d03489f802def37566ebd9973d2248a4c1e31d280decd9089a74ca77255626f4",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "Solution-Registry-0.1.0-mac-arm64.dmg",
+      "size": 99604648,
+      "digest": "sha256:2aa3222337825c40caa66b88f021e246cb775aa67151ffc4bb467797b45ab8cc",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/Solution-Registry-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "Solution-Registry-0.1.0-service.tgz",
+      "size": 357100,
+      "digest": "sha256:9bbd4c92e7d206fd65362448613a9f3d2a66dc2ccb4cb3c8a5cb5f36b71c02dd",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/Solution-Registry-0.1.0-service.tgz"
+     },
+     {
+      "name": "Solution-Registry-0.1.0-web.zip",
+      "size": 231989,
+      "digest": "sha256:ca87d2614b3ce7677d3a4af7d2f27168501dee8f131637985d3899715e96793f",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/Solution-Registry-0.1.0-web.zip"
+     },
+     {
+      "name": "Solution-Registry-0.1.0-win-x64.exe",
+      "size": 82395855,
+      "digest": "sha256:6803b27204ead1e37166b598249a09ba932a483c0e3702120d6e92b80c5e722d",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/Solution-Registry-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19142,
+      "digest": "sha256:bd5f0ca20940634767a5608441ed89a955fea3f9fc19cbc3dd41c1105d2618ed",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9173,
+      "digest": "sha256:2938e09832a6aa7e44db161a198d977da11a4fb266299aa5e8e8dca7e1d037a1",
+      "browser_download_url": "https://github.com/ZeeCreations/Solution-Registry-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     }
+    ],
+    "blob_count": 163
+   }
   }
  ]
 }
