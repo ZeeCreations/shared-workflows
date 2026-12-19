@@ -1,8 +1,8 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-18T13:11:38.293Z",
+ "generated_at": "2026-12-19T05:00:07.140Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "count": 82,
  "apps": [
   {
@@ -2729,7 +2729,7 @@
     "id": "gearperfect",
     "name": "GearPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Gear modeling for the Perfect Suite: outboard/amps identity - what it is, what it does, measurements, serial, ports/hookup data, iterations, game presence - plus a simple inventory mode (quantity, location, condition, value, check-in/out). AssetPerfect holds raw assets; GearPerfect holds identity. Notion two-way sync. Feeds RoomPerfect placement and PatchPerfect port definitions. Dec 12, 2026 locks: AI-Vault programs/perfect-suite/DECISIONS-LOCKED-2026-12-12.md; brief programs/gearperfect/build-brief-v0.1.0.md.",
     "genre": "Studio",
     "tags": [
@@ -2771,7 +2771,52 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/GearPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T04:50:10Z",
+    "html_url": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "GearPerfect-0.1.0-mac-arm64.dmg",
+      "size": 99052885,
+      "digest": "sha256:fd16f3c0153bac8810b28baa0e6916f764c1173f60586335e872b911b009b9ad",
+      "browser_download_url": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/download/v0.1.0/GearPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "GearPerfect-0.1.0-win-x64.exe",
+      "size": 82084018,
+      "digest": "sha256:f0b3b5c2083c065b42e669b766d64220b0955f949b1270ffe0ac2a277716b59a",
+      "browser_download_url": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/download/v0.1.0/GearPerfect-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 195,
+      "digest": "sha256:37475999abec10a0754867fafde57df99080a9025855bd917c9055f06c5a8d77",
+      "browser_download_url": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 191,
+      "digest": "sha256:8555cf8e6bbde005f646c311e44da594c922834fe7eb1d8e21c2f0668f2e7f9e",
+      "browser_download_url": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19033,
+      "digest": "sha256:e105c4df7f3d420d41e9dc36c20ab23dde22bdf6230f50b1beda2ce1db175b97",
+      "browser_download_url": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9161,
+      "digest": "sha256:4f0ee64f5418b49d990d72a2f7c826fd7a6304539ee88e5539e8e3f7ce8c4feb",
+      "browser_download_url": "https://github.com/ZeeCreations/GearPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     }
+    ],
+    "blob_count": 161
+   }
   },
   {
    "id": "soundperfect",
@@ -3048,7 +3093,7 @@
     "id": "printperfect",
     "name": "PrintPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Perfect Suite 3D print pipeline core, both directions: printable objects (STL/3MF) import as library assets with real dimensions and provenance; any suite asset exports print-ready (watertight manifold repair, wall thickness, exact scale, supports, slicer profiles per printer). Parody/inspired-by variants as patch layers with provenance; photo-scan integration so printed objects scan back in; collected buildings, Kami characters, gear, and mini planets printable. Universal language, fork/patch/repatch, exact scale contracts. Locked Dec 12, 2026 (AI-Vault programs/printperfect/print-format-v1.md, programs/perfect-suite/architecture-formats-preferences-v1.md).",
     "genre": "3D printing",
     "tags": [
@@ -3090,7 +3135,52 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/PrintPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T04:54:01Z",
+    "html_url": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "PrintPerfect-0.1.0-mac-arm64.dmg",
+      "size": 98796120,
+      "digest": "sha256:d0b3b4246dd66843ef7ebcf4b0d6260381549a8c04f4bc51fab8b3b3cc451f07",
+      "browser_download_url": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/download/v0.1.0/PrintPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "PrintPerfect-0.1.0-win-x64.exe",
+      "size": 82162946,
+      "digest": "sha256:d8a30f7d92792c92761c1bb0a71e6e67307d5bc461ba769b49af6cba88b44f0b",
+      "browser_download_url": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/download/v0.1.0/PrintPerfect-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 196,
+      "digest": "sha256:175eb3d1d1403aa25850a7af577e62420c678636218c69de91a0c8b1480a596a",
+      "browser_download_url": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 192,
+      "digest": "sha256:6d683be144e9431a32288dc8f8e6fd3d0ab0b39d160cf517596cec412117e2e7",
+      "browser_download_url": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19052,
+      "digest": "sha256:c333f1f78d8f0b9597f7bb1cacf8a5cf7d10b54c41902cd29ea5e24d344904a2",
+      "browser_download_url": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9164,
+      "digest": "sha256:7c1e7ba7c02710ec3b2606c7ab741a830ed69e4b27d68a2857920fff57614d3f",
+      "browser_download_url": "https://github.com/ZeeCreations/PrintPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     }
+    ],
+    "blob_count": 161
+   }
   },
   {
    "id": "microperfect",
@@ -3313,7 +3403,7 @@
     "id": "levelperfect",
     "name": "LevelPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Perfect Suite level-design core: structured player-UX levels — universal geometry cell + gameplay layer (path/splines, spawns, checkpoints, triggers, encounters, pickups, racing line, dungeon key/lock graph, objectives, pacing) + genre templates (on-rails Sonic-style, Mario-style platformer, Zelda-style dungeon, kart/SOL Kart, on-rails shooter, FPS). Geometry and gameplay version separately; fork/patch/repatch; per-game adapters. Locked Dec 12, 2026 (AI-Vault programs/levelperfect/level-format-v1.md, programs/perfect-suite/architecture-formats-preferences-v1.md).",
     "genre": "Level design",
     "tags": [
@@ -3355,7 +3445,52 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/LevelPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T04:57:50Z",
+    "html_url": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "LevelPerfect-0.1.0-mac-arm64.dmg",
+      "size": 98861574,
+      "digest": "sha256:d4159c3287605c4be51c7a6844e4ab1cada3de86b107389ec9bbabd79b2a8ddc",
+      "browser_download_url": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/download/v0.1.0/LevelPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "LevelPerfect-0.1.0-win-x64.exe",
+      "size": 82173381,
+      "digest": "sha256:4a0d97f08696d53777c6199c56aa9c0c2e9d54d921db1608a5335856ad17cc55",
+      "browser_download_url": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/download/v0.1.0/LevelPerfect-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 196,
+      "digest": "sha256:f09204c8c91a015a9d1ba67401decbe02a0640a0a7dcd4dbcdd989c7b421b338",
+      "browser_download_url": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 192,
+      "digest": "sha256:6a3a14663abe968fa8834d2429ff79f958004032120ae02818b51586d92624df",
+      "browser_download_url": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19052,
+      "digest": "sha256:66f13c4ab85a65f060ec1faf598eba8a1a884bc89a6abea371b38c3cd9c184a0",
+      "browser_download_url": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9164,
+      "digest": "sha256:23ce1d52cfb739f8e01e3bc1d8b83c12610e698c035ab0b900760423721aba93",
+      "browser_download_url": "https://github.com/ZeeCreations/LevelPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     }
+    ],
+    "blob_count": 161
+   }
   },
   {
    "id": "storyperfect",
