@@ -8,6 +8,7 @@
 const fs = require("fs");
 const path = require("path");
 const { assetList, checkDownloads } = require("./manifest-downloads");
+const { WEB_MANIFEST, checkLive, httpGet, webFieldChecks, webRequired } = require("./web");
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -101,6 +102,21 @@ async function main() {
   if (manifest && releasesRepo) check(manifest.public_repo === releasesRepo, "manifest public_repo", `manifest=${manifest.public_repo} expected=${releasesRepo}`);
   // Download links + checksum file names must be this version's (a stale link = the old installer).
   for (const r of checkDownloads(manifest, { releasesRepo, version, assets: assetList(assetPattern, process.env.EXTRA_ASSETS, version) })) check(r.ok, r.label, r.detail);
+
+  // Web version (Web Version Standard, Zee Dec 18 2026): a release that carries a web build, an app whose manifest
+  // lists one, or (WEB_GATE_ALL=true) every release must have the manifest web field AND a live site: HTTP 200, the
+  // real app name in the page title, version.json = this version. A dead or placeholder site fails like a missing
+  // manifest. Retired apps and a named exception are exempt.
+  if (manifest) {
+    let releaseWeb = false;
+    if (releasesRepo) { try { releaseWeb = (await httpGet(`https://github.com/${releasesRepo}/releases/download/v${version}/${WEB_MANIFEST}`)).status === 200; } catch { /* unreachable: decided by the manifest */ } }
+    const need = webRequired(manifest, { releaseWeb, allApps: process.env.WEB_GATE_ALL === "true" });
+    console.log(`web version: ${need.required ? "required" : "not required"} (${need.why})`);
+    if (need.required) {
+      for (const r of webFieldChecks(manifest, version)) check(r.ok, r.label, r.detail);
+      if (manifest.web?.url) { const live = await checkLive(httpGet, manifest.web.url, { title: appName, version }); check(live.ok, "web version live", live.words); }
+    }
+  }
 
   // Projects row
   const projectRows = await queryDatabase(PROJECTS_DB, {
