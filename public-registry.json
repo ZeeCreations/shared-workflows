@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-19T05:00:07.140Z",
+ "generated_at": "2026-12-19T05:21:55.366Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-18",
  "count": 82,
@@ -191,7 +191,7 @@
     "id": "kami-garden",
     "name": "Kami Garden",
     "kind": "godot",
-    "version": "1.2.3301",
+    "version": "1.2.3324",
     "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
     "genre": "Simulation",
     "tags": [
@@ -3040,7 +3040,7 @@
     "id": "starperfect",
     "name": "StarPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Galaxy / star / solar system modeler, top core of the Perfect Suite. Real astronomy data (open star catalogs, ephemerides) plus the astrology layer synced from the Arcana/Divination astro engine; fictional systems as cells with fictional anchors. Nested cells galaxy > star system > planet > region > building > floor > room > gear, stable IDs, exact declared scale contracts, fork/patch/repatch updates, glTF/USD interchange, per-game adapters. Architecture: AI-Vault programs/perfect-suite/architecture-formats-preferences-v1.md; cell format: programs/starperfect/star-cell-format-v1.md.",
     "genre": "Design tools",
     "tags": [
@@ -3082,7 +3082,52 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/StarPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T05:16:15Z",
+    "html_url": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 195,
+      "digest": "sha256:61612779307d8ec934d25011f1966bc903feedfe1e14aa99b33cfba9542a5070",
+      "browser_download_url": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 191,
+      "digest": "sha256:a3fa97d70fefd4cd5efb4e209a5698a8e5f786ff96b095b58f5d0516b8c12ee7",
+      "browser_download_url": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "StarPerfect-0.1.0-mac-arm64.dmg",
+      "size": 100931888,
+      "digest": "sha256:3ee40790b2df42710d582626add9082f3f1e86de6d6dca1f7281a820fc188685",
+      "browser_download_url": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/download/v0.1.0/StarPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "StarPerfect-0.1.0-win-x64.exe",
+      "size": 83026767,
+      "digest": "sha256:d297985a8ebd0dfa4aec6fbba63e885d4b1a14f6da7e15bf96f284ad4349712a",
+      "browser_download_url": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/download/v0.1.0/StarPerfect-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19023,
+      "digest": "sha256:d652be2cfa53bf74a30924fe6f784786fbb102992e2c9d3a5f6c450a3066c2b1",
+      "browser_download_url": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9163,
+      "digest": "sha256:3d8c3bddd982346278b8297cb4d8c492767ca5ba344f707a17f39e611d07ffc5",
+      "browser_download_url": "https://github.com/ZeeCreations/StarPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     }
+    ],
+    "blob_count": 161
+   }
   },
   {
    "id": "printperfect",
@@ -3710,7 +3755,7 @@
     "id": "weatherperfect",
     "name": "WeatherPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Weather and tide simulation core of the Perfect Suite: real weather data/modeling and mythical/fictional weather in one universal format, weather builder/simulator UI, weather pockets. Integrates PlanetPerfect climate inputs, WorldPerfect regions, LevelPerfect mood presets. Subsumes Kami Garden weather work (Weather Watch/simulator, Weather Globe, pockets) by inventory, universal-format conversion with cross-referenced stable IDs, and merge-back adapter — no rebuild.",
     "genre": "Design tools",
     "tags": [
@@ -3753,7 +3798,52 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/WeatherPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T05:19:45Z",
+    "html_url": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 198,
+      "digest": "sha256:af2f612d63536cdead614a471c3751332c5b7b00969bcda22da61b32590a89cc",
+      "browser_download_url": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 194,
+      "digest": "sha256:01eb9f011b407f3c4fdf13a1250e70d2854759be97309403ffe1106f5bd96c3c",
+      "browser_download_url": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19088,
+      "digest": "sha256:f7fb11877fa602f4722d1ea13bdaba37f59ea43047fea3ed443526ce84da5eef",
+      "browser_download_url": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9167,
+      "digest": "sha256:01e1c583237aa87f5ef2aa69b2772be6be61aebe0440ad6d88f454941fd96ad7",
+      "browser_download_url": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     },
+     {
+      "name": "WeatherPerfect-0.1.0-mac-arm64.dmg",
+      "size": 98622780,
+      "digest": "sha256:2f9f9f3e21e2148956790a1d7c7a1baef264a2c6ba439c63aa251f5830a57174",
+      "browser_download_url": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/download/v0.1.0/WeatherPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "WeatherPerfect-0.1.0-win-x64.exe",
+      "size": 81973743,
+      "digest": "sha256:153e2399e88a52eafcbbd2178c98773e683daaa15a3b1165ae98d12fac69831d",
+      "browser_download_url": "https://github.com/ZeeCreations/WeatherPerfect-Releases/releases/download/v0.1.0/WeatherPerfect-0.1.0-win-x64.exe"
+     }
+    ],
+    "blob_count": 161
+   }
   },
   {
    "id": "kami-garden-achievement-editor",
