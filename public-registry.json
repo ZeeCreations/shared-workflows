@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-19T16:58:28.695Z",
+ "generated_at": "2026-12-19T19:35:19.759Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-19",
- "count": 83,
+ "count": 84,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -5483,6 +5483,50 @@
     ],
     "blob_count": 163
    }
+  },
+  {
+   "id": "master-board",
+   "public": true,
+   "manifest_path": "programs/master-board/app-manifest.json",
+   "vault_path": "programs/master-board/",
+   "manifest": {
+    "id": "master-board",
+    "name": "Master Board",
+    "kind": "electron",
+    "version": "0.1.0",
+    "description": "One slick GUI for every chat, project, app and machine: push state, lanes, Needs-Me decision cards, Gen Chat, feedback ledger. Unraid core single write master, web/PWA, Windows and Mac desktop, Web AI overseer communications, SOLNet and KiD.17 faces.",
+    "genre": "AI & web",
+    "platforms": [
+     "windows",
+     "macos",
+     "web"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Master-Board-Releases",
+    "install": {
+     "method": "installer",
+     "note": "Windows NSIS installer and Mac dmg/zip from Master-Board-Releases; web/PWA served by Unraid core over Tailscale."
+    },
+    "launch": {
+     "command": "Master Board.exe"
+    },
+    "entry": {
+     "file": "Master Board.exe"
+    },
+    "update": {
+     "check": "release-manifest",
+     "method": "in-app-delta",
+     "note": "Delta feed, separate Go updater, hash verified, never self-overwrite."
+    },
+    "requires": [],
+    "data_dirs": [
+     "%APPDATA%/Master Board",
+     "~/Library/Application Support/Master Board"
+    ],
+    "exception": null
+   },
+   "release": null
   }
  ]
 }
