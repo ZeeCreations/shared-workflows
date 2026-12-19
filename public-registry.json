@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-19T05:21:55.366Z",
+ "generated_at": "2026-12-19T05:37:16.802Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-18",
  "count": 82,
@@ -2932,7 +2932,7 @@
     "id": "worldperfect",
     "name": "WorldPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Collect buildings in your own Earth viewer; one map SSOT for real and fictional content. Nested cells Earth > region > building > floor > room > gear, open-data collectible base (Overture/OSM), Google 3D Tiles live-streamed reference only. Fourth Perfect Suite core, locked Dec 12, 2026 (AI-Vault programs/perfect-suite/architecture-formats-preferences-v1.md, programs/worldperfect/cell-format-v1.md).",
     "genre": "World building",
     "tags": [
@@ -2976,7 +2976,52 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/WorldPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T05:31:05Z",
+    "html_url": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 196,
+      "digest": "sha256:3d12158db6f3112915fbbecde9ec19217005d9a5056613e5077b6b9ad2062b48",
+      "browser_download_url": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 192,
+      "digest": "sha256:ce01fcc8b1df282d4f2195db059163eec3be5ed0c99bc27c403dbce9c11a68ce",
+      "browser_download_url": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19052,
+      "digest": "sha256:242ba31b1be9e384089c7539d4a85728f07b40c93ec5ba5f760ebf747962c834",
+      "browser_download_url": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9164,
+      "digest": "sha256:87ca233b28ec90891d5260927c1ed2029cdf02cbfc41445279bcb9542c8b4f21",
+      "browser_download_url": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     },
+     {
+      "name": "WorldPerfect-0.1.0-mac-arm64.dmg",
+      "size": 98943436,
+      "digest": "sha256:f42562fa249159896a0a01dd059c300c19986dcd45d6297e73973f5fa9870fde",
+      "browser_download_url": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/download/v0.1.0/WorldPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "WorldPerfect-0.1.0-win-x64.exe",
+      "size": 82211249,
+      "digest": "sha256:0be671838d1ba52a11454c29eb15a5c73caac6d2ecd907c4acdd5c322e0832be",
+      "browser_download_url": "https://github.com/ZeeCreations/WorldPerfect-Releases/releases/download/v0.1.0/WorldPerfect-0.1.0-win-x64.exe"
+     }
+    ],
+    "blob_count": 161
+   }
   },
   {
    "id": "bioperfect",
@@ -3236,7 +3281,7 @@
     "id": "microperfect",
     "name": "MicroPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Micro scale core of the Perfect Suite: Toy Story scale, microscopic, chips and circuitry. Nesting continues room > gear > chassis > board > chip > die in one universal cell document language, exact mm/µm/nm units, continuous Ant-Man scale transitions (floating origin/rebasing, LOD streaming per scale band, prefetch, hysteresis), KiCad/Gerber/STEP/SPICE interchange, fork/patch/repatch sync. Direction locked Dec 12, 2026 (AI-Vault programs/perfect-suite/architecture-formats-preferences-v1.md; brief programs/microperfect/microperfect-brief-v0.1.0.md).",
     "genre": "Design tools",
     "tags": [
@@ -3278,7 +3323,52 @@
     ],
     "exception": null
    },
-   "release": null
+   "release": {
+    "repo": "ZeeCreations/MicroPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-19T05:35:00Z",
+    "html_url": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "MicroPerfect-0.1.0-mac-arm64.dmg",
+      "size": 99874136,
+      "digest": "sha256:ad2a942a46d69cde1e3bc4a3262e88c87ef6d079b17f4966b1096a7d4387cf07",
+      "browser_download_url": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/download/v0.1.0/MicroPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "MicroPerfect-0.1.0-win-x64.exe",
+      "size": 82659667,
+      "digest": "sha256:52f591b9c1b79c14fabba9b5e6db330b7267ae4906c3a20c6a61f33d60cc8c59",
+      "browser_download_url": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/download/v0.1.0/MicroPerfect-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 196,
+      "digest": "sha256:fdaae2928c7496ae0d130143be21c533d3219f4f53dd052628f5f971939f9c11",
+      "browser_download_url": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 192,
+      "digest": "sha256:29089a9f345e284ead18c9a91e580062c802a93b400f9af2f45e827c7660d7ae",
+      "browser_download_url": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19052,
+      "digest": "sha256:3a5ba93a563befbce67085366b6488d215c7fbf2d59c512e51ce679e0a431dfe",
+      "browser_download_url": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9164,
+      "digest": "sha256:ba13529d4debe055fda8ad20b9116af318d4f619c83d8b3f72e4c2305c84da61",
+      "browser_download_url": "https://github.com/ZeeCreations/MicroPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     }
+    ],
+    "blob_count": 161
+   }
   },
   {
    "id": "materialperfect",
