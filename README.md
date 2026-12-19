@@ -35,6 +35,24 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
 - `register.yml` / `check-registration.yml` stay only for callers that keep their own tokens (AI-Vault's Kami Garden
   editor workflows). App repos in ZeeCreations must not hold `VAULT_TOKEN` / `NOTION_TOKEN`.
 
+## Web versions: deploy + gate (Web Version Standard, Zee Dec 18 2026; issue #24)
+
+Every program ships a browser version. An app release that carries `web-manifest.json` + `<App>-<version>-web.zip`
+(see `templates/firebase-hosting/README.md`; reference app GearPerfect 0.2.0) is deployed by the registrar to the
+app's own Firebase Hosting site in the shared StarNet project and read back (HTTP 200, real app title,
+`version.json` = this version) **before** it is registered. The manifest gains
+`web: { kind, url, status: "live", verified, version }` and `platforms` gains `web`; the public registry carries `web`
+for Software Manager's Open web version. `gate.js` fails a release that should have a web version and has no field or
+no live site; `await-registration` waits for the web version too. The daily drift audit checks each `web.url` (one
+request per app, stops on 403/429) and lists apps that have not shipped theirs.
+
+- Org secret **`FIREBASE_SERVICE_ACCOUNT`** (JSON key of a service account in `gen-lang-client-0776257298` with the
+  Firebase Hosting Admin role; Repository access: public repositories). Without it a web release is not deployed and
+  not registered, with that reason in the "Registrar failed" issue.
+- Repo variable **`WEB_GATE_ALL`** = `true` makes every release require a live web version (the hard rule). Until it
+  is set, the gate enforces releases that carry a web build and apps whose manifest lists one. A named exception
+  (`exception` mentioning web) and retired apps are exempt.
+
 ## What it does
 
 A merge now publishes, and a publish does registration by itself:

@@ -10,6 +10,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { checkLive, httpGet, webException } = require("./web");
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -73,6 +74,8 @@ async function main() {
   const outFile = process.env.OUTPUT || "drift-report.md";
   const gaps = [];
   const notes = [];
+  const noWeb = [];        // apps that have not shipped their web version yet (listed, not drift)
+  let webScope = "on";     // one check per app; a 403/429 stops the web checks for this audit (human-paced)
 
   const registry = JSON.parse(fs.readFileSync(path.join(vaultDir, "programs/software-registry.json"), "utf8"));
   const projectRows = await queryDatabase(PROJECTS_DB);
@@ -100,6 +103,13 @@ async function main() {
     }
     const name = manifest.name || app.id;
     const version = manifest.version || "";
+    // Web version (Web Version Standard): a listed web.url must answer with the app. Missing ones are listed apart.
+    if (manifest.web?.url) {
+      if (webScope === "on") {
+        const live = await checkLive(async (u) => { const r = await httpGet(u); if (r.status === 403 || r.status === 429) webScope = `stopped at ${app.id} (HTTP ${r.status})`; return r; }, manifest.web.url, { title: name });
+        if (!live.ok && webScope === "on") gaps.push(`**${name}**: web version ${manifest.web.url} is not live: ${live.words}.`);
+      }
+    } else if (String(manifest.status || "").toLowerCase() !== "retired" && !webException(manifest)) noWeb.push(app.id);
     const prows = projectsById.get(app.id);
     if (!prows) {
       gaps.push(`**${name}** (${app.id}): in the registry but no Projects row has Registry ID ${app.id}.`);
@@ -164,6 +174,8 @@ async function main() {
     if (!manifestNames.has(name)) gaps.push(`**${name}**: Apps row exists but no registered manifest has that name.`);
   }
 
+  if (noWeb.length) notes.push(`Web versions not shipped yet (${noWeb.length}, Web Version Standard: each ships in its next update): ${noWeb.join(", ")}.`);
+  if (webScope !== "on") notes.push(`Web URL checks ${webScope}; the rest wait for the next audit.`);
   const lines = [
     "# Drift report",
     "",

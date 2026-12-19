@@ -6,6 +6,9 @@
 #   1. Registrar (scripts/registrar.js): every app whose newest public release is newer than its manifest is
 #      registered with the same register.js (manifest + downloads + checksums, Notion Projects + Apps rows, registry),
 #      then READ BACK with the same gate.js. Vault changes are pushed and the pushed commit is checked on GitHub.
+#      A release that carries a web build (web-manifest.json) first goes live on its Firebase Hosting site
+#      (scripts/web-deploy.js, org secret FIREBASE_SERVICE_ACCOUNT) and is read back; no live web version, no
+#      registration. The gate fails a release without a live web version (Web Version Standard, issue #24).
 #   2. Public registry (scripts/public-registry.js): one public, no-auth file Software Manager reads, committed with the
 #      icons to this repo's `registry` branch:
 #        https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json
@@ -30,7 +33,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: [scripts/public-registry.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
+    paths: [scripts/public-registry.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, scripts/web.js, scripts/web-deploy.js, .github/workflows/public-registry.yml]
 permissions:
   contents: write
   issues: write
@@ -108,11 +111,16 @@ jobs:
           ONLY: ${{ inputs.only }}
           PUBLISH_REPORT: publisher-report.json
         run: node scripts/publisher.js
-      - name: Registrar (register new public releases, then read back)
+      - name: Registrar (web versions live first, then register new public releases and read back)
         id: registrar
         if: ${{ !cancelled() && steps.publisher.outcome != 'skipped' }}
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          # StarNet Firebase project service-account key (Firebase Hosting Admin). Org secret, public repos only.
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          # "true" = every release must ship a live web version (the hard rule). Until then: releases that carry a web
+          # build and apps that list one. Repo variable, so flipping it needs no code change.
+          WEB_GATE_ALL: ${{ vars.WEB_GATE_ALL }}
           GITHUB_TOKEN: ${{ github.token }}
           VAULT_DIR: vault
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}

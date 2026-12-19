@@ -22,7 +22,7 @@ const SCHEMA = "zee-public-registry/1";
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const ID_RE = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
 const PUBLIC_FIELDS = ["id", "name", "kind", "version", "description", "genre", "tags", "platforms", "status", "protocol", "public_repo",
-  "install", "launch", "entry", "exe", "update", "requires", "release", "data_dirs", "downloads", "checksums", "aliases", "theme", "exception"];
+  "install", "launch", "entry", "exe", "update", "requires", "release", "data_dirs", "downloads", "checksums", "aliases", "theme", "exception", "web"];
 const SKIP_ASSET = /^f-[0-9a-f]{64}$/; // delta blobs: named in the update feed, fetched by URL (download_base + name)
 
 /** A manifest cut down to its public fields. Pure. */

@@ -16,6 +16,12 @@ function registeredIn(doc, id, version) {
   const mv = String(a.manifest?.version || ""), tag = String(a.release?.tag_name || "");
   if (mv !== version) return { ok: false, words: `manifest says ${mv || "nothing"}, waiting for ${version}` };
   if (tag !== `v${version}`) return { ok: false, words: `manifest is ${version} but the newest public release is ${tag || "none"}` };
+  // A release that carries a web build is registered only with its web version live at this version.
+  if ((a.release?.assets || []).some((x) => x && x.name === "web-manifest.json")) {
+    const w = a.manifest?.web;
+    if (!w || w.status !== "live" || (w.version && w.version !== version)) return { ok: false, words: `${version} carries a web build; waiting for it to go live and be read back (manifest web: ${w ? `${w.status} ${w.version || ""}`.trim() : "none"})` };
+    return { ok: true, words: `${id} v${version}: registered and read back, web version live at ${w.url} (verified ${w.verified}; public registry generated ${doc.generated_at})` };
+  }
   return { ok: true, words: `${id} v${version}: registered and read back (public registry generated ${doc.generated_at})` };
 }
 

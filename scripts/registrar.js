@@ -23,6 +23,8 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
+const { releaseHasWeb } = require("./web");
+const { deployWeb } = require("./web-deploy");
 
 const RECENT_MS = 6 * 3600000;
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
@@ -75,6 +77,11 @@ function decide(manifest, release, now = Date.now()) {
   }
   if (mv && compareVersions(version, mv) < 0) return { action: "current", why: `manifest ${mv} > release ${version} (release still building)` };
   if (mv && compareVersions(version, mv) === 0) {
+    // Registered, but its web build is not live at this version yet (a deploy failed or the Firebase secret was
+    // missing): deploy and read back again, every run, until it is (Web Version Standard: no web, failed release).
+    const installersNow = installersOf(release.assets, version);
+    if (releaseHasWeb(release.assets) && manifest.web?.version !== version)
+      return { action: "web", why: `release ${version} carries a web build that is not live at ${version} yet`, version, tag: release.tag_name, installers: installersNow };
     // Same version: registered already. A release only hours old may still be getting its other platform's installer
     // (Web AI Hub publishes Windows and Mac from two workflows): each platform is read back, and one that does not read
     // back is registered then. Older releases are left to the daily drift audit (no Notion calls every 5 minutes).
@@ -86,6 +93,23 @@ function decide(manifest, release, now = Date.now()) {
   const installers = installersOf(release.assets, version);
   if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg)`, tag: release.tag_name };
   return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers };
+}
+
+function todayPhoenix() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Phoenix" }); }
+
+/** The StarNet Firebase service-account key (org secret FIREBASE_SERVICE_ACCOUNT) as a file, made once per run. */
+let credFile = null;
+function webCredentials() {
+  if (credFile !== null) return credFile;
+  const raw = (process.env.FIREBASE_SERVICE_ACCOUNT || "").trim();
+  credFile = "";
+  if (!raw) return credFile;
+  try { JSON.parse(raw); } catch { console.log("::error::FIREBASE_SERVICE_ACCOUNT is not a JSON service-account key"); return credFile; }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fb-"));
+  credFile = path.join(dir, "sa.json");
+  fs.writeFileSync(credFile, raw, { mode: 0o600 });
+  process.on("exit", () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* gone */ } });
+  return credFile;
 }
 
 function run(script, cwd, env) {
@@ -101,7 +125,7 @@ async function main() {
   const registry = JSON.parse(fs.readFileSync(path.join(vault, "programs/software-registry.json"), "utf8"));
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const report = { at: new Date().toISOString(), dry, checked: 0, registered: [], skipped: [], failed: [] };
+  const report = { at: new Date().toISOString(), dry, checked: 0, registered: [], web: [], skipped: [], failed: [] };
   for (const e of registry.apps || []) {
     const id = String(e?.id || "");
     if (!id || (only && id !== only)) continue;
@@ -118,7 +142,20 @@ async function main() {
     if (d.action === "current") continue;
     if (d.action === "skip") { if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } continue; }
     console.log(`\n== ${id}: ${d.why} (${d.installers.map((i) => i.platform).join(" + ")})`);
-    if (d.action === "verify" && !process.env.NOTION_TOKEN) continue;
+    if ((d.action === "verify" || d.action === "web") && !process.env.NOTION_TOKEN) continue;
+    // The web build goes live BEFORE registration: a release whose web version is not live is not registered.
+    if (releaseHasWeb(rel.assets) && (d.action !== "verify" || m.web?.version !== d.version)) {
+      const manifestFile = path.join(vault, String(e.manifest_path || ""));
+      try {
+        const w = await deployWeb({ id, manifest: m, release: rel, version: d.version, today: todayPhoenix(), credentials: webCredentials(), dry, log: (x) => console.log(x),
+          writeManifest: (next) => { const sorted = {}; for (const k of Object.keys(next).sort()) sorted[k] = next[k]; fs.writeFileSync(manifestFile, JSON.stringify(sorted, null, 0) + "\n"); } });
+        report.web.push(w);
+      } catch (err) {
+        report.failed.push({ id, version: d.version, step: "web deploy", error: err.message });
+        console.log(`::error::${id} v${d.version}: web version not live, so not registered: ${err.message}`);
+        continue;
+      }
+    }
     if (dry) { if (d.action === "register") report.registered.push({ id, version: d.version, dry: true, installers: d.installers }); continue; }
     // The two files register.js / gate.js read from "the app repo", written from the manifest + release.
     const work = fs.mkdtempSync(path.join(os.tmpdir(), `reg-${id}-`));
@@ -127,7 +164,7 @@ async function main() {
     fs.writeFileSync(path.join(work, "host.config.json"), JSON.stringify({ appName: m.name || id, releasesRepo: m.public_repo, privateRepo: m.private_repo || "", vaultPath: vp }));
     let ok = true, step = "";
     let todo = d.installers;
-    if (d.action === "verify") {
+    if (d.action === "verify" || d.action === "web") {
       todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault }).ok; });
       if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); continue; }
       console.log(`  ${todo.map((i) => i.platform).join(" + ")} did not read back: registering ${todo.length === 1 ? "it" : "them"}`);
@@ -160,7 +197,7 @@ async function main() {
     console.log(`::error::register.js dropped ${lost.map((x) => x.id).join(", ")} from the registry; they were put back`);
   }
   fs.writeFileSync(process.env.REPORT || "registrar-report.json", JSON.stringify(report, null, 1) + "\n");
-  console.log(`\nRegistrar: ${report.checked} apps checked, ${report.registered.length} registered${dry ? " (dry run)" : ""}, ${report.skipped.length} need a hand, ${report.failed.length} failed.`);
+  console.log(`\nRegistrar: ${report.checked} apps checked, ${report.registered.length} registered${dry ? " (dry run)" : ""}, ${report.web.length} web versions live, ${report.skipped.length} need a hand, ${report.failed.length} failed.`);
   if (report.failed.length) process.exit(1);
 }
 
