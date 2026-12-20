@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-20T02:51:48.169Z",
+ "generated_at": "2026-12-20T04:35:03.692Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-19",
- "count": 84,
+ "count": 85,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -6568,6 +6568,63 @@
     ],
     "blob_count": 0
    }
+  },
+  {
+   "id": "grabber",
+   "public": true,
+   "manifest_path": "programs/grabber/app-manifest.json",
+   "vault_path": "programs/grabber/",
+   "manifest": {
+    "id": "grabber",
+    "name": "Grabber",
+    "kind": "electron",
+    "version": "0.0.0",
+    "description": "Grabber (A Dragnet): download manager for links, hosters, torrents and magnets with pause/resume, hash checks, auto-extract, category folders and schedules. One queue shared with the Utility Suite and Command Center Downloader module, Web AI Hub (grab full-size images, send files/links/prompts) and a browser right-click extension.",
+    "genre": "Downloads",
+    "tags": [
+     "electron",
+     "downloads",
+     "torrent",
+     "aria2",
+     "web-ai-hub",
+     "utility-suite",
+     "command-center",
+     "web-companion"
+    ],
+    "platforms": [
+     "windows",
+     "macos",
+     "web"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/Grabber-Releases",
+    "install": {
+     "method": "installer",
+     "note": "Windows Grabber-<version>-win-x64.exe, Mac Grabber-<version>-mac-<arch>.dmg from ZeeCreations/Grabber-Releases.",
+     "silentArgs": "/S"
+    },
+    "launch": {
+     "command": "Grabber.exe",
+     "launch_note": "Registered before the first release (Dec 14 2026); nothing to launch until 0.1.0 publishes on merge."
+    },
+    "entry": {
+     "file": "Grabber.exe"
+    },
+    "update": {
+     "check": "release-manifest",
+     "method": "in-app-delta",
+     "note": "Separate updater from ZeeCreations/Grabber-Releases; never self-overwrites."
+    },
+    "requires": [],
+    "data_dirs": [
+     "%APPDATA%/Grabber",
+     "~/Library/Application Support/Grabber"
+    ],
+    "exception": null
+   },
+   "release": null,
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/grabber.png"
   }
  ]
 }
