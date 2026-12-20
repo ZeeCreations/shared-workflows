@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-20T08:04:53.571Z",
+ "generated_at": "2026-12-20T09:50:02.482Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-19",
- "count": 86,
+ "updated": "2026-12-20",
+ "count": 87,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -5758,6 +5758,63 @@
    "release": null,
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kid17.png?v=c44ab57aead6",
    "icon_source": "manifest"
+  },
+  {
+   "id": "syncperfect",
+   "public": true,
+   "manifest_path": "programs/syncperfect/app-manifest.json",
+   "vault_path": "programs/syncperfect/",
+   "manifest": {
+    "id": "syncperfect",
+    "name": "SyncPerfect",
+    "kind": "electron",
+    "version": "0.0.0",
+    "description": "File and data sync manager core: keeps personal and business files and data matched between PCs, Mac, Unraid/NAS shares, and external drives. Delta transfer, SHA-256 verification, rename detection, conflict copies never silent overwrite, trash vault deletes, offline queue with resume, audit ledger. Distinct from Armada (machines/AIs/network hardware) and BackupPerfect (restore points/catalogue/archive); clean interfaces to both later. Locked Dec 18, 2026.",
+    "genre": "File sync",
+    "tags": [
+     "electron",
+     "perfect-suite",
+     "file-sync",
+     "data-sync",
+     "delta",
+     "hash-verify",
+     "conflict-safe"
+    ],
+    "platforms": [
+     "windows",
+     "macos",
+     "web"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/SyncPerfect-Releases",
+    "install": {
+     "method": "installer",
+     "note": "No build yet. Planned: Windows SyncPerfect-<version>-win-x64.exe, Mac SyncPerfect-<version>-mac-arm64.dmg from ZeeCreations/SyncPerfect-Releases.",
+     "silentArgs": "/S"
+    },
+    "launch": {
+     "command": "SyncPerfect.exe",
+     "launch_note": "No build yet — registered pre-release Dec 18, 2026; nothing to launch until first release publishes."
+    },
+    "entry": {
+     "file": "SyncPerfect.exe"
+    },
+    "update": {
+     "check": "release-manifest",
+     "method": "in-app-delta",
+     "note": "Planned: delta updates from the public Releases repo via standalone updater (never self-overwrite). No release feed exists yet."
+    },
+    "requires": [],
+    "data_dirs": [
+     "%APPDATA%/SyncPerfect",
+     "~/Library/Application Support/SyncPerfect"
+    ],
+    "exception": null
+   },
+   "release": null,
+   "icon_source": "none",
+   "icon_note": "the manifest names assets/icon.png, which is not in the Vault folder programs/syncperfect/; no public release to read one from"
   }
  ]
 }
