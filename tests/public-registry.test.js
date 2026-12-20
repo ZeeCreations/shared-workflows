@@ -55,3 +55,55 @@ test("a -Releases repo with no release yet: release null, not an error", async (
 test("stable ignores generated_at", () => {
   assert.strictEqual(stable({ a: 1, generated_at: "x" }), stable({ a: 1, generated_at: "y" }));
 });
+
+// ---------------------------------------------------------------- icons (Zee Dec 20 2026: each app's own icon)
+const fs = require("fs"), os = require("os"), path = require("path");
+const { iconSource } = require("../scripts/public-registry.js");
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "pr-icons-"));
+const relOf = (tag) => ({ repo: "O/App-Releases", tag_name: tag, assets: [] });
+
+test("icons: the manifest's Vault file first (also from git when the sparse checkout left it out), then the release, else none with the reason", async () => {
+  const vault = tmp(), out = tmp(); fs.mkdirSync(path.join(out, "icons"));
+  fs.mkdirSync(path.join(vault, "programs/a/assets"), { recursive: true }); fs.writeFileSync(path.join(vault, "programs/a/assets/icon.png"), "A-PNG");
+  const reads = [];
+  const icons = iconSource({ vault, out, repo: "Z/sw", branch: "registry", log: () => {},
+    gitShow: (v, p) => (p === "games/g/icon.png" ? Buffer.from("G-PNG") : null),
+    fromRelease: async (rel) => { reads.push(rel.tag_name); return rel.tag_name === "v2" ? { ext: ".png", data: Buffer.from("R-PNG"), w: 256, asset: "R-Setup.exe" } : rel.tag_name === "v9" ? { generic: "Electron's default icon", asset: "x.zip" } : null; } });
+  const a = await icons.url("a", { icon: "assets/icon.png", vault_path: "programs/a/" }, relOf("v2"));
+  assert.strictEqual(a.source, "manifest"); assert.match(a.url, /^https:\/\/raw\.githubusercontent\.com\/Z\/sw\/registry\/icons\/a\.png\?v=[0-9a-f]{12}$/);
+  assert.strictEqual(fs.readFileSync(path.join(out, "icons/a.png"), "utf8"), "A-PNG");
+  const g = await icons.url("g", { icon: "icon.png", vault_path: "games/g" }, null);
+  assert.strictEqual(g.source, "manifest"); assert.strictEqual(fs.readFileSync(path.join(out, "icons/g.png"), "utf8"), "G-PNG");
+  // The manifest names a file that is not in the Vault (it lives in the app's own repo): the release's icon is used.
+  const r = await icons.url("r", { icon: "assets/icon.png", vault_path: "programs/r/" }, relOf("v2"));
+  assert.strictEqual(r.source, "release"); assert.strictEqual(fs.readFileSync(path.join(out, "icons/r.png"), "utf8"), "R-PNG");
+  // Only a stand-in in the release, or no release at all: no icon, and the reason.
+  const e = await icons.url("e", {}, relOf("v9"));
+  assert.match(e.note, /only Electron's default icon \(x\.zip\), not an icon of its own/);
+  const n = await icons.url("n", { icon: "assets/icon.png", vault_path: "programs/n/" }, null);
+  assert.match(n.note, /names assets\/icon\.png, which is not in the Vault folder programs\/n\/; no public release/);
+  assert.deepStrictEqual(reads, ["v2", "v9"]);
+  icons.save({ apps: [{ id: "a", icon_url: a.url }, { id: "g", icon_url: g.url }, { id: "r", icon_url: r.url }] });
+  // Next run: the same release is NOT read again; a new release is.
+  const reads2 = [];
+  const again = iconSource({ vault, out, repo: "Z/sw", branch: "registry", log: () => {}, gitShow: () => null, fromRelease: async (rel) => { reads2.push(rel.tag_name); return { ext: ".png", data: Buffer.from("R3"), w: 256, asset: "s.exe" }; } });
+  const r2 = await again.url("r", { icon: "assets/icon.png", vault_path: "programs/r/" }, relOf("v2"));
+  assert.strictEqual(r2.url, r.url); assert.strictEqual(r2.source, "release");
+  const e2 = await again.url("e", {}, relOf("v9")); assert.match(e2.note, /Electron's default icon/);
+  assert.deepStrictEqual(reads2, []);
+  const r3 = await again.url("r", { icon: "assets/icon.png", vault_path: "programs/r/" }, relOf("v3"));
+  assert.deepStrictEqual(reads2, ["v3"]); assert.notStrictEqual(r3.url, r.url);
+  again.save({ apps: [{ id: "r", icon_url: r3.url }] });
+  assert.deepStrictEqual(fs.readdirSync(path.join(out, "icons")).sort(), ["r.png", "sources.json"]); // icons no app names any more are removed
+});
+
+test("build: icon_url + icon_source per public app; icon_note says why when there is none", async () => {
+  const { doc } = await build({
+    registry: [{ id: "a", manifest_path: "a.json" }, { id: "b", manifest_path: "b.json" }],
+    readManifest: (p) => ({ public_repo: "O/R", version: "1.0.0", id: p[0] }), releases: async () => [rel("v1.0.0")],
+    iconUrl: async (id, m, release) => { assert.strictEqual(release.tag_name, "v1.0.0"); return id === "a" ? { url: "https://raw.githubusercontent.com/Z/sw/registry/icons/a.png?v=1", source: "release" } : { note: "no icon in the manifest and none in a public release" }; },
+  });
+  assert.deepStrictEqual(doc.apps.map((a) => [a.id, a.icon_source, a.icon_url || null, a.icon_note || null]), [
+    ["a", "release", "https://raw.githubusercontent.com/Z/sw/registry/icons/a.png?v=1", null],
+    ["b", "none", null, "no icon in the manifest and none in a public release"]]);
+});
