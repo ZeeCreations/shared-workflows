@@ -30,7 +30,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: [scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
+    paths: [scripts/publisher.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
 permissions:
   contents: write
   issues: write
@@ -103,6 +103,10 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.org-token.outputs.token }}
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}  # stage drafts in AI-Vault (Kami Garden editors)
+          # Central update signing + web deploy (Zee Dec 20 2026, PeopleDex): org secrets, used only for apps whose stage
+          # asks for them (stage-ready.json sign / web). Missing = those apps fail with a clear line, the rest publish.
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VAULT_DIR: vault
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           ONLY: ${{ inputs.only }}

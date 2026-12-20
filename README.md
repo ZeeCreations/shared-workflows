@@ -35,6 +35,28 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
 - `register.yml` / `check-registration.yml` stay only for callers that keep their own tokens (AI-Vault's Kami Garden
   editor workflows). App repos in ZeeCreations must not hold `VAULT_TOKEN` / `NOTION_TOKEN`.
 
+## Central update signing + web deploy (Zee Dec 20 2026, PeopleDex v0.1.0)
+
+Two more jobs for the central publisher, so an app repo still holds no secret. Both are opt-in per release, through the
+app's `stage-ready.json`, and both run BEFORE the release is made public (a failure publishes nothing):
+
+- **Signed update feeds** — `sign: ["<app>-feed-<platform>.json", ...]`. The app stages its delta feed unsigned. The
+  publisher checks it (`scripts/feed-sign.js` `checkFeed`: names this app and version, `base` is exactly this app's
+  public download folder for this tag, every file is an `f-<sha256>` blob staged in this release, safe paths), signs
+  the exact bytes with Ed25519, and publishes `<feed>.sig` (base64) just before the feed. A `.sig` in the stage is
+  refused. Every publisher run prints the public key; apps compile it in. Org secret **`UPDATE_SIGNING_KEY`** =
+  base64 of a 32-byte seed, made once with `openssl rand -base64 32` and never shown again.
+- **Web deploy to Firebase Hosting** — `web: { zip: "<App>-<version>-web.zip", headers: [<firebase.json hosting.headers>] }`.
+  The site comes from the app's Vault manifest only (`web.firebase_site`, `web.firebase_project`; the service account
+  must belong to that project). `scripts/web-deploy.js` makes the site on the first deploy (one site per app in the
+  shared StarNet project), uploads the files through the Hosting REST API, releases, then reads every file back live
+  and fails on any byte difference. A re-run whose files are already live skips the deploy. Rollback: Firebase
+  console → Hosting → release history. Org secret **`FIREBASE_SERVICE_ACCOUNT`** = the JSON key of a service account
+  with the **Firebase Hosting Admin** role in the shared project.
+
+Both org secrets need Repository access that includes this repo (public repositories, or this repo by name).
+Tests: `node --test tests/feed-sign-web.test.js`.
+
 ## What it does
 
 A merge now publishes, and a publish does registration by itself:
