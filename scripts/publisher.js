@@ -27,6 +27,8 @@
 const fs = require("fs");
 const path = require("path");
 const { client, sha256 } = require("./gh-api");
+const { signer: makeSigner, checkFeed } = require("./feed-sign");
+const webDeploy = require("./web-deploy");
 
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const READY = "stage-ready.json";
@@ -71,7 +73,32 @@ function belongs(ready, id, shared) {
   return !shared;
 }
 
-async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log, get, stageGh }) {
+/**
+ * Central signing (stage-ready.json `sign: [feed names]`): each feed is checked (checkFeed) and signed with the org
+ * key; `<feed>.sig` joins the release just before its feed. → the stage plan with the signatures added + their bytes.
+ */
+async function signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log }) {
+  const made = new Map();
+  if (!Array.isArray(ready.sign) || !ready.sign.length) return { plan: ready, made };
+  if (!signer) throw new Error("the stage asks for a signed update feed, but UPDATE_SIGNING_KEY is not available to the publisher (set it once as a ZeeCreations org secret)");
+  const files = [...ready.files], last = new Set(ready.last || []);
+  for (const n of ready.sign) {
+    const f = ready.files.find((x) => x.name === n);
+    if (!f || !/\.json$/.test(n)) throw new Error(`sign: ${n} is not a staged .json feed`);
+    if (files.some((x) => x.name === `${n}.sig`)) throw new Error(`${n}.sig is staged; only the publisher makes signatures`);
+    const buf = await stagedBuf(f);
+    checkFeed(buf, { id, tag, publicRepo, files: ready.files });
+    const sig = Buffer.from(signer.sign(buf));
+    const sf = { name: `${n}.sig`, size: sig.length, sha256: sha256(sig) };
+    files.splice(files.indexOf(f), 0, sf); // the signature is public before its feed
+    last.add(sf.name); last.add(n);
+    made.set(sf.name, sig);
+  }
+  log(`${id} ${tag}: signed ${ready.sign.length} update feed(s) centrally (Ed25519 public key ${signer.publicKey})`);
+  return { plan: { ...ready, files, last: [...last] }, made };
+}
+
+async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log, get, stageGh, signer, web }) {
   const sg = stageGh || gh;
   const tag = ready.public_tag || rel.tag_name;
   const staged = await sg.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
@@ -88,33 +115,47 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     return { id, tag, skipped: "already public; stale stage left as is" };
   }
   if (!c.ok) throw new Error(`staged draft ${tag} is not ready: ${c.why}`);
+  const byName = new Map(staged.items.map((a) => [a.name, a]));
+  const stagedBuf = async (f) => {
+    const r = await sg.request("GET", `/repos/${stageRepo}/releases/assets/${byName.get(f.name).id}`, { headers: { Accept: "application/octet-stream" }, raw: true });
+    if (r.status !== 200 || sha256(r.buf) !== f.sha256 || r.buf.length !== f.size) throw new Error(`${f.name}: staged download does not match (HTTP ${r.status})`);
+    return r.buf;
+  };
+  let plan = ready, webResult = null;
   if (pub && !pub.draft) {
     const have = await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`);
     const p = planCopy(ready, have.items);
     if (p.copy.length) throw new Error(`${publicRepo} ${tag} is already public but differs from the stage (${p.copy.length} files). Not touched.`);
     log(`${id} ${tag}: already public with the same files.`);
   } else {
-    if (dry) { log(`${id} ${tag}: would copy ${ready.files.length} files to ${publicRepo} and publish.`); return { id, tag, dry: true }; }
+    if (dry) { log(`${id} ${tag}: would copy ${ready.files.length} files to ${publicRepo}${ready.sign?.length ? `, sign ${ready.sign.join(", ")}` : ""}${ready.web ? ", deploy the web face" : ""} and publish.`); return { id, tag, dry: true }; }
+    const signed = await signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log });
+    plan = signed.plan;
     if (!pub) {
       const r = await gh.request("POST", `/repos/${publicRepo}/releases`, { body: { tag_name: tag, name: rel.name || tag, body: ready.body || rel.body || "", draft: true } });
       if (r.status !== 201) throw new Error(`could not make the draft ${tag} in ${publicRepo} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
       pub = r.json; log(`${id} ${tag}: made draft in ${publicRepo}.`);
     }
     const have = await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`);
-    const p = planCopy(ready, have.items);
+    const p = planCopy(plan, have.items);
     for (const a of p.remove) { await gh.request("DELETE", `/repos/${publicRepo}/releases/assets/${a.id}`); log(`removed leftover ${a.name} (${a.state}) from the draft`); }
-    const byName = new Map(staged.items.map((a) => [a.name, a]));
     let bytes = 0;
     for (const f of p.copy) {
-      const r = await sg.request("GET", `/repos/${stageRepo}/releases/assets/${byName.get(f.name).id}`, { headers: { Accept: "application/octet-stream" }, raw: true });
-      if (r.status !== 200 || sha256(r.buf) !== f.sha256 || r.buf.length !== f.size) throw new Error(`${f.name}: staged download does not match (HTTP ${r.status})`);
-      await gh.upload(publicRepo, pub, f.name, r.buf, byName.get(f.name).content_type || "application/octet-stream");
+      const buf = signed.made.get(f.name) || await stagedBuf(f);
+      await gh.upload(publicRepo, pub, f.name, buf, signed.made.has(f.name) ? "text/plain" : byName.get(f.name).content_type || "application/octet-stream");
       bytes += f.size;
     }
     log(`${id} ${tag}: copied ${p.copy.length} files (${(bytes / 1048576).toFixed(1)} MB), kept ${p.keep.length} (same SHA-256).`);
     const after = await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`);
-    const again = planCopy(ready, after.items);
+    const again = planCopy(plan, after.items);
     if (again.copy.length || again.remove.length) throw new Error(`public draft does not match the stage after the copy (${again.copy.length} differ, ${again.remove.length} extra)`);
+    // Web face (stage-ready.json `web: { zip, headers }`): deployed and read back live BEFORE the release is public.
+    if (ready.web) {
+      if (!web) throw new Error("the stage asks for a web deploy, but there is no deploy route for this app (manifest web.firebase_site / web.firebase_project, org secret FIREBASE_SERVICE_ACCOUNT)");
+      const z = ready.files.find((f) => f.name === ready.web.zip);
+      if (!z) throw new Error(`web.zip ${ready.web.zip} is not a staged file`);
+      webResult = await web({ files: webDeploy.readZip(await stagedBuf(z)), config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
+    }
     const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, make_latest: ready.latest === false ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
     if (r.status !== 200) throw new Error(`could not publish ${tag} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
     log(`${id} ${tag}: published ${r.json.html_url}`);
@@ -122,7 +163,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   // Fresh download of every public link, no sign-in: size + SHA-256.
   const bad = [];
   let i = 0;
-  const files = ready.files;
+  const files = plan.files;
   await Promise.all(Array.from({ length: Math.min(6, files.length) }, async () => {
     while (i < files.length) {
       const f = files[i++];
@@ -138,7 +179,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   // The stage has done its job.
   const d = await sg.request("DELETE", `/repos/${stageRepo}/releases/${rel.id}`);
   if (d.status !== 204) log(`::warning::${id}: could not remove the staged draft (HTTP ${d.status}); it is skipped next time because ${publicRepo} ${tag} is public.`);
-  return { id, tag, files: files.length, release: `https://github.com/${publicRepo}/releases/tag/${tag}` };
+  return { id, tag, files: files.length, release: `https://github.com/${publicRepo}/releases/tag/${tag}`, ...(plan.sign?.length ? { signed: plan.sign } : {}), ...(webResult ? { web: webResult } : {}) };
 }
 
 async function publicGet(url) {
@@ -155,6 +196,16 @@ async function main() {
   const vaultToken = process.env.VAULT_APP_TOKEN || "";
   const vgh = vaultToken ? client(vaultToken) : null;
   const ghFor = (repo) => (repo.toLowerCase().startsWith("zeecreations/") ? gh : vgh);
+  let signer = null;
+  if (process.env.UPDATE_SIGNING_KEY) {
+    try { signer = makeSigner(process.env.UPDATE_SIGNING_KEY); console.log(`Update signing key: present. Ed25519 public key (compile into apps): ${signer.publicKey}`); }
+    catch (e) { console.log(`::error::${e.message}`); }
+  } else console.log("Update signing key: not set (apps that stage a feed to sign will fail until the org secret UPDATE_SIGNING_KEY exists).");
+  let sa = null;
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    try { sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); if (!sa.client_email || !sa.private_key || !sa.project_id) throw new Error("missing client_email / private_key / project_id"); console.log(`Firebase deploy: service account for project ${sa.project_id}.`); }
+    catch (e) { sa = null; console.log(`::error::FIREBASE_SERVICE_ACCOUNT is not a service account key JSON (${e.message})`); }
+  } else console.log("Firebase deploy: not set (apps that stage a web face will fail until the org secret FIREBASE_SERVICE_ACCOUNT exists).");
   if (!token) { console.log("::warning::No GitHub App token (RELEASE_APP_ID / RELEASE_APP_PRIVATE_KEY org secrets not set yet): publisher skipped."); out(); return; }
   const registry = JSON.parse(fs.readFileSync(path.join(vault, "programs/software-registry.json"), "utf8"));
   const manifests = [];
@@ -194,7 +245,15 @@ async function main() {
         if (!belongs(ready, id, shared)) continue; // another app's draft in a shared stage repo
         report.staged++;
         console.log(`\n== ${id} ${rel.tag_name}: staged in ${stageRepo}, ${ready.files?.length || 0} files -> ${publicRepo} ${ready.public_tag || rel.tag_name}`);
-        report.published.push(await publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (s) => console.log(s), get: publicGet, stageGh: sg }));
+        let web = null;
+        if (ready.web && sa) {
+          const t = webDeploy.target(m, sa);
+          web = async ({ files, config, message }) => {
+            if (!(await webDeploy.readBack({ url: t.url, files, tries: 1 })).length) { console.log(`web: ${t.url} already serves these ${files.length} files; not redeployed`); return { url: t.url, files: files.length, uploaded: 0, already: true }; }
+            return webDeploy.deploy({ sa, ...t, files, config, message });
+          };
+        }
+        report.published.push(await publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (s) => console.log(s), get: publicGet, stageGh: sg, signer, web }));
       } catch (err) { report.failed.push({ id, tag: rel.tag_name, error: err.message }); console.log(`::error::${id} ${rel.tag_name}: ${err.message}`); }
     }
   }
@@ -202,5 +261,5 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { checkStage, planCopy, publishOne, stageRepoOf, belongs, READY };
+module.exports = { checkStage, planCopy, publishOne, signFeeds, stageRepoOf, belongs, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
