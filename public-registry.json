@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-20T11:11:21.737Z",
+ "generated_at": "2026-12-20T11:48:28.367Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -5831,12 +5831,12 @@
     "public_repo": "ZeeCreations/SyncPerfect-Releases",
     "install": {
      "method": "installer",
-     "note": "No build yet. Planned: Windows SyncPerfect-<version>-win-x64.exe, Mac SyncPerfect-<version>-mac-arm64.dmg from ZeeCreations/SyncPerfect-Releases.",
+     "note": "Windows SyncPerfect-<version>-win-x64.exe (NSIS, per-user; silent /S, folder /D=<path>), Mac SyncPerfect-<version>-mac-arm64.dmg / -mac-x64.dmg from ZeeCreations/SyncPerfect-Releases.",
      "silentArgs": "/S"
     },
     "launch": {
      "command": "SyncPerfect.exe",
-     "launch_note": "No build yet — registered pre-release Dec 18, 2026; nothing to launch until first release publishes."
+     "launch_note": "Released 0.1.0 Dec 20 2026 (merge of ZeeCreations/SyncPerfect PR #2, release run 50609028270)."
     },
     "entry": {
      "file": "SyncPerfect.exe"
@@ -5844,13 +5844,47 @@
     "update": {
      "check": "release-manifest",
      "method": "in-app-delta",
-     "note": "Planned: delta updates from the public Releases repo via standalone updater (never self-overwrite). No release feed exists yet."
+     "note": "manifest-<win|mac-arm64|mac-x64>.json from the latest public release; only changed files (<sha256>.bin) are fetched and hash-checked; a separate updater swaps them after the app quits (never self-overwrite). The Update button tap is the ask, never automatic."
     },
     "requires": [],
     "data_dirs": [
      "%APPDATA%/SyncPerfect",
      "~/Library/Application Support/SyncPerfect"
     ],
+    "downloads": {
+     "macos": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-mac-arm64.dmg",
+     "macos_x64": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-mac-x64.dmg",
+     "windows": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-win-x64.exe",
+     "mac_arm64": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-mac-arm64.dmg",
+     "mac_x64": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-mac-x64.dmg"
+    },
+    "checksums": {
+     "macos": {
+      "bytes": 122732488,
+      "file": "SyncPerfect-0.1.0-mac-arm64.dmg",
+      "sha256": "4dcddbb8689d56f36fa81094b5c901b6b09faa5cf6e25141a9ff20a3da75b8e0"
+     },
+     "macos_x64": {
+      "bytes": 126818108,
+      "file": "SyncPerfect-0.1.0-mac-x64.dmg",
+      "sha256": "721daf3b438c14b740fba0c16803a411396f88e07da37115acecf508b9c80967"
+     },
+     "windows": {
+      "bytes": 111261759,
+      "file": "SyncPerfect-0.1.0-win-x64.exe",
+      "sha256": "3ca02f986c07310a958ce9f4b7b49f85b898d9685393901d600ca95b700de0e3"
+     },
+     "mac_arm64": {
+      "bytes": 122732488,
+      "sha256": "4dcddbb8689d56f36fa81094b5c901b6b09faa5cf6e25141a9ff20a3da75b8e0",
+      "file": "SyncPerfect-0.1.0-mac-arm64.dmg"
+     },
+     "mac_x64": {
+      "bytes": 126818108,
+      "sha256": "721daf3b438c14b740fba0c16803a411396f88e07da37115acecf508b9c80967",
+      "file": "SyncPerfect-0.1.0-mac-x64.dmg"
+     }
+    },
     "exception": null
    },
    "release": {
