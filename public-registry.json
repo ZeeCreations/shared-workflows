@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-20T10:35:58.534Z",
+ "generated_at": "2026-12-20T11:11:21.737Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -5809,7 +5809,7 @@
     "id": "syncperfect",
     "name": "SyncPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "File and data sync manager core: keeps personal and business files and data matched between PCs, Mac, Unraid/NAS shares, and external drives. Delta transfer, SHA-256 verification, rename detection, conflict copies never silent overwrite, trash vault deletes, offline queue with resume, audit ledger. Distinct from Armada (machines/AIs/network hardware) and BackupPerfect (restore points/catalogue/archive); clean interfaces to both later. Locked Dec 18, 2026.",
     "genre": "File sync",
     "tags": [
@@ -5853,9 +5853,1164 @@
     ],
     "exception": null
    },
-   "release": null,
-   "icon_source": "none",
-   "icon_note": "the manifest names assets/icon.png, which is not in the Vault folder programs/syncperfect/; no public release to read one from"
+   "release": {
+    "repo": "ZeeCreations/SyncPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-20T11:10:22Z",
+    "html_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "00a8b704bb2c8460400b25cc21929648744b29300a83b60c6069668e18773ed1.bin",
+      "size": 425472,
+      "digest": "sha256:00a8b704bb2c8460400b25cc21929648744b29300a83b60c6069668e18773ed1",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/00a8b704bb2c8460400b25cc21929648744b29300a83b60c6069668e18773ed1.bin"
+     },
+     {
+      "name": "011d95a5325cb8a794a56db70ad38b65a963cfd5c1b4b1a744275c2bbd0c8bec.bin",
+      "size": 1211216,
+      "digest": "sha256:011d95a5325cb8a794a56db70ad38b65a963cfd5c1b4b1a744275c2bbd0c8bec",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/011d95a5325cb8a794a56db70ad38b65a963cfd5c1b4b1a744275c2bbd0c8bec.bin"
+     },
+     {
+      "name": "048b5f4c614cb7c6292ac97d5dd1b410c9db22e61fcde48961b730df0a0ad438.bin",
+      "size": 13080,
+      "digest": "sha256:048b5f4c614cb7c6292ac97d5dd1b410c9db22e61fcde48961b730df0a0ad438",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/048b5f4c614cb7c6292ac97d5dd1b410c9db22e61fcde48961b730df0a0ad438.bin"
+     },
+     {
+      "name": "05627b7cbdaef95f77036005a3fbceae7aee474f3decaa24d12b599e41cb8fed.bin",
+      "size": 120964,
+      "digest": "sha256:05627b7cbdaef95f77036005a3fbceae7aee474f3decaa24d12b599e41cb8fed",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/05627b7cbdaef95f77036005a3fbceae7aee474f3decaa24d12b599e41cb8fed.bin"
+     },
+     {
+      "name": "0627475518ecb15650c05a0c438ce27e84568739657f76ad6faf867b5d95ac4f.bin",
+      "size": 927818,
+      "digest": "sha256:0627475518ecb15650c05a0c438ce27e84568739657f76ad6faf867b5d95ac4f",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/0627475518ecb15650c05a0c438ce27e84568739657f76ad6faf867b5d95ac4f.bin"
+     },
+     {
+      "name": "072a9512e41eb1dc014744f77418f59da9b0500da630b7320f62008bb1a44304.bin",
+      "size": 285413,
+      "digest": "sha256:072a9512e41eb1dc014744f77418f59da9b0500da630b7320f62008bb1a44304",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/072a9512e41eb1dc014744f77418f59da9b0500da630b7320f62008bb1a44304.bin"
+     },
+     {
+      "name": "0b2fb179a5a36c8c4d09b5e7e13895eaba9a33d4d2be658cd396c0b37a5fb480.bin",
+      "size": 100056,
+      "digest": "sha256:0b2fb179a5a36c8c4d09b5e7e13895eaba9a33d4d2be658cd396c0b37a5fb480",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/0b2fb179a5a36c8c4d09b5e7e13895eaba9a33d4d2be658cd396c0b37a5fb480.bin"
+     },
+     {
+      "name": "0cf4febe3c421167bb4e06da1b88d42e8c7f194ea6eb248f28a4e4e93fddf9ab.bin",
+      "size": 472,
+      "digest": "sha256:0cf4febe3c421167bb4e06da1b88d42e8c7f194ea6eb248f28a4e4e93fddf9ab",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/0cf4febe3c421167bb4e06da1b88d42e8c7f194ea6eb248f28a4e4e93fddf9ab.bin"
+     },
+     {
+      "name": "0d44b7669e37805786b3fe637f2291654c2698b8ec8b57ddec17c1cf4bea5857.bin",
+      "size": 775366,
+      "digest": "sha256:0d44b7669e37805786b3fe637f2291654c2698b8ec8b57ddec17c1cf4bea5857",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/0d44b7669e37805786b3fe637f2291654c2698b8ec8b57ddec17c1cf4bea5857.bin"
+     },
+     {
+      "name": "0d9b4a0421f7b7a486e8c89e38315ab287690a4571f76c9f23ad0c3998abc054.bin",
+      "size": 203600,
+      "digest": "sha256:0d9b4a0421f7b7a486e8c89e38315ab287690a4571f76c9f23ad0c3998abc054",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/0d9b4a0421f7b7a486e8c89e38315ab287690a4571f76c9f23ad0c3998abc054.bin"
+     },
+     {
+      "name": "0da87527fe4302218244e5d4f542f8cbfae286dd502070de789259594d396bba.bin",
+      "size": 146279,
+      "digest": "sha256:0da87527fe4302218244e5d4f542f8cbfae286dd502070de789259594d396bba",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/0da87527fe4302218244e5d4f542f8cbfae286dd502070de789259594d396bba.bin"
+     },
+     {
+      "name": "0dab6b42149a51b9ba264ffd4f3703b15fd1e1f8bab58911eb64b09a44813596.bin",
+      "size": 4481584,
+      "digest": "sha256:0dab6b42149a51b9ba264ffd4f3703b15fd1e1f8bab58911eb64b09a44813596",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/0dab6b42149a51b9ba264ffd4f3703b15fd1e1f8bab58911eb64b09a44813596.bin"
+     },
+     {
+      "name": "10121e47f8fe41355dd8f4475907be7adea7f5b25459aa53c9f3ef07dafef05c.bin",
+      "size": 641339,
+      "digest": "sha256:10121e47f8fe41355dd8f4475907be7adea7f5b25459aa53c9f3ef07dafef05c",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/10121e47f8fe41355dd8f4475907be7adea7f5b25459aa53c9f3ef07dafef05c.bin"
+     },
+     {
+      "name": "102f2960a7d3d6edddc9f6f310e38825aaef57ca0cf8d31b0c6b0c179196ecaa.bin",
+      "size": 124123,
+      "digest": "sha256:102f2960a7d3d6edddc9f6f310e38825aaef57ca0cf8d31b0c6b0c179196ecaa",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/102f2960a7d3d6edddc9f6f310e38825aaef57ca0cf8d31b0c6b0c179196ecaa.bin"
+     },
+     {
+      "name": "1048d5bd6e2300b35f8f5869ab1da8667660ccb3d9a473e93f422f7979b77909.bin",
+      "size": 1122,
+      "digest": "sha256:1048d5bd6e2300b35f8f5869ab1da8667660ccb3d9a473e93f422f7979b77909",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/1048d5bd6e2300b35f8f5869ab1da8667660ccb3d9a473e93f422f7979b77909.bin"
+     },
+     {
+      "name": "122fc0b9596008b8556822555f8831628c6e10a1f337f03ad81aa1f85f633f02.bin",
+      "size": 671742,
+      "digest": "sha256:122fc0b9596008b8556822555f8831628c6e10a1f337f03ad81aa1f85f633f02",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/122fc0b9596008b8556822555f8831628c6e10a1f337f03ad81aa1f85f633f02.bin"
+     },
+     {
+      "name": "12e11ffbabf1ae030d460453c7d64430d6d44e6494e0b24ad2cace4f98a73bb5.bin",
+      "size": 126656,
+      "digest": "sha256:12e11ffbabf1ae030d460453c7d64430d6d44e6494e0b24ad2cace4f98a73bb5",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/12e11ffbabf1ae030d460453c7d64430d6d44e6494e0b24ad2cace4f98a73bb5.bin"
+     },
+     {
+      "name": "1a59a7672bc0ec9db7dba3510ec5612a90ddaea9de5b511c5d8bec9c73b4f735.bin",
+      "size": 2535744,
+      "digest": "sha256:1a59a7672bc0ec9db7dba3510ec5612a90ddaea9de5b511c5d8bec9c73b4f735",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/1a59a7672bc0ec9db7dba3510ec5612a90ddaea9de5b511c5d8bec9c73b4f735.bin"
+     },
+     {
+      "name": "201c7c5747ea4988d9d0e24eec0948e227a69dd2f2d0871926041699b84f4755.bin",
+      "size": 1144,
+      "digest": "sha256:201c7c5747ea4988d9d0e24eec0948e227a69dd2f2d0871926041699b84f4755",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/201c7c5747ea4988d9d0e24eec0948e227a69dd2f2d0871926041699b84f4755.bin"
+     },
+     {
+      "name": "20b5942f66bb9c09f18b8eef7661f506ad4cc56f19b23c6503489ea5e647f152.bin",
+      "size": 96292,
+      "digest": "sha256:20b5942f66bb9c09f18b8eef7661f506ad4cc56f19b23c6503489ea5e647f152",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/20b5942f66bb9c09f18b8eef7661f506ad4cc56f19b23c6503489ea5e647f152.bin"
+     },
+     {
+      "name": "20df5d0e7cc5dfe2b865e88a8aabdfcfa37232e83238b0cc0279226d8a81063a.bin",
+      "size": 284594,
+      "digest": "sha256:20df5d0e7cc5dfe2b865e88a8aabdfcfa37232e83238b0cc0279226d8a81063a",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/20df5d0e7cc5dfe2b865e88a8aabdfcfa37232e83238b0cc0279226d8a81063a.bin"
+     },
+     {
+      "name": "212cbf976059696ec2d59a252c97e7945a8cbec45240fffc2d1d11f72b64673a.bin",
+      "size": 111355,
+      "digest": "sha256:212cbf976059696ec2d59a252c97e7945a8cbec45240fffc2d1d11f72b64673a",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/212cbf976059696ec2d59a252c97e7945a8cbec45240fffc2d1d11f72b64673a.bin"
+     },
+     {
+      "name": "214152f78cc0b611f63ff8faefcc6670c4605ffbff05f092bb671e6df80ce741.bin",
+      "size": 5598206,
+      "digest": "sha256:214152f78cc0b611f63ff8faefcc6670c4605ffbff05f092bb671e6df80ce741",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/214152f78cc0b611f63ff8faefcc6670c4605ffbff05f092bb671e6df80ce741.bin"
+     },
+     {
+      "name": "21849404ab973bf6c51ca3a876974056140916fa3c32e07e62363fece70c4b4d.bin",
+      "size": 714500,
+      "digest": "sha256:21849404ab973bf6c51ca3a876974056140916fa3c32e07e62363fece70c4b4d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/21849404ab973bf6c51ca3a876974056140916fa3c32e07e62363fece70c4b4d.bin"
+     },
+     {
+      "name": "2309de5f6774fe15460d2ae6c4b7a4a7dd53129d0d0eb088acab45b35b80e52d.bin",
+      "size": 128048,
+      "digest": "sha256:2309de5f6774fe15460d2ae6c4b7a4a7dd53129d0d0eb088acab45b35b80e52d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/2309de5f6774fe15460d2ae6c4b7a4a7dd53129d0d0eb088acab45b35b80e52d.bin"
+     },
+     {
+      "name": "29824a7e8f6de2dc252b55e557c76d4d6140df26ad9a03ed233ce294f7db90e8.bin",
+      "size": 264994,
+      "digest": "sha256:29824a7e8f6de2dc252b55e557c76d4d6140df26ad9a03ed233ce294f7db90e8",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/29824a7e8f6de2dc252b55e557c76d4d6140df26ad9a03ed233ce294f7db90e8.bin"
+     },
+     {
+      "name": "2fe1400fc3e0010f30955171124c9c8bf0fbab6aaddfce967b997bdc31fa2977.bin",
+      "size": 785117,
+      "digest": "sha256:2fe1400fc3e0010f30955171124c9c8bf0fbab6aaddfce967b997bdc31fa2977",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/2fe1400fc3e0010f30955171124c9c8bf0fbab6aaddfce967b997bdc31fa2977.bin"
+     },
+     {
+      "name": "301a6b26e82540bc6079c1e210f575950b1dbd8c03437a7817d8446c06c755e7.bin",
+      "size": 1648207,
+      "digest": "sha256:301a6b26e82540bc6079c1e210f575950b1dbd8c03437a7817d8446c06c755e7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/301a6b26e82540bc6079c1e210f575950b1dbd8c03437a7817d8446c06c755e7.bin"
+     },
+     {
+      "name": "30e72ac33700097dbc4b6766792acdcc92b5803e1d6fc06dd4e037147c28a419.bin",
+      "size": 1212171,
+      "digest": "sha256:30e72ac33700097dbc4b6766792acdcc92b5803e1d6fc06dd4e037147c28a419",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/30e72ac33700097dbc4b6766792acdcc92b5803e1d6fc06dd4e037147c28a419.bin"
+     },
+     {
+      "name": "32164968ad0dfbe5240bffe1a606c65ea3b3f92a1ade8539541940ed003a0667.bin",
+      "size": 117316,
+      "digest": "sha256:32164968ad0dfbe5240bffe1a606c65ea3b3f92a1ade8539541940ed003a0667",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/32164968ad0dfbe5240bffe1a606c65ea3b3f92a1ade8539541940ed003a0667.bin"
+     },
+     {
+      "name": "3221980cfcc761036ab340c903d17630379e2b592736abe4e2d2513c5cbdcd1d.bin",
+      "size": 708345,
+      "digest": "sha256:3221980cfcc761036ab340c903d17630379e2b592736abe4e2d2513c5cbdcd1d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/3221980cfcc761036ab340c903d17630379e2b592736abe4e2d2513c5cbdcd1d.bin"
+     },
+     {
+      "name": "32a6668d85405de0408ce8e31faacf2b93784bafd820315ad51f5b98bae366d7.bin",
+      "size": 207550144,
+      "digest": "sha256:32a6668d85405de0408ce8e31faacf2b93784bafd820315ad51f5b98bae366d7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/32a6668d85405de0408ce8e31faacf2b93784bafd820315ad51f5b98bae366d7.bin"
+     },
+     {
+      "name": "32d83ff113fef532a9f97e0d2831f8656628ab1c99e9060f0332b1532839afd9.bin",
+      "size": 106,
+      "digest": "sha256:32d83ff113fef532a9f97e0d2831f8656628ab1c99e9060f0332b1532839afd9",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/32d83ff113fef532a9f97e0d2831f8656628ab1c99e9060f0332b1532839afd9.bin"
+     },
+     {
+      "name": "34d0ba93d87de817e4c677f0927311b7b2f9612297785083b7b160ff286be5b9.bin",
+      "size": 203600,
+      "digest": "sha256:34d0ba93d87de817e4c677f0927311b7b2f9612297785083b7b160ff286be5b9",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/34d0ba93d87de817e4c677f0927311b7b2f9612297785083b7b160ff286be5b9.bin"
+     },
+     {
+      "name": "3514f693866584a39d310b9a90819f73c077372a299d64d3cd5ca4ea8bd998de.bin",
+      "size": 234240,
+      "digest": "sha256:3514f693866584a39d310b9a90819f73c077372a299d64d3cd5ca4ea8bd998de",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/3514f693866584a39d310b9a90819f73c077372a299d64d3cd5ca4ea8bd998de.bin"
+     },
+     {
+      "name": "364ac77a3f7f3aed3f42016b12a4c140dc7e89b0ff197cddfa968269a414cb62.bin",
+      "size": 751664,
+      "digest": "sha256:364ac77a3f7f3aed3f42016b12a4c140dc7e89b0ff197cddfa968269a414cb62",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/364ac77a3f7f3aed3f42016b12a4c140dc7e89b0ff197cddfa968269a414cb62.bin"
+     },
+     {
+      "name": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.bin",
+      "size": 3,
+      "digest": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.bin"
+     },
+     {
+      "name": "38b1540dc6ead7ec73bf6f6d9898af7bf0fa76d7a13a27c13b7dd66698090588.bin",
+      "size": 249906688,
+      "digest": "sha256:38b1540dc6ead7ec73bf6f6d9898af7bf0fa76d7a13a27c13b7dd66698090588",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/38b1540dc6ead7ec73bf6f6d9898af7bf0fa76d7a13a27c13b7dd66698090588.bin"
+     },
+     {
+      "name": "3ed091a6dbba7b8a5a4beff7191918f84ee0a7de23004d76f57826104094f02b.bin",
+      "size": 782864,
+      "digest": "sha256:3ed091a6dbba7b8a5a4beff7191918f84ee0a7de23004d76f57826104094f02b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/3ed091a6dbba7b8a5a4beff7191918f84ee0a7de23004d76f57826104094f02b.bin"
+     },
+     {
+      "name": "3f9d18988748118895dc026e4f56a442f078d3a5d564000d177a52ce934346b7.bin",
+      "size": 1189898,
+      "digest": "sha256:3f9d18988748118895dc026e4f56a442f078d3a5d564000d177a52ce934346b7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/3f9d18988748118895dc026e4f56a442f078d3a5d564000d177a52ce934346b7.bin"
+     },
+     {
+      "name": "3ff81cb2168f6f5c8733030e692e93056caf179ec3679c8abdf210603e8e19f5.bin",
+      "size": 106530,
+      "digest": "sha256:3ff81cb2168f6f5c8733030e692e93056caf179ec3679c8abdf210603e8e19f5",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/3ff81cb2168f6f5c8733030e692e93056caf179ec3679c8abdf210603e8e19f5.bin"
+     },
+     {
+      "name": "409efadedddae7df1a33fde7e28a0aefdf1ff7bd662df30fb657cb0420f1a733.bin",
+      "size": 108113,
+      "digest": "sha256:409efadedddae7df1a33fde7e28a0aefdf1ff7bd662df30fb657cb0420f1a733",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/409efadedddae7df1a33fde7e28a0aefdf1ff7bd662df30fb657cb0420f1a733.bin"
+     },
+     {
+      "name": "458e8165dc89920cc70c14534caf81609fe242c207d169b1d5ef3ceac18807c2.bin",
+      "size": 2285392,
+      "digest": "sha256:458e8165dc89920cc70c14534caf81609fe242c207d169b1d5ef3ceac18807c2",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/458e8165dc89920cc70c14534caf81609fe242c207d169b1d5ef3ceac18807c2.bin"
+     },
+     {
+      "name": "4590468cc76bd3d4e86e0b26f4f0d2d5288a9da25dd2169cc693fd804a836a5d.bin",
+      "size": 5452800,
+      "digest": "sha256:4590468cc76bd3d4e86e0b26f4f0d2d5288a9da25dd2169cc693fd804a836a5d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4590468cc76bd3d4e86e0b26f4f0d2d5288a9da25dd2169cc693fd804a836a5d.bin"
+     },
+     {
+      "name": "4605a46c8b5b56ec52b9d7160216c4c5e38fd4e05a1adf73edf992889d810bde.bin",
+      "size": 116147,
+      "digest": "sha256:4605a46c8b5b56ec52b9d7160216c4c5e38fd4e05a1adf73edf992889d810bde",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4605a46c8b5b56ec52b9d7160216c4c5e38fd4e05a1adf73edf992889d810bde.bin"
+     },
+     {
+      "name": "489cdbde7e1ce5fab60086547e4cd6de5316ecee9520ca1ee71dd4911cba0fe0.bin",
+      "size": 853529,
+      "digest": "sha256:489cdbde7e1ce5fab60086547e4cd6de5316ecee9520ca1ee71dd4911cba0fe0",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/489cdbde7e1ce5fab60086547e4cd6de5316ecee9520ca1ee71dd4911cba0fe0.bin"
+     },
+     {
+      "name": "4b2168de2d6d9a09b20faaa23139d5f25f73b2595671de25872d191b6939d819.bin",
+      "size": 2005,
+      "digest": "sha256:4b2168de2d6d9a09b20faaa23139d5f25f73b2595671de25872d191b6939d819",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4b2168de2d6d9a09b20faaa23139d5f25f73b2595671de25872d191b6939d819.bin"
+     },
+     {
+      "name": "4b7de2025e20eade5ac6e16794f575dd41abc551b9e79e6925424a41af78a96f.bin",
+      "size": 995695,
+      "digest": "sha256:4b7de2025e20eade5ac6e16794f575dd41abc551b9e79e6925424a41af78a96f",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4b7de2025e20eade5ac6e16794f575dd41abc551b9e79e6925424a41af78a96f.bin"
+     },
+     {
+      "name": "4d70f9508c9afda53f7640a297380e3c9ea5f9826f7a07d5275b972f200660b7.bin",
+      "size": 1078247,
+      "digest": "sha256:4d70f9508c9afda53f7640a297380e3c9ea5f9826f7a07d5275b972f200660b7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4d70f9508c9afda53f7640a297380e3c9ea5f9826f7a07d5275b972f200660b7.bin"
+     },
+     {
+      "name": "4d96d49d2473deebf2e652fed9fb262f3f28e43af22a1e2194f3edf4d434496c.bin",
+      "size": 112981,
+      "digest": "sha256:4d96d49d2473deebf2e652fed9fb262f3f28e43af22a1e2194f3edf4d434496c",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4d96d49d2473deebf2e652fed9fb262f3f28e43af22a1e2194f3edf4d434496c.bin"
+     },
+     {
+      "name": "4ded0fe1f4647f5b1862a2a98998aa7c3ade9bd925d097258e24667c446e7496.bin",
+      "size": 1138,
+      "digest": "sha256:4ded0fe1f4647f5b1862a2a98998aa7c3ade9bd925d097258e24667c446e7496",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4ded0fe1f4647f5b1862a2a98998aa7c3ade9bd925d097258e24667c446e7496.bin"
+     },
+     {
+      "name": "4dfdc9de7f0fb6dfd226b0f83e62b6aad846d55213d7a0c362666c6488714d3b.bin",
+      "size": 753600,
+      "digest": "sha256:4dfdc9de7f0fb6dfd226b0f83e62b6aad846d55213d7a0c362666c6488714d3b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4dfdc9de7f0fb6dfd226b0f83e62b6aad846d55213d7a0c362666c6488714d3b.bin"
+     },
+     {
+      "name": "4e9d2aa291c653c0b3a92c973e1d5d1ecd1b6c1cc64b569c0ae37a28b6d46bcd.bin",
+      "size": 729966,
+      "digest": "sha256:4e9d2aa291c653c0b3a92c973e1d5d1ecd1b6c1cc64b569c0ae37a28b6d46bcd",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4e9d2aa291c653c0b3a92c973e1d5d1ecd1b6c1cc64b569c0ae37a28b6d46bcd.bin"
+     },
+     {
+      "name": "4f3d5c5d86d35133a51ed42451e234dd702628845538b933a5b3cd7fb6fd6464.bin",
+      "size": 121340,
+      "digest": "sha256:4f3d5c5d86d35133a51ed42451e234dd702628845538b933a5b3cd7fb6fd6464",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4f3d5c5d86d35133a51ed42451e234dd702628845538b933a5b3cd7fb6fd6464.bin"
+     },
+     {
+      "name": "4f4d720569197db8f492dc6662d18af241b7e8bb78336a0f55a92017672bb579.bin",
+      "size": 118968,
+      "digest": "sha256:4f4d720569197db8f492dc6662d18af241b7e8bb78336a0f55a92017672bb579",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/4f4d720569197db8f492dc6662d18af241b7e8bb78336a0f55a92017672bb579.bin"
+     },
+     {
+      "name": "5150bc6cfc63844816e305b9645cb8e15587ff826a2be1d8639f2087bfb0a5da.bin",
+      "size": 1037302,
+      "digest": "sha256:5150bc6cfc63844816e305b9645cb8e15587ff826a2be1d8639f2087bfb0a5da",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/5150bc6cfc63844816e305b9645cb8e15587ff826a2be1d8639f2087bfb0a5da.bin"
+     },
+     {
+      "name": "5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d.bin",
+      "size": 1096,
+      "digest": "sha256:5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d.bin"
+     },
+     {
+      "name": "521ed615e934b11d55525ef3c09cf48d8874e80ade06d605325287d1517a7524.bin",
+      "size": 168124,
+      "digest": "sha256:521ed615e934b11d55525ef3c09cf48d8874e80ade06d605325287d1517a7524",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/521ed615e934b11d55525ef3c09cf48d8874e80ade06d605325287d1517a7524.bin"
+     },
+     {
+      "name": "5695ffecc15b833cd0ad0a440471b4bb404faad16d02757b750762549d16f044.bin",
+      "size": 193680,
+      "digest": "sha256:5695ffecc15b833cd0ad0a440471b4bb404faad16d02757b750762549d16f044",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/5695ffecc15b833cd0ad0a440471b4bb404faad16d02757b750762549d16f044.bin"
+     },
+     {
+      "name": "56e156f00fe9bac80999cddf04159495c495250019dba158387a44e148b2368b.bin",
+      "size": 16475184,
+      "digest": "sha256:56e156f00fe9bac80999cddf04159495c495250019dba158387a44e148b2368b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/56e156f00fe9bac80999cddf04159495c495250019dba158387a44e148b2368b.bin"
+     },
+     {
+      "name": "5709ace83ee2176c1c29a53d378c39f801f31c2e9ad5d18b01a0ea603a6dc721.bin",
+      "size": 171229,
+      "digest": "sha256:5709ace83ee2176c1c29a53d378c39f801f31c2e9ad5d18b01a0ea603a6dc721",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/5709ace83ee2176c1c29a53d378c39f801f31c2e9ad5d18b01a0ea603a6dc721.bin"
+     },
+     {
+      "name": "576de970e3076e96b15fd92811392492a397d48c1a62e00d391ed0eb84604201.bin",
+      "size": 98705,
+      "digest": "sha256:576de970e3076e96b15fd92811392492a397d48c1a62e00d391ed0eb84604201",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/576de970e3076e96b15fd92811392492a397d48c1a62e00d391ed0eb84604201.bin"
+     },
+     {
+      "name": "57d63e7a79747d44d874f68397151eb4f0f94a993253591d823478af78bdc55b.bin",
+      "size": 99082,
+      "digest": "sha256:57d63e7a79747d44d874f68397151eb4f0f94a993253591d823478af78bdc55b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/57d63e7a79747d44d874f68397151eb4f0f94a993253591d823478af78bdc55b.bin"
+     },
+     {
+      "name": "580c759a4004ae1b15145ef6310a31965e4a99ed599572b00d7dcb077b11bc59.bin",
+      "size": 692178,
+      "digest": "sha256:580c759a4004ae1b15145ef6310a31965e4a99ed599572b00d7dcb077b11bc59",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/580c759a4004ae1b15145ef6310a31965e4a99ed599572b00d7dcb077b11bc59.bin"
+     },
+     {
+      "name": "5c39db0b80d2f7f36f2033f8b733f65d289109551db10e13b6296dc1c651b998.bin",
+      "size": 3828,
+      "digest": "sha256:5c39db0b80d2f7f36f2033f8b733f65d289109551db10e13b6296dc1c651b998",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/5c39db0b80d2f7f36f2033f8b733f65d289109551db10e13b6296dc1c651b998.bin"
+     },
+     {
+      "name": "5dda3826ce78bf058f9112bb54095c73d5d0df38eee359260942158344d6d2ff.bin",
+      "size": 109024,
+      "digest": "sha256:5dda3826ce78bf058f9112bb54095c73d5d0df38eee359260942158344d6d2ff",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/5dda3826ce78bf058f9112bb54095c73d5d0df38eee359260942158344d6d2ff.bin"
+     },
+     {
+      "name": "62c5ace1f2c901c555b756bbd3262add8f45a062dbd939472b0ef1605e24bd7d.bin",
+      "size": 108549,
+      "digest": "sha256:62c5ace1f2c901c555b756bbd3262add8f45a062dbd939472b0ef1605e24bd7d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/62c5ace1f2c901c555b756bbd3262add8f45a062dbd939472b0ef1605e24bd7d.bin"
+     },
+     {
+      "name": "63fd35c556382e1bd004278c77f4d5c30fc017f7bf9c921a9517533584627b2b.bin",
+      "size": 116696,
+      "digest": "sha256:63fd35c556382e1bd004278c77f4d5c30fc017f7bf9c921a9517533584627b2b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/63fd35c556382e1bd004278c77f4d5c30fc017f7bf9c921a9517533584627b2b.bin"
+     },
+     {
+      "name": "647e98678dc7dd8440421a42a100e368b205dbffcebd914ce94bd4f5d1760ac7.bin",
+      "size": 354088,
+      "digest": "sha256:647e98678dc7dd8440421a42a100e368b205dbffcebd914ce94bd4f5d1760ac7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/647e98678dc7dd8440421a42a100e368b205dbffcebd914ce94bd4f5d1760ac7.bin"
+     },
+     {
+      "name": "64c0458a6e41ad9123e8737685c9d89eae6acda6ca061fa12d802d0c2f6973d1.bin",
+      "size": 237821,
+      "digest": "sha256:64c0458a6e41ad9123e8737685c9d89eae6acda6ca061fa12d802d0c2f6973d1",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/64c0458a6e41ad9123e8737685c9d89eae6acda6ca061fa12d802d0c2f6973d1.bin"
+     },
+     {
+      "name": "696b72b3b73b7216e4e213e0509432fd03006437214a0742e3e20789736bb92e.bin",
+      "size": 124487,
+      "digest": "sha256:696b72b3b73b7216e4e213e0509432fd03006437214a0742e3e20789736bb92e",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/696b72b3b73b7216e4e213e0509432fd03006437214a0742e3e20789736bb92e.bin"
+     },
+     {
+      "name": "69770b282a1426b33a69cbaac35ef988a1ea8d204425542cd29bb43123ac0866.bin",
+      "size": 2180096,
+      "digest": "sha256:69770b282a1426b33a69cbaac35ef988a1ea8d204425542cd29bb43123ac0866",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/69770b282a1426b33a69cbaac35ef988a1ea8d204425542cd29bb43123ac0866.bin"
+     },
+     {
+      "name": "6a99f494acc76b43dbf31b856b62f728adec5c1c6fe1df6f3c37575fd037dd6e.bin",
+      "size": 165057,
+      "digest": "sha256:6a99f494acc76b43dbf31b856b62f728adec5c1c6fe1df6f3c37575fd037dd6e",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/6a99f494acc76b43dbf31b856b62f728adec5c1c6fe1df6f3c37575fd037dd6e.bin"
+     },
+     {
+      "name": "6e3480887885349cd3198c2f608da25bc7722dbad7c1fba695f95e0e6d564b36.bin",
+      "size": 1785503,
+      "digest": "sha256:6e3480887885349cd3198c2f608da25bc7722dbad7c1fba695f95e0e6d564b36",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/6e3480887885349cd3198c2f608da25bc7722dbad7c1fba695f95e0e6d564b36.bin"
+     },
+     {
+      "name": "6eea9c88d02f19bc90d2971eb515c3f6fca76c2cae4e3096ae131e9e5b2de644.bin",
+      "size": 649743,
+      "digest": "sha256:6eea9c88d02f19bc90d2971eb515c3f6fca76c2cae4e3096ae131e9e5b2de644",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/6eea9c88d02f19bc90d2971eb515c3f6fca76c2cae4e3096ae131e9e5b2de644.bin"
+     },
+     {
+      "name": "6ef6497441c04f7dcc18caa552d961c5f22e8b369c97a6632bca6b57d6bd7876.bin",
+      "size": 1773876,
+      "digest": "sha256:6ef6497441c04f7dcc18caa552d961c5f22e8b369c97a6632bca6b57d6bd7876",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/6ef6497441c04f7dcc18caa552d961c5f22e8b369c97a6632bca6b57d6bd7876.bin"
+     },
+     {
+      "name": "6f6f304ab1ca1ae0c9f1ed96fb12f6dd45470e78bdf31609ab9c00c6f0c57c19.bin",
+      "size": 920,
+      "digest": "sha256:6f6f304ab1ca1ae0c9f1ed96fb12f6dd45470e78bdf31609ab9c00c6f0c57c19",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/6f6f304ab1ca1ae0c9f1ed96fb12f6dd45470e78bdf31609ab9c00c6f0c57c19.bin"
+     },
+     {
+      "name": "6f7fab37d18a345f26ba98925ef947991bd38c07fd00414a41f9c3ca26581c05.bin",
+      "size": 18016,
+      "digest": "sha256:6f7fab37d18a345f26ba98925ef947991bd38c07fd00414a41f9c3ca26581c05",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/6f7fab37d18a345f26ba98925ef947991bd38c07fd00414a41f9c3ca26581c05.bin"
+     },
+     {
+      "name": "7111a5623ece2362e16be5a785030a9a628937ab680db34c9dbab6ae7926d0e6.bin",
+      "size": 642959,
+      "digest": "sha256:7111a5623ece2362e16be5a785030a9a628937ab680db34c9dbab6ae7926d0e6",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/7111a5623ece2362e16be5a785030a9a628937ab680db34c9dbab6ae7926d0e6.bin"
+     },
+     {
+      "name": "71d29958f321c014b0d36625c9e7d5af7e42e5ab2d753ecd6bceaf02b64d652d.bin",
+      "size": 1508809,
+      "digest": "sha256:71d29958f321c014b0d36625c9e7d5af7e42e5ab2d753ecd6bceaf02b64d652d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/71d29958f321c014b0d36625c9e7d5af7e42e5ab2d753ecd6bceaf02b64d652d.bin"
+     },
+     {
+      "name": "74b9b02f559f0b2382456a1122c531030f53d6ee53d32edce5d29161b93a6916.bin",
+      "size": 172292,
+      "digest": "sha256:74b9b02f559f0b2382456a1122c531030f53d6ee53d32edce5d29161b93a6916",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/74b9b02f559f0b2382456a1122c531030f53d6ee53d32edce5d29161b93a6916.bin"
+     },
+     {
+      "name": "74e9ef262fa2aac8b4d08c0d1d37841c1a8c23c6da7ee0ec07723a01bc2584ca.bin",
+      "size": 192663,
+      "digest": "sha256:74e9ef262fa2aac8b4d08c0d1d37841c1a8c23c6da7ee0ec07723a01bc2584ca",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/74e9ef262fa2aac8b4d08c0d1d37841c1a8c23c6da7ee0ec07723a01bc2584ca.bin"
+     },
+     {
+      "name": "754820b5f3ec2a19f5a0177026541654bba2a9394a665cd3006e049edd71881d.bin",
+      "size": 643919,
+      "digest": "sha256:754820b5f3ec2a19f5a0177026541654bba2a9394a665cd3006e049edd71881d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/754820b5f3ec2a19f5a0177026541654bba2a9394a665cd3006e049edd71881d.bin"
+     },
+     {
+      "name": "75f5b1647fb6e98a0ef9851918bd4bd47ba1cb95489304c6c3f6bcf569f8f24c.bin",
+      "size": 706608,
+      "digest": "sha256:75f5b1647fb6e98a0ef9851918bd4bd47ba1cb95489304c6c3f6bcf569f8f24c",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/75f5b1647fb6e98a0ef9851918bd4bd47ba1cb95489304c6c3f6bcf569f8f24c.bin"
+     },
+     {
+      "name": "76afec5b52d120fc66b54cadf3efff4f6614f5139df6672599b2471263813709.bin",
+      "size": 710820,
+      "digest": "sha256:76afec5b52d120fc66b54cadf3efff4f6614f5139df6672599b2471263813709",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/76afec5b52d120fc66b54cadf3efff4f6614f5139df6672599b2471263813709.bin"
+     },
+     {
+      "name": "78c870fc3e22009ae997a08f16a6dea0fab30e9937a78ee4dc7082964cc1f9c6.bin",
+      "size": 190870,
+      "digest": "sha256:78c870fc3e22009ae997a08f16a6dea0fab30e9937a78ee4dc7082964cc1f9c6",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/78c870fc3e22009ae997a08f16a6dea0fab30e9937a78ee4dc7082964cc1f9c6.bin"
+     },
+     {
+      "name": "7bb875ecd2f725eb037758e261dea1d53c2c6668ccbc6b10fedbb427d0947b8d.bin",
+      "size": 1481173,
+      "digest": "sha256:7bb875ecd2f725eb037758e261dea1d53c2c6668ccbc6b10fedbb427d0947b8d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/7bb875ecd2f725eb037758e261dea1d53c2c6668ccbc6b10fedbb427d0947b8d.bin"
+     },
+     {
+      "name": "7dac8267ac6da8d959cfe88f5f055b18a397f10230380b5329125e167bf5639b.bin",
+      "size": 5705935,
+      "digest": "sha256:7dac8267ac6da8d959cfe88f5f055b18a397f10230380b5329125e167bf5639b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/7dac8267ac6da8d959cfe88f5f055b18a397f10230380b5329125e167bf5639b.bin"
+     },
+     {
+      "name": "7f9ebf42fbd1cefb2edc65f7f1af8941454a5ff4d3e1e09fc32f03f47fa2226f.bin",
+      "size": 193680,
+      "digest": "sha256:7f9ebf42fbd1cefb2edc65f7f1af8941454a5ff4d3e1e09fc32f03f47fa2226f",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/7f9ebf42fbd1cefb2edc65f7f1af8941454a5ff4d3e1e09fc32f03f47fa2226f.bin"
+     },
+     {
+      "name": "800d7bc5bc58784d078139cad06fe2f56ff6f6b0f5b88eaf0a13e6932f29fb07.bin",
+      "size": 119159,
+      "digest": "sha256:800d7bc5bc58784d078139cad06fe2f56ff6f6b0f5b88eaf0a13e6932f29fb07",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/800d7bc5bc58784d078139cad06fe2f56ff6f6b0f5b88eaf0a13e6932f29fb07.bin"
+     },
+     {
+      "name": "808d6f4620a9c4fee771dfcf39f382db42e83f1e66fe206f93797b86c22dea24.bin",
+      "size": 748590,
+      "digest": "sha256:808d6f4620a9c4fee771dfcf39f382db42e83f1e66fe206f93797b86c22dea24",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/808d6f4620a9c4fee771dfcf39f382db42e83f1e66fe206f93797b86c22dea24.bin"
+     },
+     {
+      "name": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0.bin",
+      "size": 8,
+      "digest": "sha256:82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0.bin"
+     },
+     {
+      "name": "827445f8cd5e8b0159144091a37fd405fa805c33ddcec2f59082fa5e783ee3cf.bin",
+      "size": 97413,
+      "digest": "sha256:827445f8cd5e8b0159144091a37fd405fa805c33ddcec2f59082fa5e783ee3cf",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/827445f8cd5e8b0159144091a37fd405fa805c33ddcec2f59082fa5e783ee3cf.bin"
+     },
+     {
+      "name": "847f575be1bb00072c1d8dad3365117b51de7ffa7ea70b09f3a76de44e804467.bin",
+      "size": 1124214,
+      "digest": "sha256:847f575be1bb00072c1d8dad3365117b51de7ffa7ea70b09f3a76de44e804467",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/847f575be1bb00072c1d8dad3365117b51de7ffa7ea70b09f3a76de44e804467.bin"
+     },
+     {
+      "name": "84c58ca3213fba498eda42ac7415c334d3033850d26a86396b965a4a5f8f3e74.bin",
+      "size": 13336616,
+      "digest": "sha256:84c58ca3213fba498eda42ac7415c334d3033850d26a86396b965a4a5f8f3e74",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/84c58ca3213fba498eda42ac7415c334d3033850d26a86396b965a4a5f8f3e74.bin"
+     },
+     {
+      "name": "8f29774fcae0c1fa4c17aba783c023c73b3a322c807972417457cf0b2032c1bd.bin",
+      "size": 753600,
+      "digest": "sha256:8f29774fcae0c1fa4c17aba783c023c73b3a322c807972417457cf0b2032c1bd",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/8f29774fcae0c1fa4c17aba783c023c73b3a322c807972417457cf0b2032c1bd.bin"
+     },
+     {
+      "name": "944e2914a0dc799ab6ee87a6f1144f3802f9d3aa8f5cabef39ab12d95377a398.bin",
+      "size": 125840,
+      "digest": "sha256:944e2914a0dc799ab6ee87a6f1144f3802f9d3aa8f5cabef39ab12d95377a398",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/944e2914a0dc799ab6ee87a6f1144f3802f9d3aa8f5cabef39ab12d95377a398.bin"
+     },
+     {
+      "name": "96506f22e560e838ae740bfd72e07ad7a484d4af2d52816a64b9b35742dbf5b3.bin",
+      "size": 724777,
+      "digest": "sha256:96506f22e560e838ae740bfd72e07ad7a484d4af2d52816a64b9b35742dbf5b3",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/96506f22e560e838ae740bfd72e07ad7a484d4af2d52816a64b9b35742dbf5b3.bin"
+     },
+     {
+      "name": "97ff061baeac4437c53a5d0c332f381dfd1abb212886c785ee92fa8444f6fb3f.bin",
+      "size": 766398,
+      "digest": "sha256:97ff061baeac4437c53a5d0c332f381dfd1abb212886c785ee92fa8444f6fb3f",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/97ff061baeac4437c53a5d0c332f381dfd1abb212886c785ee92fa8444f6fb3f.bin"
+     },
+     {
+      "name": "9b1fbf0c11c520ae714af8aa9af12cfd48503eedecd7398d8992ee94d1b4dc37.bin",
+      "size": 107520,
+      "digest": "sha256:9b1fbf0c11c520ae714af8aa9af12cfd48503eedecd7398d8992ee94d1b4dc37",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/9b1fbf0c11c520ae714af8aa9af12cfd48503eedecd7398d8992ee94d1b4dc37.bin"
+     },
+     {
+      "name": "9b7ada21987ccced94e15c5b0495f564ecbbaef3afd5746ed20b08fa3625578b.bin",
+      "size": 654571,
+      "digest": "sha256:9b7ada21987ccced94e15c5b0495f564ecbbaef3afd5746ed20b08fa3625578b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/9b7ada21987ccced94e15c5b0495f564ecbbaef3afd5746ed20b08fa3625578b.bin"
+     },
+     {
+      "name": "9bfc84948260321d280ea51cbabb65191060305e015d1270e4deae36f1bcbee1.bin",
+      "size": 231344,
+      "digest": "sha256:9bfc84948260321d280ea51cbabb65191060305e015d1270e4deae36f1bcbee1",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/9bfc84948260321d280ea51cbabb65191060305e015d1270e4deae36f1bcbee1.bin"
+     },
+     {
+      "name": "9f750eff1937df07a2a422544a4a17f174472e17359f589635effd38d0e370a2.bin",
+      "size": 116159,
+      "digest": "sha256:9f750eff1937df07a2a422544a4a17f174472e17359f589635effd38d0e370a2",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/9f750eff1937df07a2a422544a4a17f174472e17359f589635effd38d0e370a2.bin"
+     },
+     {
+      "name": "a0b4fd75a5416973bdeaa8f4881b68853cd643f83b549717b2db96b3fb7101e2.bin",
+      "size": 110909,
+      "digest": "sha256:a0b4fd75a5416973bdeaa8f4881b68853cd643f83b549717b2db96b3fb7101e2",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/a0b4fd75a5416973bdeaa8f4881b68853cd643f83b549717b2db96b3fb7101e2.bin"
+     },
+     {
+      "name": "a0e0a04741c9141dd60c1367cbe53cb4c316d2baca95df3ac3d1ec2451520488.bin",
+      "size": 210248,
+      "digest": "sha256:a0e0a04741c9141dd60c1367cbe53cb4c316d2baca95df3ac3d1ec2451520488",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/a0e0a04741c9141dd60c1367cbe53cb4c316d2baca95df3ac3d1ec2451520488.bin"
+     },
+     {
+      "name": "a3e8bcb525568ba1e1908e8cc57b9e05b3ee3d9245cd74894d0fb485eb79a9a7.bin",
+      "size": 663455,
+      "digest": "sha256:a3e8bcb525568ba1e1908e8cc57b9e05b3ee3d9245cd74894d0fb485eb79a9a7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/a3e8bcb525568ba1e1908e8cc57b9e05b3ee3d9245cd74894d0fb485eb79a9a7.bin"
+     },
+     {
+      "name": "a4e733aa6122086f34fc2c3eb5be71b020e2204e3073885a182ac82eeb891474.bin",
+      "size": 1143037,
+      "digest": "sha256:a4e733aa6122086f34fc2c3eb5be71b020e2204e3073885a182ac82eeb891474",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/a4e733aa6122086f34fc2c3eb5be71b020e2204e3073885a182ac82eeb891474.bin"
+     },
+     {
+      "name": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f.bin",
+      "size": 4,
+      "digest": "sha256:a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f.bin"
+     },
+     {
+      "name": "a69c3908223e2f6d1cb4e1e7166a82af58ddf498f49a1522417cc4bbac72fbc1.bin",
+      "size": 774089,
+      "digest": "sha256:a69c3908223e2f6d1cb4e1e7166a82af58ddf498f49a1522417cc4bbac72fbc1",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/a69c3908223e2f6d1cb4e1e7166a82af58ddf498f49a1522417cc4bbac72fbc1.bin"
+     },
+     {
+      "name": "ac012af6cbbf2865ecb709bf5923b8d30df719b4aba63ba649ff62d1ab954768.bin",
+      "size": 25779712,
+      "digest": "sha256:ac012af6cbbf2865ecb709bf5923b8d30df719b4aba63ba649ff62d1ab954768",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/ac012af6cbbf2865ecb709bf5923b8d30df719b4aba63ba649ff62d1ab954768.bin"
+     },
+     {
+      "name": "ac752962b38067648dab19f9a5f27ee1a67615e656e10630f81146e733fc68c8.bin",
+      "size": 3097600,
+      "digest": "sha256:ac752962b38067648dab19f9a5f27ee1a67615e656e10630f81146e733fc68c8",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/ac752962b38067648dab19f9a5f27ee1a67615e656e10630f81146e733fc68c8.bin"
+     },
+     {
+      "name": "acf2778d5abda266d91a534d8ceb14cfe2fe34bc41a157c4b7a2058ba778ccbb.bin",
+      "size": 1377527,
+      "digest": "sha256:acf2778d5abda266d91a534d8ceb14cfe2fe34bc41a157c4b7a2058ba778ccbb",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/acf2778d5abda266d91a534d8ceb14cfe2fe34bc41a157c4b7a2058ba778ccbb.bin"
+     },
+     {
+      "name": "afa8c0da7f0ec483cc62fac9a60164603a9da911a22d211c0ca8aa00a67800d6.bin",
+      "size": 839399,
+      "digest": "sha256:afa8c0da7f0ec483cc62fac9a60164603a9da911a22d211c0ca8aa00a67800d6",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/afa8c0da7f0ec483cc62fac9a60164603a9da911a22d211c0ca8aa00a67800d6.bin"
+     },
+     {
+      "name": "b1ef9162b277aa8b2ecb845088f0a7716e7328e405241215a91e0d448832bfc7.bin",
+      "size": 126232,
+      "digest": "sha256:b1ef9162b277aa8b2ecb845088f0a7716e7328e405241215a91e0d448832bfc7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/b1ef9162b277aa8b2ecb845088f0a7716e7328e405241215a91e0d448832bfc7.bin"
+     },
+     {
+      "name": "b3868a328d91a32be8602e0a49f3472008fa396e7f9c684c319261131ca55fcd.bin",
+      "size": 1259192,
+      "digest": "sha256:b3868a328d91a32be8602e0a49f3472008fa396e7f9c684c319261131ca55fcd",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/b3868a328d91a32be8602e0a49f3472008fa396e7f9c684c319261131ca55fcd.bin"
+     },
+     {
+      "name": "b668626b2e855287e6a16c4dc96af3461ce2529f72e7ceab0e17086e801253bc.bin",
+      "size": 2074784,
+      "digest": "sha256:b668626b2e855287e6a16c4dc96af3461ce2529f72e7ceab0e17086e801253bc",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/b668626b2e855287e6a16c4dc96af3461ce2529f72e7ceab0e17086e801253bc.bin"
+     },
+     {
+      "name": "b78bca99c590f45b660ce446a0a094e3d7a101c987965ac4e697f79685c230c9.bin",
+      "size": 700983,
+      "digest": "sha256:b78bca99c590f45b660ce446a0a094e3d7a101c987965ac4e697f79685c230c9",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/b78bca99c590f45b660ce446a0a094e3d7a101c987965ac4e697f79685c230c9.bin"
+     },
+     {
+      "name": "b8bf0eba56fc69d47f3419a4cca9ddf0b0e437f7e1ce19d44e4aac9e25a652f9.bin",
+      "size": 168792,
+      "digest": "sha256:b8bf0eba56fc69d47f3419a4cca9ddf0b0e437f7e1ce19d44e4aac9e25a652f9",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/b8bf0eba56fc69d47f3419a4cca9ddf0b0e437f7e1ce19d44e4aac9e25a652f9.bin"
+     },
+     {
+      "name": "bd25c8f5b171bacc4ea2f560f1ee8fcad665cc27ebce4839d090e190804bb726.bin",
+      "size": 268552,
+      "digest": "sha256:bd25c8f5b171bacc4ea2f560f1ee8fcad665cc27ebce4839d090e190804bb726",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/bd25c8f5b171bacc4ea2f560f1ee8fcad665cc27ebce4839d090e190804bb726.bin"
+     },
+     {
+      "name": "beadfc6bfa33158649ccef44472c4f05db04294fe5eccbdafb8e9c254bc662f0.bin",
+      "size": 121508,
+      "digest": "sha256:beadfc6bfa33158649ccef44472c4f05db04294fe5eccbdafb8e9c254bc662f0",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/beadfc6bfa33158649ccef44472c4f05db04294fe5eccbdafb8e9c254bc662f0.bin"
+     },
+     {
+      "name": "c70048387ba2e4536306983e7fda1bd16f41ed6249de1f28362cf2a8b3dfcdf9.bin",
+      "size": 223348920,
+      "digest": "sha256:c70048387ba2e4536306983e7fda1bd16f41ed6249de1f28362cf2a8b3dfcdf9",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/c70048387ba2e4536306983e7fda1bd16f41ed6249de1f28362cf2a8b3dfcdf9.bin"
+     },
+     {
+      "name": "c862fb015cd6e5cde23c0a33118896f927895cf9d7b63a2b1720115dcf55b76b.bin",
+      "size": 2041826,
+      "digest": "sha256:c862fb015cd6e5cde23c0a33118896f927895cf9d7b63a2b1720115dcf55b76b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/c862fb015cd6e5cde23c0a33118896f927895cf9d7b63a2b1720115dcf55b76b.bin"
+     },
+     {
+      "name": "c8bac592c3f94d10da90e072ef6940108916d18c3fd6782a182635707435393b.bin",
+      "size": 733934,
+      "digest": "sha256:c8bac592c3f94d10da90e072ef6940108916d18c3fd6782a182635707435393b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/c8bac592c3f94d10da90e072ef6940108916d18c3fd6782a182635707435393b.bin"
+     },
+     {
+      "name": "c9ea3cb960afbb7d614bde4205983dbcd917d185006f4a404dd3eb8a442aae03.bin",
+      "size": 193680,
+      "digest": "sha256:c9ea3cb960afbb7d614bde4205983dbcd917d185006f4a404dd3eb8a442aae03",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/c9ea3cb960afbb7d614bde4205983dbcd917d185006f4a404dd3eb8a442aae03.bin"
+     },
+     {
+      "name": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51.bin",
+      "size": 18,
+      "digest": "sha256:ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51.bin"
+     },
+     {
+      "name": "cc9903cb7a98ac81c08b33d3f88e88f35b290eaf0f5eaa8fab67395b330d88f0.bin",
+      "size": 1738870,
+      "digest": "sha256:cc9903cb7a98ac81c08b33d3f88e88f35b290eaf0f5eaa8fab67395b330d88f0",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/cc9903cb7a98ac81c08b33d3f88e88f35b290eaf0f5eaa8fab67395b330d88f0.bin"
+     },
+     {
+      "name": "cdd8eb041d9e2231e737c5cacae51034d3e3935e2c33d31d216caa17e5d941ff.bin",
+      "size": 753878,
+      "digest": "sha256:cdd8eb041d9e2231e737c5cacae51034d3e3935e2c33d31d216caa17e5d941ff",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/cdd8eb041d9e2231e737c5cacae51034d3e3935e2c33d31d216caa17e5d941ff.bin"
+     },
+     {
+      "name": "cdf0ea6c9f400af2374c88e50e0cd0a33d9a1ee58db797ad15f7b1ad99890a96.bin",
+      "size": 674463,
+      "digest": "sha256:cdf0ea6c9f400af2374c88e50e0cd0a33d9a1ee58db797ad15f7b1ad99890a96",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/cdf0ea6c9f400af2374c88e50e0cd0a33d9a1ee58db797ad15f7b1ad99890a96.bin"
+     },
+     {
+      "name": "cf82b6b32bda7add658119f2876794fddb2a6f676f1386ab403c249be8d28d1b.bin",
+      "size": 240063,
+      "digest": "sha256:cf82b6b32bda7add658119f2876794fddb2a6f676f1386ab403c249be8d28d1b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/cf82b6b32bda7add658119f2876794fddb2a6f676f1386ab403c249be8d28d1b.bin"
+     },
+     {
+      "name": "d091d8d2497651a06195ae2229e59f0968c38efc3f623bb755a3f1ea1652a297.bin",
+      "size": 114923,
+      "digest": "sha256:d091d8d2497651a06195ae2229e59f0968c38efc3f623bb755a3f1ea1652a297",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d091d8d2497651a06195ae2229e59f0968c38efc3f623bb755a3f1ea1652a297.bin"
+     },
+     {
+      "name": "d0adc379507ffebde20485c96a57b245f4bb3bc1d49d4d35dda822c4bca5d290.bin",
+      "size": 121246,
+      "digest": "sha256:d0adc379507ffebde20485c96a57b245f4bb3bc1d49d4d35dda822c4bca5d290",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d0adc379507ffebde20485c96a57b245f4bb3bc1d49d4d35dda822c4bca5d290.bin"
+     },
+     {
+      "name": "d11fae0ad83b378885b18de449dd6a8f4d48e3c36482a01a54cb1aeea5c64a21.bin",
+      "size": 463,
+      "digest": "sha256:d11fae0ad83b378885b18de449dd6a8f4d48e3c36482a01a54cb1aeea5c64a21",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d11fae0ad83b378885b18de449dd6a8f4d48e3c36482a01a54cb1aeea5c64a21.bin"
+     },
+     {
+      "name": "d250b3f5f10f117e1189e958810b12cd321de5b7e5a7cc46db9f0e5c827e91fd.bin",
+      "size": 223009,
+      "digest": "sha256:d250b3f5f10f117e1189e958810b12cd321de5b7e5a7cc46db9f0e5c827e91fd",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d250b3f5f10f117e1189e958810b12cd321de5b7e5a7cc46db9f0e5c827e91fd.bin"
+     },
+     {
+      "name": "d29236e396a20ee80676f2d2998ebc92f104e0e6683b9876d87b8d4607d0ec3d.bin",
+      "size": 511344,
+      "digest": "sha256:d29236e396a20ee80676f2d2998ebc92f104e0e6683b9876d87b8d4607d0ec3d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d29236e396a20ee80676f2d2998ebc92f104e0e6683b9876d87b8d4607d0ec3d.bin"
+     },
+     {
+      "name": "d35991bca6964aff4bbb3b0981ef42fa881014ebd01b109d25fa82832b03954e.bin",
+      "size": 136508,
+      "digest": "sha256:d35991bca6964aff4bbb3b0981ef42fa881014ebd01b109d25fa82832b03954e",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d35991bca6964aff4bbb3b0981ef42fa881014ebd01b109d25fa82832b03954e.bin"
+     },
+     {
+      "name": "d39de2a33143439f378fa334125867e23db5528cf54788ae659a4f0b87555932.bin",
+      "size": 118880,
+      "digest": "sha256:d39de2a33143439f378fa334125867e23db5528cf54788ae659a4f0b87555932",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d39de2a33143439f378fa334125867e23db5528cf54788ae659a4f0b87555932.bin"
+     },
+     {
+      "name": "d3b97eb6b207d13ba81c05188b326b41b08ad84fd776004672dbd981dc2579bb.bin",
+      "size": 125075,
+      "digest": "sha256:d3b97eb6b207d13ba81c05188b326b41b08ad84fd776004672dbd981dc2579bb",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d3b97eb6b207d13ba81c05188b326b41b08ad84fd776004672dbd981dc2579bb.bin"
+     },
+     {
+      "name": "d3bd0c80348ef27db06e1166f3bc2da9a3ceb18eb43ec1ea4a23bfc0fc613ab5.bin",
+      "size": 568479,
+      "digest": "sha256:d3bd0c80348ef27db06e1166f3bc2da9a3ceb18eb43ec1ea4a23bfc0fc613ab5",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d3bd0c80348ef27db06e1166f3bc2da9a3ceb18eb43ec1ea4a23bfc0fc613ab5.bin"
+     },
+     {
+      "name": "d3d22df64bab98e36e5a5635e98b33323af0a4b7f1a649bc049e1a753cd70ccb.bin",
+      "size": 730396,
+      "digest": "sha256:d3d22df64bab98e36e5a5635e98b33323af0a4b7f1a649bc049e1a753cd70ccb",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d3d22df64bab98e36e5a5635e98b33323af0a4b7f1a649bc049e1a753cd70ccb.bin"
+     },
+     {
+      "name": "d4a44319f53febb0a916c1b061609498770ed0bfee81adbcbf52934af3073d79.bin",
+      "size": 137653,
+      "digest": "sha256:d4a44319f53febb0a916c1b061609498770ed0bfee81adbcbf52934af3073d79",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d4a44319f53febb0a916c1b061609498770ed0bfee81adbcbf52934af3073d79.bin"
+     },
+     {
+      "name": "d4dd83d2381d0decd74250c4f849eb69f08049f67e39a246cddeabe44d06f433.bin",
+      "size": 940972,
+      "digest": "sha256:d4dd83d2381d0decd74250c4f849eb69f08049f67e39a246cddeabe44d06f433",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d4dd83d2381d0decd74250c4f849eb69f08049f67e39a246cddeabe44d06f433.bin"
+     },
+     {
+      "name": "d4e35274c5f752024db614cb850ba4df4b14fc7e95d178df3f9da6677ec3f43d.bin",
+      "size": 117812,
+      "digest": "sha256:d4e35274c5f752024db614cb850ba4df4b14fc7e95d178df3f9da6677ec3f43d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d4e35274c5f752024db614cb850ba4df4b14fc7e95d178df3f9da6677ec3f43d.bin"
+     },
+     {
+      "name": "d5bde2f91d1af83ca64dbdac7a0e414616f9748562e7630e470e6e50fca40ee9.bin",
+      "size": 256639,
+      "digest": "sha256:d5bde2f91d1af83ca64dbdac7a0e414616f9748562e7630e470e6e50fca40ee9",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d5bde2f91d1af83ca64dbdac7a0e414616f9748562e7630e470e6e50fca40ee9.bin"
+     },
+     {
+      "name": "d6a3e591d5622059e75336f106ba2bed60745752cfd650d21c3e94ab8005771c.bin",
+      "size": 705460,
+      "digest": "sha256:d6a3e591d5622059e75336f106ba2bed60745752cfd650d21c3e94ab8005771c",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d6a3e591d5622059e75336f106ba2bed60745752cfd650d21c3e94ab8005771c.bin"
+     },
+     {
+      "name": "d717d915e31e7c27948b80b36ab34e2d897888114c5c7d0af835f93eb53e58f5.bin",
+      "size": 110,
+      "digest": "sha256:d717d915e31e7c27948b80b36ab34e2d897888114c5c7d0af835f93eb53e58f5",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d717d915e31e7c27948b80b36ab34e2d897888114c5c7d0af835f93eb53e58f5.bin"
+     },
+     {
+      "name": "d7a79024fd2999b19412404e74f2e2b77db0f5cb42405081cdbb93921a44722c.bin",
+      "size": 120080,
+      "digest": "sha256:d7a79024fd2999b19412404e74f2e2b77db0f5cb42405081cdbb93921a44722c",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d7a79024fd2999b19412404e74f2e2b77db0f5cb42405081cdbb93921a44722c.bin"
+     },
+     {
+      "name": "d808e6605838972fc76101d72e67e09e63eb59760454f422f272b7eff83f3051.bin",
+      "size": 247462,
+      "digest": "sha256:d808e6605838972fc76101d72e67e09e63eb59760454f422f272b7eff83f3051",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d808e6605838972fc76101d72e67e09e63eb59760454f422f272b7eff83f3051.bin"
+     },
+     {
+      "name": "d8919779075e3c13a2690e46a039878e5dd5031d4076596590ce2400a06ce95b.bin",
+      "size": 724870,
+      "digest": "sha256:d8919779075e3c13a2690e46a039878e5dd5031d4076596590ce2400a06ce95b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/d8919779075e3c13a2690e46a039878e5dd5031d4076596590ce2400a06ce95b.bin"
+     },
+     {
+      "name": "db7de297e02a3dd3f69c4155e988f3713f49b6d65730e0e7bda93ed386099bb3.bin",
+      "size": 1156,
+      "digest": "sha256:db7de297e02a3dd3f69c4155e988f3713f49b6d65730e0e7bda93ed386099bb3",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/db7de297e02a3dd3f69c4155e988f3713f49b6d65730e0e7bda93ed386099bb3.bin"
+     },
+     {
+      "name": "dd4f8436e1f9f4ea81dfa96dc438cb9bce81844c0c2a9c24dc30e57fca5fe1fd.bin",
+      "size": 178340,
+      "digest": "sha256:dd4f8436e1f9f4ea81dfa96dc438cb9bce81844c0c2a9c24dc30e57fca5fe1fd",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/dd4f8436e1f9f4ea81dfa96dc438cb9bce81844c0c2a9c24dc30e57fca5fe1fd.bin"
+     },
+     {
+      "name": "de43db43fe0072543ab225f6d762cce3656a1639bf9e25f371fe0e80d9eabba7.bin",
+      "size": 592299,
+      "digest": "sha256:de43db43fe0072543ab225f6d762cce3656a1639bf9e25f371fe0e80d9eabba7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/de43db43fe0072543ab225f6d762cce3656a1639bf9e25f371fe0e80d9eabba7.bin"
+     },
+     {
+      "name": "dfce0cbb7013d3b50976df5bddbd51c5cecb0f3c1023cfbd15fb95350a615694.bin",
+      "size": 115405,
+      "digest": "sha256:dfce0cbb7013d3b50976df5bddbd51c5cecb0f3c1023cfbd15fb95350a615694",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/dfce0cbb7013d3b50976df5bddbd51c5cecb0f3c1023cfbd15fb95350a615694.bin"
+     },
+     {
+      "name": "dfee5c806075bea37161c3382c4713e100a76059f1c3e00e0f4703713be46672.bin",
+      "size": 107042,
+      "digest": "sha256:dfee5c806075bea37161c3382c4713e100a76059f1c3e00e0f4703713be46672",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/dfee5c806075bea37161c3382c4713e100a76059f1c3e00e0f4703713be46672.bin"
+     },
+     {
+      "name": "e0036e492bfcbc025d053e6d7da5f5956baecacbb9843d1539f0494c9887430b.bin",
+      "size": 104,
+      "digest": "sha256:e0036e492bfcbc025d053e6d7da5f5956baecacbb9843d1539f0494c9887430b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e0036e492bfcbc025d053e6d7da5f5956baecacbb9843d1539f0494c9887430b.bin"
+     },
+     {
+      "name": "e0a46e0f40cf0c197c2a1fcb2adca421a93d2ade3d1333b99489f8b7d4a335d3.bin",
+      "size": 677751,
+      "digest": "sha256:e0a46e0f40cf0c197c2a1fcb2adca421a93d2ade3d1333b99489f8b7d4a335d3",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e0a46e0f40cf0c197c2a1fcb2adca421a93d2ade3d1333b99489f8b7d4a335d3.bin"
+     },
+     {
+      "name": "e1ed8f674bb8449731b79cae956042da59f9ecbd37c8d3f86586a22b4836e5b2.bin",
+      "size": 10824576,
+      "digest": "sha256:e1ed8f674bb8449731b79cae956042da59f9ecbd37c8d3f86586a22b4836e5b2",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e1ed8f674bb8449731b79cae956042da59f9ecbd37c8d3f86586a22b4836e5b2.bin"
+     },
+     {
+      "name": "e235c825e7d1e43034a22e2db18825f3109354365873d19283c51d2d792502c6.bin",
+      "size": 203584,
+      "digest": "sha256:e235c825e7d1e43034a22e2db18825f3109354365873d19283c51d2d792502c6",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e235c825e7d1e43034a22e2db18825f3109354365873d19283c51d2d792502c6.bin"
+     },
+     {
+      "name": "e2bf456c09e013a4df8840081ad67acc489814b82bb403036a519be65500d99d.bin",
+      "size": 216672,
+      "digest": "sha256:e2bf456c09e013a4df8840081ad67acc489814b82bb403036a519be65500d99d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e2bf456c09e013a4df8840081ad67acc489814b82bb403036a519be65500d99d.bin"
+     },
+     {
+      "name": "e2cf3bd4d2ec7f900c710346362b03bdedf0a46285fd32d9cf6b8fab373b2f20.bin",
+      "size": 585046,
+      "digest": "sha256:e2cf3bd4d2ec7f900c710346362b03bdedf0a46285fd32d9cf6b8fab373b2f20",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e2cf3bd4d2ec7f900c710346362b03bdedf0a46285fd32d9cf6b8fab373b2f20.bin"
+     },
+     {
+      "name": "e2d4d1c81b0218849880b01c896d1d92c2a28347860cb4d5f37d4c777e4aa7cb.bin",
+      "size": 1526566,
+      "digest": "sha256:e2d4d1c81b0218849880b01c896d1d92c2a28347860cb4d5f37d4c777e4aa7cb",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e2d4d1c81b0218849880b01c896d1d92c2a28347860cb4d5f37d4c777e4aa7cb.bin"
+     },
+     {
+      "name": "e2e473cd26b5f22180426c6b21878159ffccddacc44aa4b4fe15e4a6c43fa0bb.bin",
+      "size": 957440,
+      "digest": "sha256:e2e473cd26b5f22180426c6b21878159ffccddacc44aa4b4fe15e4a6c43fa0bb",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e2e473cd26b5f22180426c6b21878159ffccddacc44aa4b4fe15e4a6c43fa0bb.bin"
+     },
+     {
+      "name": "e313d1185836ad6d015e807ecbb0cf7d03291b6de55a390497267c9268ebe944.bin",
+      "size": 51344,
+      "digest": "sha256:e313d1185836ad6d015e807ecbb0cf7d03291b6de55a390497267c9268ebe944",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e313d1185836ad6d015e807ecbb0cf7d03291b6de55a390497267c9268ebe944.bin"
+     },
+     {
+      "name": "e3a1c7ef69899f8278e2e9192596d46a187736669231a834c15e670213cfaf7c.bin",
+      "size": 109056,
+      "digest": "sha256:e3a1c7ef69899f8278e2e9192596d46a187736669231a834c15e670213cfaf7c",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e3a1c7ef69899f8278e2e9192596d46a187736669231a834c15e670213cfaf7c.bin"
+     },
+     {
+      "name": "e55d2c94104b5e4329c5f254cf670caa6414ca1137af260e86adeff986f4292f.bin",
+      "size": 1601863,
+      "digest": "sha256:e55d2c94104b5e4329c5f254cf670caa6414ca1137af260e86adeff986f4292f",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e55d2c94104b5e4329c5f254cf670caa6414ca1137af260e86adeff986f4292f.bin"
+     },
+     {
+      "name": "e9249209ee4f9f733a7a47228a4b27713326e76e738d304b01750fb0a30896bd.bin",
+      "size": 188909,
+      "digest": "sha256:e9249209ee4f9f733a7a47228a4b27713326e76e738d304b01750fb0a30896bd",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e9249209ee4f9f733a7a47228a4b27713326e76e738d304b01750fb0a30896bd.bin"
+     },
+     {
+      "name": "e93f0b4aaebea9bc158392ffa0c1150c16a0f30aecf11501b7871ce485f1a823.bin",
+      "size": 1020,
+      "digest": "sha256:e93f0b4aaebea9bc158392ffa0c1150c16a0f30aecf11501b7871ce485f1a823",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e93f0b4aaebea9bc158392ffa0c1150c16a0f30aecf11501b7871ce485f1a823.bin"
+     },
+     {
+      "name": "e978f501318c37f0289f739d65e6c4f5871242b94b8702d90181184c2055068a.bin",
+      "size": 753600,
+      "digest": "sha256:e978f501318c37f0289f739d65e6c4f5871242b94b8702d90181184c2055068a",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e978f501318c37f0289f739d65e6c4f5871242b94b8702d90181184c2055068a.bin"
+     },
+     {
+      "name": "e9d26214e799ec895304952223dd3a5d13d3041e3984378c710fef5626d4d880.bin",
+      "size": 1225347,
+      "digest": "sha256:e9d26214e799ec895304952223dd3a5d13d3041e3984378c710fef5626d4d880",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/e9d26214e799ec895304952223dd3a5d13d3041e3984378c710fef5626d4d880.bin"
+     },
+     {
+      "name": "ec56f40036a2deb4cf98071c58a271c27c7faf5d07c8a8ad14b50ed14a44980d.bin",
+      "size": 600098,
+      "digest": "sha256:ec56f40036a2deb4cf98071c58a271c27c7faf5d07c8a8ad14b50ed14a44980d",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/ec56f40036a2deb4cf98071c58a271c27c7faf5d07c8a8ad14b50ed14a44980d.bin"
+     },
+     {
+      "name": "efec0fca3c4a41c8bf143aed6b738e52e8634b83d66da42b5c0751243784def0.bin",
+      "size": 167413,
+      "digest": "sha256:efec0fca3c4a41c8bf143aed6b738e52e8634b83d66da42b5c0751243784def0",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/efec0fca3c4a41c8bf143aed6b738e52e8634b83d66da42b5c0751243784def0.bin"
+     },
+     {
+      "name": "f181877d2659af6965d655ccea5d24720bd5bf527bcc3cb7b7d82ed167149bb1.bin",
+      "size": 1164,
+      "digest": "sha256:f181877d2659af6965d655ccea5d24720bd5bf527bcc3cb7b7d82ed167149bb1",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f181877d2659af6965d655ccea5d24720bd5bf527bcc3cb7b7d82ed167149bb1.bin"
+     },
+     {
+      "name": "f1bf8890f4057fc172d4036c7e22cc1d4118cb11e20d1dcef089acccc4397d93.bin",
+      "size": 33968,
+      "digest": "sha256:f1bf8890f4057fc172d4036c7e22cc1d4118cb11e20d1dcef089acccc4397d93",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f1bf8890f4057fc172d4036c7e22cc1d4118cb11e20d1dcef089acccc4397d93.bin"
+     },
+     {
+      "name": "f2f8c9fdd2e4f964d639b9e1e981d0a2757cec382176f93b4fca451c4265cf93.bin",
+      "size": 728061,
+      "digest": "sha256:f2f8c9fdd2e4f964d639b9e1e981d0a2757cec382176f93b4fca451c4265cf93",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f2f8c9fdd2e4f964d639b9e1e981d0a2757cec382176f93b4fca451c4265cf93.bin"
+     },
+     {
+      "name": "f46d798e1f56d4e48d920e02df90a61bb65171a24bbd49bbf968aa033639c1f7.bin",
+      "size": 193680,
+      "digest": "sha256:f46d798e1f56d4e48d920e02df90a61bb65171a24bbd49bbf968aa033639c1f7",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f46d798e1f56d4e48d920e02df90a61bb65171a24bbd49bbf968aa033639c1f7.bin"
+     },
+     {
+      "name": "f4d5f15daf9f3dd422f52421b93f0b5f6791a9928facb0e1b6dfd894a3814281.bin",
+      "size": 1060438,
+      "digest": "sha256:f4d5f15daf9f3dd422f52421b93f0b5f6791a9928facb0e1b6dfd894a3814281",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f4d5f15daf9f3dd422f52421b93f0b5f6791a9928facb0e1b6dfd894a3814281.bin"
+     },
+     {
+      "name": "f5c95e919b4ffa1ac71049cd45b9f986d2965e6888395ca2806337985334fa56.bin",
+      "size": 4753864,
+      "digest": "sha256:f5c95e919b4ffa1ac71049cd45b9f986d2965e6888395ca2806337985334fa56",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f5c95e919b4ffa1ac71049cd45b9f986d2965e6888395ca2806337985334fa56.bin"
+     },
+     {
+      "name": "f61ab349887360a2d84603ecff17ab6633cb7fe2e8e72861f4e38e9120f472bf.bin",
+      "size": 1175,
+      "digest": "sha256:f61ab349887360a2d84603ecff17ab6633cb7fe2e8e72861f4e38e9120f472bf",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f61ab349887360a2d84603ecff17ab6633cb7fe2e8e72861f4e38e9120f472bf.bin"
+     },
+     {
+      "name": "f78f9aa34e90417970c3a4956ab5e8063728d5d7f7c96e8b37d3c4c9902d3ed1.bin",
+      "size": 203600,
+      "digest": "sha256:f78f9aa34e90417970c3a4956ab5e8063728d5d7f7c96e8b37d3c4c9902d3ed1",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f78f9aa34e90417970c3a4956ab5e8063728d5d7f7c96e8b37d3c4c9902d3ed1.bin"
+     },
+     {
+      "name": "f80658c660bf7765a802a881cc475f9c18e468299b417ceea7f5ee935450f384.bin",
+      "size": 592026,
+      "digest": "sha256:f80658c660bf7765a802a881cc475f9c18e468299b417ceea7f5ee935450f384",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f80658c660bf7765a802a881cc475f9c18e468299b417ceea7f5ee935450f384.bin"
+     },
+     {
+      "name": "f8e4cc68aed45935d7311bd98627fce5934ffcc151d109093de689696c890ec0.bin",
+      "size": 1309811,
+      "digest": "sha256:f8e4cc68aed45935d7311bd98627fce5934ffcc151d109093de689696c890ec0",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/f8e4cc68aed45935d7311bd98627fce5934ffcc151d109093de689696c890ec0.bin"
+     },
+     {
+      "name": "fa878238c794f1b378a6e49040fd73e010362b51b1b1d812f680b70a182fe59b.bin",
+      "size": 117302,
+      "digest": "sha256:fa878238c794f1b378a6e49040fd73e010362b51b1b1d812f680b70a182fe59b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/fa878238c794f1b378a6e49040fd73e010362b51b1b1d812f680b70a182fe59b.bin"
+     },
+     {
+      "name": "fad3e2667f8ea9f24a8dfe9a84d78ff48a2e67f167dfb1774c81ffa17c98eec2.bin",
+      "size": 13372221,
+      "digest": "sha256:fad3e2667f8ea9f24a8dfe9a84d78ff48a2e67f167dfb1774c81ffa17c98eec2",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/fad3e2667f8ea9f24a8dfe9a84d78ff48a2e67f167dfb1774c81ffa17c98eec2.bin"
+     },
+     {
+      "name": "fc8f2472d1be6c4cc0b58e59d657cf141980125031cc15a79b0f47366deda7db.bin",
+      "size": 107652,
+      "digest": "sha256:fc8f2472d1be6c4cc0b58e59d657cf141980125031cc15a79b0f47366deda7db",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/fc8f2472d1be6c4cc0b58e59d657cf141980125031cc15a79b0f47366deda7db.bin"
+     },
+     {
+      "name": "fcc68831ce4a165e2e07d58d739dab31e129dd121f1134029c6d9e44646ac50b.bin",
+      "size": 374568,
+      "digest": "sha256:fcc68831ce4a165e2e07d58d739dab31e129dd121f1134029c6d9e44646ac50b",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/fcc68831ce4a165e2e07d58d739dab31e129dd121f1134029c6d9e44646ac50b.bin"
+     },
+     {
+      "name": "ffecad82439ec45809db3b72e05e89819814b782caf7f8ae9c002b516c10e768.bin",
+      "size": 352960,
+      "digest": "sha256:ffecad82439ec45809db3b72e05e89819814b782caf7f8ae9c002b516c10e768",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/ffecad82439ec45809db3b72e05e89819814b782caf7f8ae9c002b516c10e768.bin"
+     },
+     {
+      "name": "manifest-mac-arm64.json",
+      "size": 72914,
+      "digest": "sha256:efce9b3cfcbc02796d4bb0f16fb389cfe4b3278a5f598210f37c62a57911df50",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/manifest-mac-arm64.json"
+     },
+     {
+      "name": "manifest-mac-x64.json",
+      "size": 72912,
+      "digest": "sha256:a8ceb29b83d075494629bc66067870716f50fda69ac8ceb16e2fa49b52da8328",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/manifest-mac-x64.json"
+     },
+     {
+      "name": "manifest-win.json",
+      "size": 24875,
+      "digest": "sha256:13731172577f918b8e9fa06ba7cb0e3caf9cab1f7f5747d3128fa0b1861f2330",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/manifest-win.json"
+     },
+     {
+      "name": "SyncPerfect-0.1.0-mac-arm64.dmg",
+      "size": 122732488,
+      "digest": "sha256:4dcddbb8689d56f36fa81094b5c901b6b09faa5cf6e25141a9ff20a3da75b8e0",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "SyncPerfect-0.1.0-mac-x64.dmg",
+      "size": 126818108,
+      "digest": "sha256:721daf3b438c14b740fba0c16803a411396f88e07da37115acecf508b9c80967",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-mac-x64.dmg"
+     },
+     {
+      "name": "SyncPerfect-0.1.0-win-x64.exe",
+      "size": 111261759,
+      "digest": "sha256:3ca02f986c07310a958ce9f4b7b49f85b898d9685393901d600ca95b700de0e3",
+      "browser_download_url": "https://github.com/ZeeCreations/SyncPerfect-Releases/releases/download/v0.1.0/SyncPerfect-0.1.0-win-x64.exe"
+     }
+    ],
+    "blob_count": 0
+   },
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/syncperfect.png?v=820f4606ee04",
+   "icon_source": "release"
   }
  ]
 }
