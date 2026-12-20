@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-20T06:27:31.553Z",
+ "generated_at": "2026-12-20T06:50:07.867Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-19",
  "count": 86,
@@ -5590,11 +5590,15 @@
      "note": "update-manifest-<platform>-<arch>.json from the latest public release; only changed files are fetched and hash-checked; a standalone updater swaps them after the app quits, then relaunches.",
      "signing": {
       "alg": "ed25519",
-      "key_ids": [],
+      "key_ids": [
+       "01361637b663e929"
+      ],
       "pinned_in": "ZeeCreations/KiD17 host.config.json \"updatePublicKeys\" (every build pins it)",
-      "private_key": "Zee only, made offline with scripts/update-key.js, stored only as the release-environment secret KID17_UPDATE_SIGNING_KEY",
-      "public_keys": [],
-      "status": "awaiting Zee public key; publish refuses and apps refuse updates until it is pinned"
+      "private_key": "release-environment secret KID17_UPDATE_SIGNING_KEY only (Zee exception Dec 19 2026: Muse created/stored)",
+      "public_keys": [
+       "MCowBQYDK2VwAyEAT8dWAgSrYSVmziK627weOxQuI9nokV0n5K7aNGTWDFk="
+      ],
+      "status": "pinned Dec 19 2026"
      }
     },
     "requires": [],
