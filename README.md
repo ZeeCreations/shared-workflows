@@ -55,6 +55,11 @@ app's `stage-ready.json`, and both run BEFORE the release is made public (a fail
   with the **Firebase Hosting Admin** role in the shared project.
 
 Both org secrets need Repository access that includes this repo (public repositories, or this repo by name).
+`UPDATE_SIGNING_KEY` provisions itself: `.github/workflows/provision-update-key.yml` runs when it lands on main (or by
+hand), makes the seed on the runner, writes it straight into Actions secrets with the release App's token (org secret
+for this repo, else a repo secret here), reads the name back and prints only the public key. It never replaces an
+existing key (installed apps trust it). `FIREBASE_SERVICE_ACCOUNT` cannot be made here: no Google credential exists in
+the pipeline, so a person enters the service-account JSON directly in the org-secrets UI (never in chat).
 Tests: `node --test tests/feed-sign-web.test.js`.
 
 ## What it does

@@ -1,0 +1,81 @@
+# Provision the central update signing key with no human ever seeing it (Zee Dec 20 2026: "Muse/Claude handle
+# secrets setup ourselves via central publisher/secure flow; never paste secret values in chat").
+#
+# Runs once when this file lands on main (and by hand from Actions). When UPDATE_SIGNING_KEY already exists it ONLY
+# prints its public key: it never replaces a key, because every installed app trusts the key it was built with.
+# When it is missing: a fresh Ed25519 seed is made on this runner (openssl rand), masked, written straight into GitHub
+# Actions secrets with the release GitHub App's installation token, and never printed or stored anywhere else.
+#   1st choice: ZeeCreations org secret, Repository access: shared-workflows only (needs the App's organization
+#               permission "Secrets: Read and write").
+#   2nd choice: repository secret of shared-workflows (needs the App's repository permission "Secrets: Read and
+#               write" on shared-workflows). The publisher reads either the same way (secrets.UPDATE_SIGNING_KEY).
+# Then it reads the secret NAME back (names only) and prints the public key apps compile in.
+# Public repo, GitHub-hosted runner, never runs for pull requests.
+name: Provision update signing key
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/provision-update-key.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: provision-update-key
+  cancel-in-progress: false
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_KEY: ${{ secrets.UPDATE_SIGNING_KEY != '' }}
+      HAS_APP: ${{ secrets.RELEASE_APP_ID != '' && secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Key already there → its public key only (never replaced)
+        if: ${{ env.HAS_KEY == 'true' }}
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          pub=$(node -e 'console.log(require("./scripts/feed-sign").signer(process.env.UPDATE_SIGNING_KEY).publicKey)')
+          echo "UPDATE_SIGNING_KEY: present (not replaced). Ed25519 public key (compile into apps): $pub" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        if: ${{ env.HAS_KEY != 'true' && env.HAS_APP == 'true' }}
+        env:
+          RAW_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: bash scripts/app-key.sh
+      - name: GitHub App token for ZeeCreations
+        id: org-token
+        if: ${{ env.HAS_KEY != 'true' && env.HAS_APP == 'true' }}
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+      - name: Make the key and store it as a secret (the value is never printed)
+        if: ${{ env.HAS_KEY != 'true' }}
+        env:
+          GH_TOKEN: ${{ steps.org-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then echo "::error::No release GitHub App token (RELEASE_APP_ID / RELEASE_APP_PRIVATE_KEY)."; exit 1; fi
+          seed=$(openssl rand -base64 32)
+          echo "::add-mask::$seed"
+          where=""
+          if printf '%s' "$seed" | gh secret set UPDATE_SIGNING_KEY --org ZeeCreations --repos shared-workflows >/dev/null 2>org.err; then
+            where="ZeeCreations org secret (Repository access: shared-workflows)"
+            gh secret list --org ZeeCreations | cut -f1 | grep -qx UPDATE_SIGNING_KEY || { echo "::error::org secret not read back"; exit 1; }
+          elif printf '%s' "$seed" | gh secret set UPDATE_SIGNING_KEY --repo ZeeCreations/shared-workflows >/dev/null 2>repo.err; then
+            where="repository secret of ZeeCreations/shared-workflows"
+            gh secret list --repo ZeeCreations/shared-workflows | cut -f1 | grep -qx UPDATE_SIGNING_KEY || { echo "::error::repo secret not read back"; exit 1; }
+          else
+            echo "org: $(head -c 300 org.err)"; echo "repo: $(head -c 300 repo.err)"
+            echo "::error::The release GitHub App may not write Actions secrets. Grant it 'Secrets: Read and write' (organization permission, or repository permission on shared-workflows) and run this workflow again. Nothing was stored; no key exists yet."
+            exit 1
+          fi
+          pub=$(SEED="$seed" node -e 'console.log(require("./scripts/feed-sign").signer(process.env.SEED).publicKey)')
+          unset seed
+          echo "UPDATE_SIGNING_KEY: stored as $where, name read back. Ed25519 public key (compile into apps): $pub" | tee -a "$GITHUB_STEP_SUMMARY"
