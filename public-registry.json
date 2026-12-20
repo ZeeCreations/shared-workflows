@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-20T05:56:29.476Z",
+ "generated_at": "2026-12-20T06:03:58.323Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-19",
- "count": 85,
+ "updated": "2026-12-20",
+ "count": 86,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -191,7 +191,7 @@
     "id": "kami-garden",
     "name": "Kami Garden",
     "kind": "godot",
-    "version": "1.2.3500",
+    "version": "1.2.3550",
     "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
     "genre": "Simulation",
     "tags": [
@@ -6625,6 +6625,70 @@
    },
    "release": null,
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/grabber.png"
+  },
+  {
+   "id": "kid17",
+   "public": true,
+   "manifest_path": "programs/kid17/app-manifest.json",
+   "vault_path": "programs/kid17/",
+   "manifest": {
+    "id": "kid17",
+    "name": "KiD.17",
+    "kind": "electron",
+    "version": "0.1.0",
+    "description": "KiD.17: android of Zee, his future self on the line. Talk by text or mic; he answers in one voice and checks the overseer (Web AI Hub queue + budget), Armada (machines), SyncPerfect (files), SOLNet (crew) and Muse. Persona-only when everything is offline. Desktop (Windows + Mac) + web/phone (PWA).",
+    "genre": "AI & voice",
+    "platforms": [
+     "windows",
+     "macos",
+     "web"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/KiD17-Releases",
+    "install": {
+     "method": "installer",
+     "note": "Windows KiD17-<version>-win-x64.exe (NSIS, per-user), Mac KiD17-<version>-mac-arm64.dmg / .zip (ad-hoc signed) from ZeeCreations/KiD17-Releases.",
+     "silentArgs": "/S"
+    },
+    "launch": {
+     "command": "KiD.17.exe",
+     "launch_note": "Registered before the first release (Dec 20 2026); nothing to launch until 0.1.0 publishes on merge of ZeeCreations/KiD17 PR #2."
+    },
+    "entry": {
+     "file": "KiD.17.exe"
+    },
+    "update": {
+     "check": "release-manifest",
+     "method": "in-app-delta",
+     "note": "update-manifest-<platform>-<arch>.json from the latest public release; only changed files are fetched and hash-checked; a standalone updater swaps them after the app quits, then relaunches.",
+     "signing": {
+      "alg": "ed25519",
+      "key_ids": [],
+      "pinned_in": "ZeeCreations/KiD17 host.config.json \"updatePublicKeys\" (every build pins it)",
+      "private_key": "Zee only, made offline with scripts/update-key.js, stored only as the release-environment secret KID17_UPDATE_SIGNING_KEY",
+      "public_keys": [],
+      "status": "awaiting Zee public key; publish refuses and apps refuse updates until it is pinned"
+     }
+    },
+    "requires": [],
+    "data_dirs": [
+     "%APPDATA%/KiD.17",
+     "~/Library/Application Support/KiD.17"
+    ],
+    "downloads": {},
+    "checksums": {},
+    "theme": {
+     "accent": "#ff2fd1",
+     "background": "#07080f",
+     "leaf": "#7ad36a",
+     "primary": "#22e6d0",
+     "text": "#e8f6f4"
+    },
+    "exception": null
+   },
+   "release": null,
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kid17.png"
   }
  ]
 }
