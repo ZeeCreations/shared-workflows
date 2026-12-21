@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  issues: read
+  issues: write # kill-switch issue: read it, and open it when the circuit breaker trips
 jobs:
   plan:
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -64,6 +64,7 @@ jobs:
         run: bash scripts/app-key.sh
       # Asking for a permission the App lacks fails this step with "not granted": that is the evidence for Zee's
       # one-time approval (Pull requests: Read and write). No personal access token fallback.
+      # Checks: read is needed to read required checks on private repos (Zee's Dec 20 list doesn't include it yet).
       # Dry-run: read-only token. Live: the two write permissions a merge needs, on this one repo only.
       - name: App token for this repo only
         id: bot
@@ -75,12 +76,20 @@ jobs:
           repositories: ${{ steps.name.outputs.name }}
           permission-contents: ${{ needs.plan.outputs.mode == 'live' && 'write' || 'read' }}
           permission-pull-requests: ${{ needs.plan.outputs.mode == 'live' && 'write' || 'read' }}
-          permission-issues: read
           permission-checks: read
-          permission-statuses: read
       - name: Evaluate (and in live mode merge) this repo's queue
+        id: run
         env:
           BOT_TOKEN: ${{ steps.bot.outputs.token }}
           CONTROL_TOKEN: ${{ github.token }}
           REPO: ${{ matrix.repo }}
         run: node scripts/merge-bot.js run "$REPO"
+      # Circuit breaker: an unexpected merge result trips the kill switch for every repo until Zee or Claude closes it.
+      - name: Trip the kill switch
+        if: ${{ failure() && steps.run.outputs.trip != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIP: ${{ steps.run.outputs.trip }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --label merge-bot-stop --title "Merge bot stopped: unexpected merge result" \
+            --body "Tripped by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID: $TRIP. Every bot merge is stopped while this issue is open. See merge-bot/ROLLBACK.md."

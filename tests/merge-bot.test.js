@@ -153,7 +153,7 @@ function fake({ prs = {}, timelines = {}, runs = [], killIssues = [], remaining 
     calls.push(`${method} ${url}`);
     let m;
     if ((m = /\/issues\?state=open&labels=merge-bot-stop/.exec(url))) return reply(200, killIssues);
-    if ((m = /\/repos\/(.+)\/issues\?state=open&labels=merge-queue/.exec(url))) return reply(200, Object.values(prs).filter((p) => p.state === "open" && p.base.repo.full_name === m[1]).map((p) => ({ number: p.number, pull_request: {} })));
+    if ((m = /\/repos\/(.+)\/pulls\?state=open/.exec(url))) return reply(200, Object.values(prs).filter((p) => p.state === "open" && p.base.repo.full_name === m[1]).map((p) => ({ number: p.number, labels: p.labels })));
     if ((m = /\/repos\/(.+)\/pulls\/(\d+)\/merge$/.exec(url))) {
       const p = prs[`${m[1]}#${m[2]}`];
       if (onMerge) onMerge(opts.body);

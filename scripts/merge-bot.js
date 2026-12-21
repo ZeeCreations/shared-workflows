@@ -296,9 +296,10 @@ async function runRepo(repo, deps) {
     const ks = await killSwitch(cfg, control);
     if (ks.on) { await record({ pr: null, decision: "stopped", reason: `kill switch: ${ks.why}` }); return { repo, results }; }
 
-    const list = await gh.request("GET", `/repos/${repo}/issues?state=open&labels=${encodeURIComponent(cfg.queue_label)}&sort=created&direction=asc&per_page=100`);
-    if (list.status !== 200) throw new Error(`listing queued pull requests: HTTP ${list.status}`);
-    const queued = list.json.filter((i) => i.pull_request).map((i) => i.number).sort((a, b) => a - b);
+    // Open pull requests (Pull requests: read is enough; no Issues permission needed), queued ones by number.
+    const list = await gh.all(`/repos/${repo}/pulls?state=open&sort=created&direction=asc`, 10);
+    if (list.status !== 200) throw new Error(`listing open pull requests: HTTP ${list.status}`);
+    const queued = list.items.filter((p) => (p.labels || []).some((l) => l.name === cfg.queue_label)).map((p) => p.number).sort((a, b) => a - b);
     if (!queued.length) log(`${repo}: queue empty`);
 
     const getPr = async (r, n) => { const x = await gh.request("GET", `/repos/${r}/pulls/${n}`); return x.status === 200 ? x.json : null; };
@@ -318,7 +319,8 @@ async function runRepo(repo, deps) {
       const p = await predecessorGate(pr, cfg, getPr);
       if (!p.ok) { await record({ ...base, decision: p.kind === "wait" ? "waiting" : "blocked", reason: p.reason, predecessor: p.predecessor || null }); continue; }
       const runs = await gh.all(`/repos/${repo}/commits/${pr.head.sha}/check-runs?filter=all`, 5, "check_runs");
-      const st = await gh.request("GET", `/repos/${repo}/commits/${pr.head.sha}/statuses?per_page=100`);
+      // Legacy statuses only when the repo's config asks for one (needs the App's "Commit statuses: read").
+      const st = (rc.required_checks || []).some((x) => x.status) ? await gh.request("GET", `/repos/${repo}/commits/${pr.head.sha}/statuses?per_page=100`) : { status: 200, json: [] };
       const files = await gh.all(`/repos/${repo}/pulls/${n}/files`, 30);
       if (runs.status !== 200 || st.status !== 200 || files.status !== 200) { await record({ ...base, decision: "blocked", reason: "checks or files could not be read" }); continue; }
       const c = checksGate({ headSha: pr.head.sha, runs: runs.items, statuses: st.json, files: files.items.map((f) => f.filename), rc });
@@ -365,6 +367,8 @@ async function main(argv) {
   console.log(s); console.log(gh.rateLine());
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${s}\n${gh.rateLine()}\n`);
   if (!cfg.board?.target) console.log("::warning::No Master Board target configured (board.target): queue state is in this run's summary only.");
+  const failed = out.results.find((r) => r.decision === "merge-failed");
+  if (failed && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `trip=${repo}#${failed.pr} at ${failed.head_sha}: ${String(failed.reason).replace(/[\r\n]/g, " ")}\n`);
   if (out.results.some((r) => ["merge-failed", "stopped"].includes(r.decision))) process.exitCode = 1;
 }
 

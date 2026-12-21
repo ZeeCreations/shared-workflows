@@ -42,6 +42,12 @@ A repo entry:
 ```
 
 - `required_checks` pins the check **name and the App** that must have made it. A check of that name from any other
-  App blocks the merge (spoofing). A legacy commit status counts only as `{ "status": "<context>", "creator": "<login>" }`.
+  App blocks the merge (spoofing). A legacy commit status counts only as `{ "status": "<context>", "creator": "<login>" }`, and
+  needs the App's "Commit statuses: read" plus `permission-statuses: read` in the workflow.
 - Two runs of one required check on the same commit block, unless `duplicate_checks` is `"latest-completed"`.
 - An empty `required_checks` blocks every pull request, except one whose files all match `docs_only_paths`.
+
+## App permissions the bot uses
+
+Per repo token: Contents + Pull requests (read in dry-run, write in live), Checks: read, Metadata. The kill-switch
+issue search uses this repo's own `GITHUB_TOKEN` (issues: read), not the App.
