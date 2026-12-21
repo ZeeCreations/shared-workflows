@@ -57,7 +57,12 @@ function planCopy(ready, publicAssets) {
     const a = publicAssets.find((x) => x.name === f.name);
     if (a && a.state === "uploaded" && a.digest === `sha256:${f.sha256}` && a.size === f.size) keep.push(f.name); else copy.push(f);
   }
-  const remove = publicAssets.filter((a) => !ready.files.some((f) => f.name === a.name) || (a.state !== "uploaded"));
+  // A draft file with a listed name but other bytes (a rebuilt stage of the same tag: PeopleDex v0.1.0 re-staged Dec 21,
+  // publisher run 50919132277 got HTTP 422 on every changed name) goes too, so its new copy can take the name.
+  const remove = publicAssets.filter((a) => {
+    const f = ready.files.find((x) => x.name === a.name);
+    return !f || a.state !== "uploaded" || a.digest !== `sha256:${f.sha256}` || a.size !== f.size;
+  });
   return { copy, keep, remove };
 }
 

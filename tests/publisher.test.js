@@ -76,6 +76,15 @@ test("publishOne: copies the stage to a new public draft (feed last), publishes,
   assert.ok(lines.some((l) => /fresh download check OK for all 3 files/.test(l)));
 });
 
+test("planCopy: a rebuilt stage of the same tag replaces draft files whose bytes changed (no HTTP 422 on the name)", () => {
+  const oldExe = file("App-1.0.0-Setup.exe", "old build"), newExe = file("App-1.0.0-Setup.exe", "new build"), same = file("f-x", "same");
+  const ready = { files: [newExe, same].map(({ name, size, sha256 }) => ({ name, size, sha256 })) };
+  const p = planCopy(ready, [asset(oldExe, 1), asset(same, 2)]);
+  assert.deepStrictEqual(p.copy.map((f) => f.name), ["App-1.0.0-Setup.exe"]);
+  assert.deepStrictEqual(p.keep, ["f-x"]);
+  assert.deepStrictEqual(p.remove.map((a) => a.id), [1], "the old build's file is removed before the new one goes up");
+});
+
 test("publishOne: a re-run keeps files already there (delta) and replaces a half upload", async () => {
   const { gh, repos, stage, publicGet } = fakeGitHub();
   const files = [file("a.bin", "A"), file("b.bin", "B")];
