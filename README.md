@@ -19,7 +19,7 @@ without all four read-backs is not complete.
 - **Every registrar run** (`public-registry.yml`, ~5 min): registers new public releases, reads back with `gate.js`
   (manifest, registry, Projects row, Apps row), then the **read-back gate** checks each one in the raw
   `public-registry.json` Software Manager reads. Any miss fails the run and opens "Registrar failed".
-- **Daily registration audit** (same workflow, 05:41 Phoenix, or Run workflow with "audit"): every program with a
+- **Daily registration audit** (same workflow: started by the run chain once per UTC day after 12:00 UTC, i.e. 05:00 Phoenix, tracked by `last-audit.txt` on the registry branch; cron 05:41 Phoenix as backup; or Run workflow with "audit"): every program with a
   public build is read back (any age); a missing or stale registration is **backfilled** (never creating new Notion
   rows) and read back again; every program's release workflow is checked for the Registrar step. Report:
   `registration-audit.md` (run summary + artifact). Gaps fail the run and open "Registration audit found gaps"; a

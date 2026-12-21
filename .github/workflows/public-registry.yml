@@ -171,6 +171,9 @@ jobs:
           OUT_DIR: out
           REPO: ${{ github.repository }}
         run: node scripts/public-registry.js
+      - name: Stamp the daily registration audit
+        if: ${{ always() && env.AUDIT == 'true' && steps.audit.outcome != 'skipped' }}
+        run: date -u +%F > out/last-audit.txt
       - name: Commit if changed
         if: ${{ always() }}
         run: |
@@ -294,10 +297,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Dec 21 2026: never replace a run that is already waiting (a hand-started audit was cancelled this way), and
+      # start the daily registration audit from here (the cron above barely fires): once per UTC day after 12:00
+      # UTC, when the registry branch's last-audit.txt is not today.
       - name: Start the next registrar run in about 4 minutes
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           sleep 240
-          gh workflow run public-registry.yml --repo "${{ github.repository }}" --ref main
-          echo "Next run dispatched."
+          waiting=0
+          for st in pending queued waiting requested; do
+            n=$(gh api "repos/$REPO/actions/workflows/public-registry.yml/runs?status=$st&per_page=1" --jq '.total_count' || echo 0)
+            waiting=$((waiting + n))
+          done
+          if [ "$waiting" -gt 0 ]; then echo "A registrar run is already waiting ($waiting): it carries the chain."; exit 0; fi
+          last=$(curl -fsS "https://raw.githubusercontent.com/$REPO/registry/last-audit.txt?t=$(date +%s)" 2>/dev/null | tr -d '[:space:]' || true)
+          audit=false
+          if [ "$(date -u +%H)" -ge 12 ] && [ "$last" != "$(date -u +%F)" ]; then audit=true; fi
+          gh workflow run public-registry.yml --repo "$REPO" --ref main -f audit=$audit
+          echo "Next run dispatched (audit=$audit, last audit ${last:-never})."
