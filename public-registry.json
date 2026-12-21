@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T04:28:04.015Z",
+ "generated_at": "2026-12-21T04:51:46.339Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -1239,19 +1239,37 @@
       "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/SHA256SUMS-mac.txt"
      },
      {
+      "name": "SHA256SUMS-win.txt",
+      "size": 96,
+      "digest": "sha256:ad5e9e639905dc130a74a0b55d34a0f78aa4a9266cb36cbf107df34beb50e8ce",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/SHA256SUMS-win.txt"
+     },
+     {
       "name": "update-manifest-darwin-arm64.json",
       "size": 92705,
       "digest": "sha256:b682822356fc091aeb0b0bf1dfffa91c939d52087a6aa062d923272203adec37",
       "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/update-manifest-darwin-arm64.json"
      },
      {
+      "name": "update-manifest-win32-x64.json",
+      "size": 76557,
+      "digest": "sha256:26cb9103b4310bb70d43413f2a8459de07b923d784cbb5b90b58908e5c48e66c",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/update-manifest-win32-x64.json"
+     },
+     {
       "name": "Web-AI-Hub-0.9.1-mac-arm64.dmg",
       "size": 99679648,
       "digest": "sha256:4da80f9c5fae28bdb3f13077dd6481955db5a92ecbe05056f87469721069f64c",
       "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/Web-AI-Hub-0.9.1-mac-arm64.dmg"
+     },
+     {
+      "name": "Web-AI-Hub-0.9.1-win-x64.exe",
+      "size": 83066527,
+      "digest": "sha256:a876fa4d9b7636ed77a48700ece09afd2f31c4ca2b7169cf1a627b2314d01ca4",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/Web-AI-Hub-0.9.1-win-x64.exe"
      }
     ],
-    "blob_count": 27
+    "blob_count": 44
    },
    "icon_source": "none",
    "icon_note": "no icon inside its release v0.9.1"
