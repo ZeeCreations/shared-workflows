@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T08:27:42.980Z",
+ "generated_at": "2026-12-21T23:17:54.973Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-21",
  "count": 88,
@@ -1380,7 +1380,7 @@
     "id": "batcave-security-ai",
     "name": "Vigil",
     "kind": "electron",
-    "version": "0.6.5",
+    "version": "0.6.6",
     "description": "Local-first security hub. Today start screen, recorder added once with all its cameras, real-thing labels (Person, Car, Animal, Package, Something moved), clips after the label, one visit = one event, always-on Node services (Windows + Mac) over Tailscale, the Brain (Unraid Docker) that watches all cameras, door/window/smoke/water/CO sensors through Home Assistant, auto-find of Unraid, Proxmox, Home Assistant and the Brain, evidence export (original + small MP4, Save picture, zoom/crop, Share to Google Drive / YouTube unlisted), Saved library, Other cameras at this time, Recycle Bin (14 days), Maybes, a plain reason per camera when a recorder will not connect, events and daily review digest, local text AI (Ollama). Video and camera logins never leave your network.",
     "platforms": [
      "windows",
@@ -1417,258 +1417,246 @@
      "~/Library/Application Support/Batcave Security AI"
     ],
     "downloads": {
-     "release_page": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/tag/v0.6.5",
-     "windows": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/Batcave-Security-AI-0.6.5-Setup.exe",
-     "mac_arm64": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/Batcave-Security-AI-0.6.5-arm64.dmg",
-     "mac_x64": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/Batcave-Security-AI-0.6.5-x64.dmg"
+     "release_page": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/tag/v0.6.6",
+     "windows": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/Batcave-Security-AI-0.6.6-Setup.exe",
+     "mac_arm64": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/Batcave-Security-AI-0.6.6-arm64.dmg",
+     "mac_x64": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/Batcave-Security-AI-0.6.6-x64.dmg"
     },
     "checksums": {
      "windows": {
-      "bytes": 196283304,
-      "sha256": "7bcf6c1f2aa97a50ef17584e15b629844bb31f72424d9c173a53810581c155c8",
-      "file": "Batcave-Security-AI-0.6.5-Setup.exe"
+      "bytes": 196292990,
+      "sha256": "6de1768032ac927288cb9e081e0be750e6f57b8258793edceb522c93a49a1da1",
+      "file": "Batcave-Security-AI-0.6.6-Setup.exe"
      },
      "mac_arm64": {
-      "bytes": 179054758,
-      "sha256": "123f33eab15c824270dfec9db702cd078bf84e4439a8291f45857420532e5c4f",
-      "file": "Batcave-Security-AI-0.6.5-arm64.dmg"
+      "bytes": 179054833,
+      "sha256": "64acc60b18c1a2a506fc47d181316a4265e295460565baefcc3179fc8686f20f",
+      "file": "Batcave-Security-AI-0.6.6-arm64.dmg"
      },
      "mac_x64": {
-      "bytes": 183111954,
-      "sha256": "97cd1d6d038456bd9525cf0e1ce22d290e7f7f60dc43d21cd96a2f9c4d87c343",
-      "file": "Batcave-Security-AI-0.6.5-x64.dmg"
+      "bytes": 183112456,
+      "sha256": "7c79ee52c429d2e7737bf4ac4854e313dfadceca13fa06969099395cd2b07092",
+      "file": "Batcave-Security-AI-0.6.6-x64.dmg"
      }
     },
     "exception": null
    },
    "release": {
     "repo": "ZeeCreations/Batcave-Security-AI-Releases",
-    "tag_name": "v0.6.5",
-    "published_at": "2026-12-21T07:56:29Z",
-    "html_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/tag/v0.6.5",
-    "download_base": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/",
+    "tag_name": "v0.6.6",
+    "published_at": "2026-12-21T23:14:27Z",
+    "html_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/tag/v0.6.6",
+    "download_base": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/",
     "assets": [
      {
-      "name": "233c854d9bed1ca790d78e4bd85b72d123ae6d367144289a009aaeaf79ee94bf.bin",
-      "size": 260,
-      "digest": "sha256:233c854d9bed1ca790d78e4bd85b72d123ae6d367144289a009aaeaf79ee94bf",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/233c854d9bed1ca790d78e4bd85b72d123ae6d367144289a009aaeaf79ee94bf.bin"
+      "name": "049c44f033bf3f0eee8a63a545124ff2a7cd83e44d1a0c3911051b0265f93824.bin",
+      "size": 11885,
+      "digest": "sha256:049c44f033bf3f0eee8a63a545124ff2a7cd83e44d1a0c3911051b0265f93824",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/049c44f033bf3f0eee8a63a545124ff2a7cd83e44d1a0c3911051b0265f93824.bin"
      },
      {
-      "name": "24c497fc6c18b738ebafb14d56b77649eed88d716222e1054149b84f837b5dc1.bin",
-      "size": 11298,
-      "digest": "sha256:24c497fc6c18b738ebafb14d56b77649eed88d716222e1054149b84f837b5dc1",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/24c497fc6c18b738ebafb14d56b77649eed88d716222e1054149b84f837b5dc1.bin"
-     },
-     {
-      "name": "24e1cacfcbaf7c8f36a19e587f54c89ef9b84389ba876221fa8cefa9cc059928.bin",
-      "size": 12805093,
-      "digest": "sha256:24e1cacfcbaf7c8f36a19e587f54c89ef9b84389ba876221fa8cefa9cc059928",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/24e1cacfcbaf7c8f36a19e587f54c89ef9b84389ba876221fa8cefa9cc059928.bin"
-     },
-     {
-      "name": "27ca9eed210b3b0cd73c1c7fd0c3ef13f60b981396626505ed2334be8a5daf86.bin",
-      "size": 3894,
-      "digest": "sha256:27ca9eed210b3b0cd73c1c7fd0c3ef13f60b981396626505ed2334be8a5daf86",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/27ca9eed210b3b0cd73c1c7fd0c3ef13f60b981396626505ed2334be8a5daf86.bin"
-     },
-     {
-      "name": "2a713622d7e8f6b1785fcd98f891d9e3e36b2055783af3325a77d73257110cdb.bin",
-      "size": 247,
-      "digest": "sha256:2a713622d7e8f6b1785fcd98f891d9e3e36b2055783af3325a77d73257110cdb",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/2a713622d7e8f6b1785fcd98f891d9e3e36b2055783af3325a77d73257110cdb.bin"
-     },
-     {
-      "name": "305e6d05f4e41d4b5bc91628dac4f67737a0bc3a9b8c647feaf96a391cc31b74.bin",
-      "size": 199,
-      "digest": "sha256:305e6d05f4e41d4b5bc91628dac4f67737a0bc3a9b8c647feaf96a391cc31b74",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/305e6d05f4e41d4b5bc91628dac4f67737a0bc3a9b8c647feaf96a391cc31b74.bin"
-     },
-     {
-      "name": "3f157e9343fcf9aa8f8a3342d2a4beab0489bb0beb6f6da948a6fcf010d0b6c3.bin",
-      "size": 56416,
-      "digest": "sha256:3f157e9343fcf9aa8f8a3342d2a4beab0489bb0beb6f6da948a6fcf010d0b6c3",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/3f157e9343fcf9aa8f8a3342d2a4beab0489bb0beb6f6da948a6fcf010d0b6c3.bin"
-     },
-     {
-      "name": "4133ed9b3738024cf8412b71f452841476f9bb0f5b665183bb47b4e6dbae78fa.bin",
-      "size": 2074784,
-      "digest": "sha256:4133ed9b3738024cf8412b71f452841476f9bb0f5b665183bb47b4e6dbae78fa",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/4133ed9b3738024cf8412b71f452841476f9bb0f5b665183bb47b4e6dbae78fa.bin"
-     },
-     {
-      "name": "47d7bf5c1a3dc2f4af50f951ebd5629c345c88ac882969da3457696d76b767e5.bin",
-      "size": 3894,
-      "digest": "sha256:47d7bf5c1a3dc2f4af50f951ebd5629c345c88ac882969da3457696d76b767e5",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/47d7bf5c1a3dc2f4af50f951ebd5629c345c88ac882969da3457696d76b767e5.bin"
-     },
-     {
-      "name": "48567ba5a30c81cb7e9e7af1d622b16c34bb374fde4ece43a635a2154fc678e7.bin",
-      "size": 7086,
-      "digest": "sha256:48567ba5a30c81cb7e9e7af1d622b16c34bb374fde4ece43a635a2154fc678e7",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/48567ba5a30c81cb7e9e7af1d622b16c34bb374fde4ece43a635a2154fc678e7.bin"
-     },
-     {
-      "name": "4f2acad1b5f02afaf144beebace070396068b303a73c6c38fd1cefb88d7e12cc.bin",
-      "size": 731,
-      "digest": "sha256:4f2acad1b5f02afaf144beebace070396068b303a73c6c38fd1cefb88d7e12cc",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/4f2acad1b5f02afaf144beebace070396068b303a73c6c38fd1cefb88d7e12cc.bin"
-     },
-     {
-      "name": "50018c876f2e3053af0e88706fe0c225be2e2aa5a64fe561fb897e6a5750254c.bin",
-      "size": 6968,
-      "digest": "sha256:50018c876f2e3053af0e88706fe0c225be2e2aa5a64fe561fb897e6a5750254c",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/50018c876f2e3053af0e88706fe0c225be2e2aa5a64fe561fb897e6a5750254c.bin"
-     },
-     {
-      "name": "6d3e231c7eb15af844f49ed55d5a2b06a82ebecec55eee7c5b7807a5e545d637.bin",
-      "size": 191,
-      "digest": "sha256:6d3e231c7eb15af844f49ed55d5a2b06a82ebecec55eee7c5b7807a5e545d637",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/6d3e231c7eb15af844f49ed55d5a2b06a82ebecec55eee7c5b7807a5e545d637.bin"
-     },
-     {
-      "name": "7028ee2b1a8534bb1b97a1a597cbcf8660920b0a5f04f24d191a64b5d1f22602.bin",
-      "size": 10523,
-      "digest": "sha256:7028ee2b1a8534bb1b97a1a597cbcf8660920b0a5f04f24d191a64b5d1f22602",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/7028ee2b1a8534bb1b97a1a597cbcf8660920b0a5f04f24d191a64b5d1f22602.bin"
-     },
-     {
-      "name": "727dca79587c462c4d94ab1cd5d186271bc32a15c4139f7ace04bd6dfe82d001.bin",
-      "size": 147506,
-      "digest": "sha256:727dca79587c462c4d94ab1cd5d186271bc32a15c4139f7ace04bd6dfe82d001",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/727dca79587c462c4d94ab1cd5d186271bc32a15c4139f7ace04bd6dfe82d001.bin"
-     },
-     {
-      "name": "789f08c9e13180394b7eda6b1a8488d9ae262674c17840a3c2ec2b547d14f820.bin",
-      "size": 249914880,
-      "digest": "sha256:789f08c9e13180394b7eda6b1a8488d9ae262674c17840a3c2ec2b547d14f820",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/789f08c9e13180394b7eda6b1a8488d9ae262674c17840a3c2ec2b547d14f820.bin"
-     },
-     {
-      "name": "7a29055c52e9fd84cc75f799cc56823610e04fda743484b071407e398f099e30.bin",
-      "size": 113152,
-      "digest": "sha256:7a29055c52e9fd84cc75f799cc56823610e04fda743484b071407e398f099e30",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/7a29055c52e9fd84cc75f799cc56823610e04fda743484b071407e398f099e30.bin"
-     },
-     {
-      "name": "84f308791d351bcbb978e85b5d7151bcad78d550e0e83d18da07240f2f0038d6.bin",
-      "size": 11113,
-      "digest": "sha256:84f308791d351bcbb978e85b5d7151bcad78d550e0e83d18da07240f2f0038d6",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/84f308791d351bcbb978e85b5d7151bcad78d550e0e83d18da07240f2f0038d6.bin"
-     },
-     {
-      "name": "8cb19b6425aa5b4436c7fdf415ce59d6d025e451b5d470e7b279563f85959ecb.bin",
-      "size": 7997927,
-      "digest": "sha256:8cb19b6425aa5b4436c7fdf415ce59d6d025e451b5d470e7b279563f85959ecb",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/8cb19b6425aa5b4436c7fdf415ce59d6d025e451b5d470e7b279563f85959ecb.bin"
-     },
-     {
-      "name": "ab9c1608bc9c5fd7a5e228bcc108f25ac9388ecc2c28a274ad87fdedac78f160.bin",
-      "size": 1152,
-      "digest": "sha256:ab9c1608bc9c5fd7a5e228bcc108f25ac9388ecc2c28a274ad87fdedac78f160",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/ab9c1608bc9c5fd7a5e228bcc108f25ac9388ecc2c28a274ad87fdedac78f160.bin"
-     },
-     {
-      "name": "b7a46f9bb0773872ef8545c3b21b671e3499424e872e44d66b32a6d163552357.bin",
-      "size": 1140,
-      "digest": "sha256:b7a46f9bb0773872ef8545c3b21b671e3499424e872e44d66b32a6d163552357",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/b7a46f9bb0773872ef8545c3b21b671e3499424e872e44d66b32a6d163552357.bin"
-     },
-     {
-      "name": "b93bb0eacf6d25e125af77af9df63627d79b3aecab7ccac05740cb84ab60eb9e.bin",
-      "size": 1462,
-      "digest": "sha256:b93bb0eacf6d25e125af77af9df63627d79b3aecab7ccac05740cb84ab60eb9e",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/b93bb0eacf6d25e125af77af9df63627d79b3aecab7ccac05740cb84ab60eb9e.bin"
-     },
-     {
-      "name": "Batcave-Security-AI-0.6.5-arm64.dmg",
-      "size": 179054758,
-      "digest": "sha256:123f33eab15c824270dfec9db702cd078bf84e4439a8291f45857420532e5c4f",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/Batcave-Security-AI-0.6.5-arm64.dmg"
-     },
-     {
-      "name": "Batcave-Security-AI-0.6.5-Setup.exe",
-      "size": 196283304,
-      "digest": "sha256:7bcf6c1f2aa97a50ef17584e15b629844bb31f72424d9c173a53810581c155c8",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/Batcave-Security-AI-0.6.5-Setup.exe"
-     },
-     {
-      "name": "Batcave-Security-AI-0.6.5-x64.dmg",
-      "size": 183111954,
-      "digest": "sha256:97cd1d6d038456bd9525cf0e1ce22d290e7f7f60dc43d21cd96a2f9c4d87c343",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/Batcave-Security-AI-0.6.5-x64.dmg"
-     },
-     {
-      "name": "c79f9c8dd7f802070e3902b4887f2cd8fc49de2b310d000f63a1c2253e5cf16a.bin",
-      "size": 1160,
-      "digest": "sha256:c79f9c8dd7f802070e3902b4887f2cd8fc49de2b310d000f63a1c2253e5cf16a",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/c79f9c8dd7f802070e3902b4887f2cd8fc49de2b310d000f63a1c2253e5cf16a.bin"
-     },
-     {
-      "name": "dc8dbb2e20ac5a9b3dfc8311fb7020d77e0171b8910e1d32e040613c19e08898.bin",
-      "size": 753,
-      "digest": "sha256:dc8dbb2e20ac5a9b3dfc8311fb7020d77e0171b8910e1d32e040613c19e08898",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/dc8dbb2e20ac5a9b3dfc8311fb7020d77e0171b8910e1d32e040613c19e08898.bin"
-     },
-     {
-      "name": "de070a9fb4f5f13c5ea9750ea5d6af827847d5d114d82102485b8d254d26f393.bin",
-      "size": 1437,
-      "digest": "sha256:de070a9fb4f5f13c5ea9750ea5d6af827847d5d114d82102485b8d254d26f393",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/de070a9fb4f5f13c5ea9750ea5d6af827847d5d114d82102485b8d254d26f393.bin"
-     },
-     {
-      "name": "de761dc6b5e9ef9ea87fb25dd915dd761b08d88bef690b15c06d1aeca6b588b5.bin",
-      "size": 61808,
-      "digest": "sha256:de761dc6b5e9ef9ea87fb25dd915dd761b08d88bef690b15c06d1aeca6b588b5",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/de761dc6b5e9ef9ea87fb25dd915dd761b08d88bef690b15c06d1aeca6b588b5.bin"
-     },
-     {
-      "name": "df38fd1655b56e55edcfb796eba7a1f12236e75c51ae39fe20aaba0e588a9a12.bin",
+      "name": "0dc1287081fbeabdd12800aed0b5659581b204c6bdc8eb9125b5057522a8f036.bin",
       "size": 2041826,
-      "digest": "sha256:df38fd1655b56e55edcfb796eba7a1f12236e75c51ae39fe20aaba0e588a9a12",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/df38fd1655b56e55edcfb796eba7a1f12236e75c51ae39fe20aaba0e588a9a12.bin"
+      "digest": "sha256:0dc1287081fbeabdd12800aed0b5659581b204c6bdc8eb9125b5057522a8f036",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/0dc1287081fbeabdd12800aed0b5659581b204c6bdc8eb9125b5057522a8f036.bin"
      },
      {
-      "name": "e1797cfb79e82ecb373b5f5003dd2c64ba841d973b183ac644a5e69e8847e1b4.bin",
-      "size": 12805093,
-      "digest": "sha256:e1797cfb79e82ecb373b5f5003dd2c64ba841d973b183ac644a5e69e8847e1b4",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/e1797cfb79e82ecb373b5f5003dd2c64ba841d973b183ac644a5e69e8847e1b4.bin"
+      "name": "12ce146faea857d92450c7b8cb91510a74313babb0d382f21cd77a7c3ae7d7bf.bin",
+      "size": 1462,
+      "digest": "sha256:12ce146faea857d92450c7b8cb91510a74313babb0d382f21cd77a7c3ae7d7bf",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/12ce146faea857d92450c7b8cb91510a74313babb0d382f21cd77a7c3ae7d7bf.bin"
      },
      {
-      "name": "e2084716bc90078160730d96f33c758257cc1c6595d451a1dc1f53c9003b7ced.bin",
-      "size": 1118,
-      "digest": "sha256:e2084716bc90078160730d96f33c758257cc1c6595d451a1dc1f53c9003b7ced",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/e2084716bc90078160730d96f33c758257cc1c6595d451a1dc1f53c9003b7ced.bin"
+      "name": "21bbe9e11c7b51398edc55f46ec1069c9a95de7158d35440d64f33ccbe6dcfdd.bin",
+      "size": 7998749,
+      "digest": "sha256:21bbe9e11c7b51398edc55f46ec1069c9a95de7158d35440d64f33ccbe6dcfdd",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/21bbe9e11c7b51398edc55f46ec1069c9a95de7158d35440d64f33ccbe6dcfdd.bin"
      },
      {
-      "name": "e24a07a37feaa601c4aea7023d18bfb1fa0899e23face158c3ca4148a6343d6f.bin",
+      "name": "297ecf421d40d451df530e06ad39f764aa63515639d0ab4b9a45b63c60786700.bin",
+      "size": 12081,
+      "digest": "sha256:297ecf421d40d451df530e06ad39f764aa63515639d0ab4b9a45b63c60786700",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/297ecf421d40d451df530e06ad39f764aa63515639d0ab4b9a45b63c60786700.bin"
+     },
+     {
+      "name": "31daf054ed0bd861e27c9bd49e446394e2f8b2e3a01d574bd251212accfb89a9.bin",
+      "size": 1140,
+      "digest": "sha256:31daf054ed0bd861e27c9bd49e446394e2f8b2e3a01d574bd251212accfb89a9",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/31daf054ed0bd861e27c9bd49e446394e2f8b2e3a01d574bd251212accfb89a9.bin"
+     },
+     {
+      "name": "33cae3a4f9ac2d3e4a86292e03f0eccbae3e0bf5911e9b146491e7041fc43718.bin",
+      "size": 3894,
+      "digest": "sha256:33cae3a4f9ac2d3e4a86292e03f0eccbae3e0bf5911e9b146491e7041fc43718",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/33cae3a4f9ac2d3e4a86292e03f0eccbae3e0bf5911e9b146491e7041fc43718.bin"
+     },
+     {
+      "name": "382402ff0928e9c1ff5a8320c18faaea78ff8150d7055f867a472faf50ceddab.bin",
+      "size": 753,
+      "digest": "sha256:382402ff0928e9c1ff5a8320c18faaea78ff8150d7055f867a472faf50ceddab",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/382402ff0928e9c1ff5a8320c18faaea78ff8150d7055f867a472faf50ceddab.bin"
+     },
+     {
+      "name": "437706d6c71ca879d4c3d41a09a3fa069a285048fdd86395bf170e668d151dd5.bin",
+      "size": 1437,
+      "digest": "sha256:437706d6c71ca879d4c3d41a09a3fa069a285048fdd86395bf170e668d151dd5",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/437706d6c71ca879d4c3d41a09a3fa069a285048fdd86395bf170e668d151dd5.bin"
+     },
+     {
+      "name": "49e14a70185d502589e15fb9da79f0a4aece0b1d7c506ef65424ef5e0f96c576.bin",
+      "size": 731,
+      "digest": "sha256:49e14a70185d502589e15fb9da79f0a4aece0b1d7c506ef65424ef5e0f96c576",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/49e14a70185d502589e15fb9da79f0a4aece0b1d7c506ef65424ef5e0f96c576.bin"
+     },
+     {
+      "name": "50ca8892e103bf6d71c0b8f12a2fe29de1d8ef1097f76366ed45698ed1af1abe.bin",
+      "size": 61808,
+      "digest": "sha256:50ca8892e103bf6d71c0b8f12a2fe29de1d8ef1097f76366ed45698ed1af1abe",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/50ca8892e103bf6d71c0b8f12a2fe29de1d8ef1097f76366ed45698ed1af1abe.bin"
+     },
+     {
+      "name": "5ef4124cf5d08f149c91178cde0fe0a8d3bf7b9fff087d7d823cc1070ed7bb41.bin",
+      "size": 249914880,
+      "digest": "sha256:5ef4124cf5d08f149c91178cde0fe0a8d3bf7b9fff087d7d823cc1070ed7bb41",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/5ef4124cf5d08f149c91178cde0fe0a8d3bf7b9fff087d7d823cc1070ed7bb41.bin"
+     },
+     {
+      "name": "635d1456214777bb7ad2d53c31419c93deb2b2eec16e89ae0ebfe5296a6a1e34.bin",
+      "size": 199,
+      "digest": "sha256:635d1456214777bb7ad2d53c31419c93deb2b2eec16e89ae0ebfe5296a6a1e34",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/635d1456214777bb7ad2d53c31419c93deb2b2eec16e89ae0ebfe5296a6a1e34.bin"
+     },
+     {
+      "name": "67a2eb3e86cec705f1e6e4047c99979b81ca436ae51c056162aaacec65e273d4.bin",
+      "size": 12805904,
+      "digest": "sha256:67a2eb3e86cec705f1e6e4047c99979b81ca436ae51c056162aaacec65e273d4",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/67a2eb3e86cec705f1e6e4047c99979b81ca436ae51c056162aaacec65e273d4.bin"
+     },
+     {
+      "name": "6a8a8faee63eebe3f6114d0b9c9674cfdf0609cffcfceb07d1a319e347fbd38a.bin",
+      "size": 113152,
+      "digest": "sha256:6a8a8faee63eebe3f6114d0b9c9674cfdf0609cffcfceb07d1a319e347fbd38a",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/6a8a8faee63eebe3f6114d0b9c9674cfdf0609cffcfceb07d1a319e347fbd38a.bin"
+     },
+     {
+      "name": "6e8da9e4415b6cd1faabb933f0c5ef81a76370fc0b5cbf05aca2010835e42bb1.bin",
       "size": 10522,
-      "digest": "sha256:e24a07a37feaa601c4aea7023d18bfb1fa0899e23face158c3ca4148a6343d6f",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/e24a07a37feaa601c4aea7023d18bfb1fa0899e23face158c3ca4148a6343d6f.bin"
+      "digest": "sha256:6e8da9e4415b6cd1faabb933f0c5ef81a76370fc0b5cbf05aca2010835e42bb1",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/6e8da9e4415b6cd1faabb933f0c5ef81a76370fc0b5cbf05aca2010835e42bb1.bin"
      },
      {
-      "name": "e81aef4b87c26fb29ab111530c4a0d56048a8e1070cee792ec54cc1cbd568631.bin",
+      "name": "75be7115e15630e1404a517486c579a86d50c2f917e29c6b340320238d21ff03.bin",
+      "size": 1152,
+      "digest": "sha256:75be7115e15630e1404a517486c579a86d50c2f917e29c6b340320238d21ff03",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/75be7115e15630e1404a517486c579a86d50c2f917e29c6b340320238d21ff03.bin"
+     },
+     {
+      "name": "93158d9644ec77c5aad561c0a5fb28a218c782cab7ba126c4f8cf8c117bfd386.bin",
+      "size": 2074784,
+      "digest": "sha256:93158d9644ec77c5aad561c0a5fb28a218c782cab7ba126c4f8cf8c117bfd386",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/93158d9644ec77c5aad561c0a5fb28a218c782cab7ba126c4f8cf8c117bfd386.bin"
+     },
+     {
+      "name": "a487d5a3ccbd35b165a81fbc22a4bff98798f22068767e3a885a96837520b8a5.bin",
+      "size": 56416,
+      "digest": "sha256:a487d5a3ccbd35b165a81fbc22a4bff98798f22068767e3a885a96837520b8a5",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/a487d5a3ccbd35b165a81fbc22a4bff98798f22068767e3a885a96837520b8a5.bin"
+     },
+     {
+      "name": "a81d0441e334cefa4d29c653e6512934fc604b5415562f3e044a6a6e5cf70d7b.bin",
+      "size": 12805904,
+      "digest": "sha256:a81d0441e334cefa4d29c653e6512934fc604b5415562f3e044a6a6e5cf70d7b",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/a81d0441e334cefa4d29c653e6512934fc604b5415562f3e044a6a6e5cf70d7b.bin"
+     },
+     {
+      "name": "ae11698b211e645c0e942cfd314049717b644fe3993626df4b9967be69621101.bin",
+      "size": 247,
+      "digest": "sha256:ae11698b211e645c0e942cfd314049717b644fe3993626df4b9967be69621101",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/ae11698b211e645c0e942cfd314049717b644fe3993626df4b9967be69621101.bin"
+     },
+     {
+      "name": "Batcave-Security-AI-0.6.6-arm64.dmg",
+      "size": 179054833,
+      "digest": "sha256:64acc60b18c1a2a506fc47d181316a4265e295460565baefcc3179fc8686f20f",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/Batcave-Security-AI-0.6.6-arm64.dmg"
+     },
+     {
+      "name": "Batcave-Security-AI-0.6.6-Setup.exe",
+      "size": 196292990,
+      "digest": "sha256:6de1768032ac927288cb9e081e0be750e6f57b8258793edceb522c93a49a1da1",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/Batcave-Security-AI-0.6.6-Setup.exe"
+     },
+     {
+      "name": "Batcave-Security-AI-0.6.6-x64.dmg",
+      "size": 183112456,
+      "digest": "sha256:7c79ee52c429d2e7737bf4ac4854e313dfadceca13fa06969099395cd2b07092",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/Batcave-Security-AI-0.6.6-x64.dmg"
+     },
+     {
+      "name": "c04b9706ef49a44d3fde6e37f7fb4c25e6d37bc93987726fc80bb8c96de3ae71.bin",
+      "size": 147506,
+      "digest": "sha256:c04b9706ef49a44d3fde6e37f7fb4c25e6d37bc93987726fc80bb8c96de3ae71",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/c04b9706ef49a44d3fde6e37f7fb4c25e6d37bc93987726fc80bb8c96de3ae71.bin"
+     },
+     {
+      "name": "d4cdcc193abea223451ec44ec024815022d8877716858528b7a14dcb855a01f9.bin",
+      "size": 3894,
+      "digest": "sha256:d4cdcc193abea223451ec44ec024815022d8877716858528b7a14dcb855a01f9",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/d4cdcc193abea223451ec44ec024815022d8877716858528b7a14dcb855a01f9.bin"
+     },
+     {
+      "name": "d9f000f4ba28ef9212a0f6ecdb3a15b27eb7437d637634f788a4f16806579baa.bin",
+      "size": 1118,
+      "digest": "sha256:d9f000f4ba28ef9212a0f6ecdb3a15b27eb7437d637634f788a4f16806579baa",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/d9f000f4ba28ef9212a0f6ecdb3a15b27eb7437d637634f788a4f16806579baa.bin"
+     },
+     {
+      "name": "e27546db441b7dd799c1e23a11db9287cff895dbd83f3f8e7133f4849015dbad.bin",
+      "size": 260,
+      "digest": "sha256:e27546db441b7dd799c1e23a11db9287cff895dbd83f3f8e7133f4849015dbad",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/e27546db441b7dd799c1e23a11db9287cff895dbd83f3f8e7133f4849015dbad.bin"
+     },
+     {
+      "name": "e4efa2d336e5087be917baf634a87660026d6a25e9355b7800c3254cbf44727a.bin",
       "size": 151671,
-      "digest": "sha256:e81aef4b87c26fb29ab111530c4a0d56048a8e1070cee792ec54cc1cbd568631",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/e81aef4b87c26fb29ab111530c4a0d56048a8e1070cee792ec54cc1cbd568631.bin"
+      "digest": "sha256:e4efa2d336e5087be917baf634a87660026d6a25e9355b7800c3254cbf44727a",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/e4efa2d336e5087be917baf634a87660026d6a25e9355b7800c3254cbf44727a.bin"
+     },
+     {
+      "name": "e92d05b7938ef019958b822bb192b6b39a25446f60dd5a195574c50385871921.bin",
+      "size": 191,
+      "digest": "sha256:e92d05b7938ef019958b822bb192b6b39a25446f60dd5a195574c50385871921",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/e92d05b7938ef019958b822bb192b6b39a25446f60dd5a195574c50385871921.bin"
+     },
+     {
+      "name": "ef27b386e3f768d60fb282c946c4b189bd7cd9c418fabfbb88026b3946655071.bin",
+      "size": 10523,
+      "digest": "sha256:ef27b386e3f768d60fb282c946c4b189bd7cd9c418fabfbb88026b3946655071",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/ef27b386e3f768d60fb282c946c4b189bd7cd9c418fabfbb88026b3946655071.bin"
+     },
+     {
+      "name": "f118249a47eb10a8e86534639ff6387219158b8bcb500a4549c6749aff57e652.bin",
+      "size": 1160,
+      "digest": "sha256:f118249a47eb10a8e86534639ff6387219158b8bcb500a4549c6749aff57e652",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/f118249a47eb10a8e86534639ff6387219158b8bcb500a4549c6749aff57e652.bin"
      },
      {
       "name": "manifest-mac-arm64.json",
       "size": 160545,
-      "digest": "sha256:a08485f7f9e96f23f7d5b4249ff1c1ad905d15dc5343082643b4e09e41f6271f",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/manifest-mac-arm64.json"
+      "digest": "sha256:94d03f9fd1bccbc037cff8868ceaade9b440ed5777d03ce23f330702afaae2b7",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/manifest-mac-arm64.json"
      },
      {
       "name": "manifest-mac-x64.json",
       "size": 160543,
-      "digest": "sha256:d9d428766eedecd71b6b510edf39e555d5558fa81091a0120dbecf8645b997bc",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/manifest-mac-x64.json"
+      "digest": "sha256:383056336adc2347d73667cef258cecadc0e09c067797071116abb52a41759a2",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/manifest-mac-x64.json"
      },
      {
       "name": "manifest-win.json",
       "size": 78925,
-      "digest": "sha256:e0d81c6756696bfe3a98e197004aea3f2d455bec635a41eba096e8e42ac8d5b0",
-      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.5/manifest-win.json"
+      "digest": "sha256:f3db460e4dec223e33ac7668fb07205619d5fb075001435526dffcb1264e12af",
+      "browser_download_url": "https://github.com/ZeeCreations/Batcave-Security-AI-Releases/releases/download/v0.6.6/manifest-win.json"
      }
     ],
     "blob_count": 0
@@ -7089,7 +7077,7 @@
     "id": "peopledex",
     "name": "PeopleDex",
     "kind": "desktop-web-app",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Contacts dex across Bigin (work), Google Contacts (personal), and Notion mirror. Work to Bigin, personal to Google, both to both; dex-style people cards with relationship context, dedupe sync verified by read-back, no duplicate truth.",
     "tags": [
      "crm",
@@ -7102,17 +7090,83 @@
      "web"
     ],
     "status": "setup",
+    "protocol": "app-library/1.0",
     "public_repo": "ZeeCreations/PeopleDex-Releases",
     "install": "Download the Windows or Mac build from ZeeCreations/PeopleDex-Releases, or open the web version",
     "launch": "PeopleDex (real name in Task Manager, window title, and exe metadata)",
     "entry": "PeopleDex desktop app (Windows/Mac) and full web version, same core and data layer",
     "update": "One-touch Update button in the top menu; separate updater process, delta updates, never self-overwrite",
-    "downloads": {},
-    "checksums": {}
+    "downloads": {
+     "windows": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/PeopleDex-0.1.0-win-x64.exe",
+     "mac_arm64": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/PeopleDex-0.1.0-mac-arm64.dmg"
+    },
+    "checksums": {
+     "windows": {
+      "bytes": 115022422,
+      "sha256": "922d7b24c1203384f2e9ceda131563fd304548aa9bf8239415c5968d06e1ed06",
+      "file": "PeopleDex-0.1.0-win-x64.exe"
+     },
+     "mac_arm64": {
+      "bytes": 121213339,
+      "sha256": "9715d034508cdf3f96461f18e4ad3b415468ad6cfb9016f86027e47f315fc98f",
+      "file": "PeopleDex-0.1.0-mac-arm64.dmg"
+     }
+    }
    },
-   "release": null,
-   "icon_source": "none",
-   "icon_note": "no icon in the manifest and no public release to read one from"
+   "release": {
+    "repo": "ZeeCreations/PeopleDex-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-21T23:16:31Z",
+    "html_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "PeopleDex-0.1.0-mac-arm64.dmg",
+      "size": 121213339,
+      "digest": "sha256:9715d034508cdf3f96461f18e4ad3b415468ad6cfb9016f86027e47f315fc98f",
+      "browser_download_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/PeopleDex-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "PeopleDex-0.1.0-web.zip",
+      "size": 76832,
+      "digest": "sha256:55f1acfca63ad9ca41708207b53614d5e0faca2a22dc2586a8761b3fadb104c7",
+      "browser_download_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/PeopleDex-0.1.0-web.zip"
+     },
+     {
+      "name": "PeopleDex-0.1.0-win-x64.exe",
+      "size": 115022422,
+      "digest": "sha256:922d7b24c1203384f2e9ceda131563fd304548aa9bf8239415c5968d06e1ed06",
+      "browser_download_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/PeopleDex-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "peopledex-feed-mac-arm64.json",
+      "size": 8717,
+      "digest": "sha256:1dd467bf9d59a07695ef823dcd464598856284c882d1eb07a1bacbe5620ba877",
+      "browser_download_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/peopledex-feed-mac-arm64.json"
+     },
+     {
+      "name": "peopledex-feed-mac-arm64.json.sig",
+      "size": 88,
+      "digest": "sha256:31af142ba3d25690341d5b6839137333fd51d583215f02285ccefa485de011b0",
+      "browser_download_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/peopledex-feed-mac-arm64.json.sig"
+     },
+     {
+      "name": "peopledex-feed-win-x64.json",
+      "size": 2728,
+      "digest": "sha256:f2da7a4ca2c372660178c363d8b7c0cfadc57b9f422963968fe255e5f5147c4c",
+      "browser_download_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/peopledex-feed-win-x64.json"
+     },
+     {
+      "name": "peopledex-feed-win-x64.json.sig",
+      "size": 88,
+      "digest": "sha256:0b523b574dfdde19814b6b9d4a99147a2aa029209b2d33f1f8cf7d55fac6904c",
+      "browser_download_url": "https://github.com/ZeeCreations/PeopleDex-Releases/releases/download/v0.1.0/peopledex-feed-win-x64.json.sig"
+     }
+    ],
+    "blob_count": 63
+   },
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/peopledex.png?v=d47efeeb5a03",
+   "icon_source": "release"
   }
  ]
 }
