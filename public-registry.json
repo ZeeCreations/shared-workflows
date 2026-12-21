@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T02:31:43.663Z",
+ "generated_at": "2026-12-21T02:44:26.800Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -5615,7 +5615,7 @@
     "id": "grabber",
     "name": "Grabber",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Grabber (A Dragnet): download manager for links, hosters, torrents and magnets with pause/resume, hash checks, auto-extract, category folders and schedules. One queue shared with the Utility Suite and Command Center Downloader module, Web AI Hub (grab full-size images, send files/links/prompts) and a browser right-click extension.",
     "genre": "Downloads",
     "tags": [
@@ -5660,7 +5660,70 @@
     ],
     "exception": null
    },
-   "release": null,
+   "release": {
+    "repo": "ZeeCreations/Grabber-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-21T02:43:25Z",
+    "html_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "aria2-1.37.0-source.tar.xz",
+      "size": 1705256,
+      "digest": "sha256:60a420ad7085eb616cb6e2bdf0a7206d68ff3d37fb5a956dc44242eb2f79b66b",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/aria2-1.37.0-source.tar.xz"
+     },
+     {
+      "name": "Grabber-0.1.0-mac-arm64.dmg",
+      "size": 100543855,
+      "digest": "sha256:7dfa4fa2eb67ca529c9bd626204a973d5fc2750d4e214e6c9f05ef92241594e5",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "Grabber-0.1.0-web.zip",
+      "size": 133355,
+      "digest": "sha256:ba81c6553362dae10d1f4b1cbf09549c9acd49acd8236861ae53bfd9775dc322",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.0-web.zip"
+     },
+     {
+      "name": "Grabber-0.1.0-win-x64.exe",
+      "size": 84659598,
+      "digest": "sha256:d8596c4f5b38429de30e57e5078c8b4ffc570f34a65e712ec242526c61087bc1",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "Grabber-0.1.1-mac-arm64.dmg",
+      "size": 100543215,
+      "digest": "sha256:dd16437e0e199d82d9089f15babfd9f61153d36406692f91459dff87ecc4b13c",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.1-mac-arm64.dmg"
+     },
+     {
+      "name": "SHA256SUMS-mac.txt",
+      "size": 376,
+      "digest": "sha256:9174d0cc1b33f427ad74e8d45558c507e6797b298aaa32118786711635802f1d",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/SHA256SUMS-mac.txt"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 187,
+      "digest": "sha256:b167bcd467ababca07ef6b427d565566839b3cee74fa76c274806036c29d2988",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+     },
+     {
+      "name": "update-manifest-darwin-arm64.json",
+      "size": 55143,
+      "digest": "sha256:e215994acfc2d5801993b6f2ee98e5406607b77e40e56388ca157a56d6e3efcd",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/update-manifest-darwin-arm64.json"
+     },
+     {
+      "name": "update-manifest-win32-x64.json",
+      "size": 41055,
+      "digest": "sha256:42b2f611c4d029886232f010a26a3b0f189f599af8895cfadeefc6d45647cfe9",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/update-manifest-win32-x64.json"
+     }
+    ],
+    "blob_count": 229
+   },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/grabber.png?v=3c5738da79e2",
    "icon_source": "manifest"
   },
