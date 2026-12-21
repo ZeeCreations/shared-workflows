@@ -66,3 +66,10 @@ jobs:
           EXTRA_ASSETS: ${{ inputs.extra_assets }}
           VAULT_DIR: vault
         run: node pipeline/scripts/gate.js
+      # Permanent rule (Zee Dec 21 2026): no release is complete without Software Manager visibility. The central
+      # registrar run rebuilds the public registry every ~5 minutes; wait until it shows this app at this version.
+      - name: Software Manager visible (public registry read-back)
+        env:
+          APP_SLUG: ${{ inputs.app_slug }}
+          TIMEOUT_MIN: "40"
+        run: node pipeline/scripts/await-registration.js

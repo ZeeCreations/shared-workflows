@@ -17,7 +17,10 @@
 // Writes REPORT (default registrar-report.json): { at, checked, registered: [...], skipped: [...], failed: [...] }.
 //
 // Env: VAULT_DIR (default "vault"), NOTION_TOKEN (required unless DRY_RUN), GITHUB_TOKEN (release reads),
-//      DRY_RUN ("true": decide and print, write nothing), ONLY (one app id), REPORT.
+//      DRY_RUN ("true": decide and print, write nothing), ONLY (one app id), REPORT,
+//      AUDIT ("true", registration audit, Zee Dec 21 2026 permanent rule): every app whose newest public release is
+//      already registered is READ BACK as well (any age). A missing or stale registration is backfilled (register.js
+//      with NO_CREATE: never a new Notion row) and read back again. Every app lands in report.audit.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -129,7 +132,8 @@ async function main() {
   const registry = JSON.parse(fs.readFileSync(path.join(vault, "programs/software-registry.json"), "utf8"));
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const report = { at: new Date().toISOString(), dry, checked: 0, registered: [], skipped: [], failed: [] };
+  const audit = process.env.AUDIT === "true";
+  const report = { at: new Date().toISOString(), dry, audit, checked: 0, registered: [], skipped: [], failed: [], audit_results: [] };
   for (const e of registry.apps || []) {
     const id = String(e?.id || "");
     if (!id || (only && id !== only)) continue;
@@ -142,9 +146,15 @@ async function main() {
       const res = await fetch(`https://api.github.com/repos/${m.public_repo}/releases?per_page=30`, { headers });
       if (res.status !== 404) { if (!res.ok) throw new Error(`GitHub ${res.status}`); rel = newestPublicRelease(await res.json(), m.public_repo, m.release?.tag_prefix ? String(m.release.tag_prefix) : ""); }
     } catch (err) { report.failed.push({ id, step: "read releases", error: err.message }); console.log(`::error::${id}: could not read ${m.public_repo} releases (${err.message})`); continue; }
-    const d = decide(m, rel, Date.now(), e);
+    let d = decide(m, rel, Date.now(), e);
+    if (audit && d.action === "current" && rel) {
+      // Audit: "current" by version is not proof. Read the newest public release back like a fresh one (any age).
+      const far = decide(m, { ...rel, published_at: new Date(Date.now() - 1000).toISOString() }, Date.now(), e);
+      if (far.action === "verify") d = { ...far, why: `audit: read back ${far.version}` };
+      else report.audit_results.push({ id, result: "not checked", why: d.why });
+    }
     if (d.action === "current") continue;
-    if (d.action === "skip") { if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } continue; }
+    if (d.action === "skip") { if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } if (audit) report.audit_results.push({ id, result: "gap", why: d.why }); continue; }
     console.log(`\n== ${id}: ${d.why} (${d.installers.map((i) => i.platform).join(" + ")})`);
     if (d.action === "verify" && !process.env.NOTION_TOKEN) continue;
     if (dry) { if (d.action === "register") report.registered.push({ id, version: d.version, tag: d.tag, dry: true, installers: d.installers }); continue; }
@@ -156,10 +166,10 @@ async function main() {
     let ok = true, step = "";
     let todo = d.installers;
     // Source-versioned apps: links use the release's own tag, and register/gate keep the app's manifest as its repo wrote it.
-    const tagEnv = d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : {};
+    const tagEnv = { ...(d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : {}), ...(audit ? { NO_CREATE: "true" } : {}) };
     if (d.action === "verify") {
       todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, ...tagEnv }).ok; });
-      if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); continue; }
+      if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); if (audit) report.audit_results.push({ id, version: d.version, result: "ok" }); continue; }
       console.log(`  ${todo.map((i) => i.platform).join(" + ")} did not read back: registering ${todo.length === 1 ? "it" : "them"}`);
     }
     for (const i of todo) {
@@ -175,6 +185,7 @@ async function main() {
     fs.rmSync(work, { recursive: true, force: true });
     if (ok) report.registered.push({ id, version: d.version, tag: d.tag, platforms: todo.map((i) => i.platform) });
     else { report.failed.push({ id, version: d.version, step }); console.log(`::error::${id} v${d.version}: ${step} failed`); }
+    if (audit) report.audit_results.push({ id, version: d.version, result: ok ? (d.action === "verify" ? "fixed (backfilled)" : "registered") : "gap", why: ok ? "" : step });
   }
   // Registry guard: register.js rebuilds software-registry.json from the manifests it can see, so an entry whose
   // manifest was not checked out (Dec 13: games/ was outside the sparse clone, kami-garden + chase-bands dropped)

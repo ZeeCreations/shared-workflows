@@ -18,6 +18,7 @@ name: Registrar + public registry
 on:
   schedule:
     - cron: "2-57/5 * * * *"  # off the :00 rush; the self-dispatch chain (job "next") + publisher-heartbeat.yml carry it
+    - cron: "41 12 * * *"     # daily registration audit (05:41 Phoenix): every program read back + Registrar step check
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,6 +29,10 @@ on:
         description: "Registrar: only this app id (blank = all)"
         type: string
         default: ""
+      audit:
+        description: "Registration audit: read back EVERY program, backfill gaps, check each release workflow has the Registrar step"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: [scripts/publisher.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
@@ -43,6 +48,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      # Registration audit (Zee Dec 21 2026 permanent rule): daily, or by hand with "audit".
+      AUDIT: ${{ (inputs.audit || github.event.schedule == '41 12 * * *') && 'true' || 'false' }}
       # GitHub App (brief Dec 13 2026): one installation token per run, its own rate limit. Until the org secrets
       # exist, the old VAULT_TOKEN path still works and the publisher is skipped.
       HAS_APP: ${{ secrets.RELEASE_APP_ID != '' && secrets.RELEASE_APP_PRIVATE_KEY != '' }}
@@ -122,6 +129,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           ONLY: ${{ inputs.only }}
           REPORT: registrar-report.json
+          AUDIT: ${{ env.AUDIT }}
         run: node scripts/registrar.js
       - name: Push Vault changes (and check the pushed commit on GitHub)
         if: ${{ always() && steps.registrar.outcome != 'skipped' }}
@@ -131,7 +139,7 @@ jobs:
           cd vault
           git add -A programs
           if git diff --cached --quiet; then echo "No Vault change."; exit 0; fi
-          ids=$(node -e 'const r=require("../registrar-report.json");console.log(r.registered.map(x=>`${x.id} ${x.version}`).join(", ")||"partial")' 2>/dev/null || echo partial)
+          ids=$(node -e 'const r=require("../registrar-report.json");console.log(r.registered.map(x=>`${x.id} ${x.version}`).join(", ")||(r.audit?"audit backfill":"partial"))' 2>/dev/null || echo partial)
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "Registrar: $ids"; ours=$(git rev-parse HEAD)
           # The Vault moves all the time (Kami Garden lanes): on a rejection, put our one commit on top of the newest
@@ -195,11 +203,56 @@ jobs:
             echo "not visible yet (raw cache), retry $i"; sleep 20
           done
           echo "::error::A registration is missing or stale in the public registry Software Manager reads."; exit 1
+      - name: Registration audit (Registrar step in every release workflow + read-back + Software Manager view)
+        id: audit
+        if: ${{ always() && env.AUDIT == 'true' && steps.registrar.outcome != 'skipped' }}
+        continue-on-error: true  # its own issue below; the job still fails at the end ("Audit gate")
+        env:
+          VAULT_DIR: vault
+          APP_TOKEN: ${{ steps.org-token.outputs.token }}
+          VAULT_REPO_TOKEN: ${{ steps.vault-token.outputs.token || secrets.VAULT_TOKEN }}
+          REPORT: registrar-report.json
+          OUTPUT: registration-audit.md
+        run: node scripts/registration-audit.js
+      - name: Audit report in the summary
+        if: ${{ always() && env.AUDIT == 'true' }}
+        run: '[ -f registration-audit.md ] && cat registration-audit.md >> "$GITHUB_STEP_SUMMARY" || true'
+      - name: Audit alert (open/update "Registration audit found gaps"; close it when clean)
+        if: ${{ always() && env.AUDIT == 'true' && steps.audit.outcome != 'skipped' }}
+        uses: actions/github-script@v7
+        env:
+          OUTCOME: ${{ steps.audit.outcome }}
+        with:
+          script: |
+            const fs = require("fs");
+            const title = "Registration audit found gaps";
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            let rep = ""; try { rep = fs.readFileSync("registration-audit.md", "utf8"); } catch {}
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "registration-audit" });
+            const hit = open.find((i) => i.title === title);
+            if (process.env.OUTCOME === "success") {
+              if (hit) { await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body: `Clean audit: ${run}` }); await github.rest.issues.update({ ...context.repo, issue_number: hit.number, state: "closed" }); }
+              return;
+            }
+            const body = `Registration audit ${new Date().toISOString().slice(0, 10)}: ${run}\n\nRule (Zee Dec 21 2026): every release includes the Registrar step, and no release is complete without manifest + Notion + registry + Software Manager read-back. Gaps below were not auto-fixable (backfills are listed at the top).\n\n${rep.slice(0, 60000) || "(no report: see the run)"}`;
+            if (hit) await github.rest.issues.update({ ...context.repo, issue_number: hit.number, body });
+            else await github.rest.issues.create({ ...context.repo, title, body, labels: ["registration-audit"], assignees: ["arpeggi5150"] });
       - name: Report in the summary
         if: ${{ always() }}
         run: |
           [ -f publisher-report.json ] && { echo '### Publisher'; echo '```json'; cat publisher-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
           [ -f registrar-report.json ] && { echo '### Registrar'; echo '```json'; cat registrar-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep the reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: registrar-reports-${{ github.run_id }}
+          path: |
+            registrar-report.json
+            registration-audit.md
+            registration-audit.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Alert (open or update the "Registrar failed" issue)
         if: ${{ failure() && github.event_name != 'push' }}
         uses: actions/github-script@v7
@@ -224,6 +277,11 @@ jobs:
               await github.rest.issues.createComment({ ...context.repo, issue_number: i.number, body: `Clean run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}` });
               await github.rest.issues.update({ ...context.repo, issue_number: i.number, state: "closed" });
             }
+      - name: Audit gate (fail the run when any program lacks the Registrar step or registration proof)
+        if: ${{ always() && steps.audit.outcome == 'failure' }}
+        run: |
+          echo "::error::Registration audit found gaps (see registration-audit.md and the 'Registration audit found gaps' issue)."
+          exit 1
 
   # GitHub's scheduler barely fires here (Dec 13: no "schedule" run of any workflow in this repo from 07:10Z to
   # 13:20Z), and every app release waits on this registrar. So each run starts the next one about 4 minutes after

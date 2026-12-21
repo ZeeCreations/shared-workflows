@@ -22,6 +22,8 @@
 //                   the Intel .dmg next to the Apple silicon one. Manifest only: links + checksums, never Notion.
 //   CHECKSUMS       "false" skips downloading the installers to hash them (default: hash when the manifest
 //                   keeps a "checksums" object)
+//   NO_CREATE       "true" (registration audit backfill): never create a Projects or Apps row; a missing row is
+//                   an error to report (a name that differs slightly must not become a duplicate row)
 //   TAG             the release tag, default v<version>. Download links use it.
 //   SOURCE_VERSIONED "true" for an app whose own repo bumps manifest.version at merge time, before its build is
 //                   public (Kami Garden: merge train, tag kami-garden-v<version>; Dec 21 2026). Its manifest is
@@ -223,6 +225,8 @@ async function main() {
   if (projectRow) {
     if (!dryRun) await notion(`/pages/${projectRow.id}`, "PATCH", { properties: projectProps });
     console.log(`  Projects row: updated "${appName}" (${projectRow.id.slice(0, 8)}...)`);
+  } else if (process.env.NO_CREATE === "true") {
+    throw new Error(`no Projects row with Registry ID ${slug} (audit backfill never creates rows: add or fix the row)`);
   } else {
     const createProps = {
       Name: title(appName),
@@ -251,6 +255,8 @@ async function main() {
   if (appRow) {
     if (!dryRun) await notion(`/pages/${appRow.id}`, "PATCH", { properties: appProps });
     console.log(`  Apps row: updated "${appName}" (${downloadProp} set)`);
+  } else if (process.env.NO_CREATE === "true") {
+    throw new Error(`no Apps row named "${appName}" (audit backfill never creates rows: rename the row or the manifest name)`);
   } else {
     const createProps = {
       Name: title(appName),
