@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T03:56:36.962Z",
+ "generated_at": "2026-12-21T04:28:04.015Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -194,7 +194,7 @@
     "id": "kami-garden",
     "name": "Kami Garden",
     "kind": "godot",
-    "version": "1.2.3556",
+    "version": "1.2.3557",
     "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
     "genre": "Simulation",
     "tags": [
