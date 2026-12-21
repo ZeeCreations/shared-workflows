@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T02:44:26.800Z",
+ "generated_at": "2026-12-21T03:01:16.547Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -232,7 +232,17 @@
     "data_dirs": [
      "%APPDATA%/Godot/app_userdata/Kami Garden/"
     ],
-    "exception": null
+    "exception": null,
+    "registered": {
+     "version": "1.2.3554",
+     "tag": "kami-garden-v1.2.3554",
+     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3554",
+     "downloads": {
+      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-windows.zip",
+      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-mac.zip"
+     },
+     "at": "2026-12-20"
+    }
    },
    "release": {
     "repo": "arpeggi5150/Kami-Garden-Releases",
@@ -5356,7 +5366,7 @@
     "id": "master-board",
     "name": "Master Board",
     "kind": "electron",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "description": "One slick GUI for every chat, project, app and machine: push state, lanes, Needs-Me decision cards, Gen Chat, feedback ledger. Unraid core single write master, web/PWA, Windows and Mac desktop, Web AI overseer communications, SOLNet and KiD.17 faces.",
     "genre": "AI & web",
     "platforms": [
@@ -5391,214 +5401,160 @@
    },
    "release": {
     "repo": "ZeeCreations/Master-Board-Releases",
-    "tag_name": "v0.3.0",
-    "published_at": "2026-12-20T11:56:33Z",
-    "html_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/tag/v0.3.0",
-    "download_base": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/",
+    "tag_name": "v0.3.1",
+    "published_at": "2026-12-21T03:00:10Z",
+    "html_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/tag/v0.3.1",
+    "download_base": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/",
     "assets": [
      {
-      "name": "07e32376f13a1950395b3da6c514f856aea2d8e7834770d8e344048d199589fd.bin",
-      "size": 3853,
-      "digest": "sha256:07e32376f13a1950395b3da6c514f856aea2d8e7834770d8e344048d199589fd",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/07e32376f13a1950395b3da6c514f856aea2d8e7834770d8e344048d199589fd.bin"
-     },
-     {
-      "name": "26b72cd126e8ab553adde25a852e89bd138db2042c6b162788297c2ad9ed66b8.bin",
-      "size": 1159,
-      "digest": "sha256:26b72cd126e8ab553adde25a852e89bd138db2042c6b162788297c2ad9ed66b8",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/26b72cd126e8ab553adde25a852e89bd138db2042c6b162788297c2ad9ed66b8.bin"
-     },
-     {
-      "name": "26f4ad55fbd4d4a052244599692507ae54a58b7349c976642d8817c18a12472a.bin",
-      "size": 2058338,
-      "digest": "sha256:26f4ad55fbd4d4a052244599692507ae54a58b7349c976642d8817c18a12472a",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/26f4ad55fbd4d4a052244599692507ae54a58b7349c976642d8817c18a12472a.bin"
-     },
-     {
-      "name": "2e75964902f8466e2e246e0a08d0f8135f3ff7943be8dc01f9630eed20fc5399.bin",
-      "size": 113131,
-      "digest": "sha256:2e75964902f8466e2e246e0a08d0f8135f3ff7943be8dc01f9630eed20fc5399",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/2e75964902f8466e2e246e0a08d0f8135f3ff7943be8dc01f9630eed20fc5399.bin"
-     },
-     {
-      "name": "31a1b3558d7a67be6df5c35598aaa3a78bd8b60a93743f3f71628cdc4bab448f.bin",
-      "size": 4225,
-      "digest": "sha256:31a1b3558d7a67be6df5c35598aaa3a78bd8b60a93743f3f71628cdc4bab448f",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/31a1b3558d7a67be6df5c35598aaa3a78bd8b60a93743f3f71628cdc4bab448f.bin"
-     },
-     {
-      "name": "36b35b712618f53a716c74e24c9fbadbef7bfeef00b5f8b8062877614eace6cf.bin",
-      "size": 28318,
-      "digest": "sha256:36b35b712618f53a716c74e24c9fbadbef7bfeef00b5f8b8062877614eace6cf",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/36b35b712618f53a716c74e24c9fbadbef7bfeef00b5f8b8062877614eace6cf.bin"
-     },
-     {
-      "name": "3c36a5533c814214876350dd7fd02bd669efcf506ff35a996261930749028876.bin",
-      "size": 23876,
-      "digest": "sha256:3c36a5533c814214876350dd7fd02bd669efcf506ff35a996261930749028876",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/3c36a5533c814214876350dd7fd02bd669efcf506ff35a996261930749028876.bin"
-     },
-     {
-      "name": "43744643edcf9e2cc0f981707adfb9ca5033abe756159e9601c2af8745f7f0ba.bin",
-      "size": 112289,
-      "digest": "sha256:43744643edcf9e2cc0f981707adfb9ca5033abe756159e9601c2af8745f7f0ba",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/43744643edcf9e2cc0f981707adfb9ca5033abe756159e9601c2af8745f7f0ba.bin"
-     },
-     {
-      "name": "53da88608cb84ebef4c6070f8ae634cf1a4eee122846368fd2b767868432c82c.bin",
-      "size": 3435,
-      "digest": "sha256:53da88608cb84ebef4c6070f8ae634cf1a4eee122846368fd2b767868432c82c",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/53da88608cb84ebef4c6070f8ae634cf1a4eee122846368fd2b767868432c82c.bin"
-     },
-     {
-      "name": "556b2b81724601b7a6c3db4b73f7eaddea17c8012cd783ccd9933d53ace1085c.bin",
-      "size": 7019,
-      "digest": "sha256:556b2b81724601b7a6c3db4b73f7eaddea17c8012cd783ccd9933d53ace1085c",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/556b2b81724601b7a6c3db4b73f7eaddea17c8012cd783ccd9933d53ace1085c.bin"
-     },
-     {
-      "name": "6832a750f5dbb17d1ee73a5c7637ce9d0c5c9731d85a75ac259cfba6198fcdf3.bin",
-      "size": 1167,
-      "digest": "sha256:6832a750f5dbb17d1ee73a5c7637ce9d0c5c9731d85a75ac259cfba6198fcdf3",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/6832a750f5dbb17d1ee73a5c7637ce9d0c5c9731d85a75ac259cfba6198fcdf3.bin"
-     },
-     {
-      "name": "6dda0aa9e07910f6c2c1d6ce0bb7015d5ba0ca04386e8357e1d05a5563287562.bin",
-      "size": 7131,
-      "digest": "sha256:6dda0aa9e07910f6c2c1d6ce0bb7015d5ba0ca04386e8357e1d05a5563287562",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/6dda0aa9e07910f6c2c1d6ce0bb7015d5ba0ca04386e8357e1d05a5563287562.bin"
-     },
-     {
-      "name": "71567afca103613bbfc3abb46386ec7b7df35217a5584ea8b9f1c3cdf266629d.bin",
+      "name": "00211962e726fd189dc6b0020a177d2d462ffda70201ae4418fccc0974c28a3b.bin",
       "size": 1125,
-      "digest": "sha256:71567afca103613bbfc3abb46386ec7b7df35217a5584ea8b9f1c3cdf266629d",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/71567afca103613bbfc3abb46386ec7b7df35217a5584ea8b9f1c3cdf266629d.bin"
+      "digest": "sha256:00211962e726fd189dc6b0020a177d2d462ffda70201ae4418fccc0974c28a3b",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/00211962e726fd189dc6b0020a177d2d462ffda70201ae4418fccc0974c28a3b.bin"
      },
      {
-      "name": "8157126fbd11af22085e60239e58f2d885e8f6f6fa426cb4ee95e6deca248bac.bin",
-      "size": 3376,
-      "digest": "sha256:8157126fbd11af22085e60239e58f2d885e8f6f6fa426cb4ee95e6deca248bac",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/8157126fbd11af22085e60239e58f2d885e8f6f6fa426cb4ee95e6deca248bac.bin"
+      "name": "261f67ef59718cc76e1324b0ac368cf1690ae3f4e235036aaad91423a8390c1b.bin",
+      "size": 86140,
+      "digest": "sha256:261f67ef59718cc76e1324b0ac368cf1690ae3f4e235036aaad91423a8390c1b",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/261f67ef59718cc76e1324b0ac368cf1690ae3f4e235036aaad91423a8390c1b.bin"
      },
      {
-      "name": "862ab52bf0b860ada13a656563830f65db76a9f3ba05929c42a9c282e9aa6b90.bin",
-      "size": 84978,
-      "digest": "sha256:862ab52bf0b860ada13a656563830f65db76a9f3ba05929c42a9c282e9aa6b90",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/862ab52bf0b860ada13a656563830f65db76a9f3ba05929c42a9c282e9aa6b90.bin"
-     },
-     {
-      "name": "92568d95048b51e44a49f407a41203309518381302d8f940054e335f1a6ed3ef.bin",
-      "size": 2078880,
-      "digest": "sha256:92568d95048b51e44a49f407a41203309518381302d8f940054e335f1a6ed3ef",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/92568d95048b51e44a49f407a41203309518381302d8f940054e335f1a6ed3ef.bin"
-     },
-     {
-      "name": "af1485567066d55ec1648d3a8e34a1e9efa94279b938b0979326850b18003f4b.bin",
-      "size": 29920,
-      "digest": "sha256:af1485567066d55ec1648d3a8e34a1e9efa94279b938b0979326850b18003f4b",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/af1485567066d55ec1648d3a8e34a1e9efa94279b938b0979326850b18003f4b.bin"
-     },
-     {
-      "name": "b380f41edd18271a9e1e4d8507d2826793eaa5b1c015d4cc534bf3bca1f541ba.bin",
-      "size": 85860,
-      "digest": "sha256:b380f41edd18271a9e1e4d8507d2826793eaa5b1c015d4cc534bf3bca1f541ba",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/b380f41edd18271a9e1e4d8507d2826793eaa5b1c015d4cc534bf3bca1f541ba.bin"
-     },
-     {
-      "name": "cc144c61764a4b8ed9eea164356e6736d9a4727182491b7beb63bf0a71290095.bin",
-      "size": 249909760,
-      "digest": "sha256:cc144c61764a4b8ed9eea164356e6736d9a4727182491b7beb63bf0a71290095",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/cc144c61764a4b8ed9eea164356e6736d9a4727182491b7beb63bf0a71290095.bin"
-     },
-     {
-      "name": "d09f3f9643b1cf9c9c67ed2818269de2c3edc41b5b6255eda006b0b9f708564d.bin",
-      "size": 2181632,
-      "digest": "sha256:d09f3f9643b1cf9c9c67ed2818269de2c3edc41b5b6255eda006b0b9f708564d",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/d09f3f9643b1cf9c9c67ed2818269de2c3edc41b5b6255eda006b0b9f708564d.bin"
-     },
-     {
-      "name": "e414c3056656327dcde15d656b1065b9652f6d49bb2c72282bc5e223dba73e7f.bin",
-      "size": 4156,
-      "digest": "sha256:e414c3056656327dcde15d656b1065b9652f6d49bb2c72282bc5e223dba73e7f",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/e414c3056656327dcde15d656b1065b9652f6d49bb2c72282bc5e223dba73e7f.bin"
-     },
-     {
-      "name": "e4f38e81bd43a1766b7ff490bbb3028665dbe05310d4afd048a00ddda7bb3afc.bin",
-      "size": 28628,
-      "digest": "sha256:e4f38e81bd43a1766b7ff490bbb3028665dbe05310d4afd048a00ddda7bb3afc",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/e4f38e81bd43a1766b7ff490bbb3028665dbe05310d4afd048a00ddda7bb3afc.bin"
-     },
-     {
-      "name": "eb723a93873b726c3057ddbb42986f1aa3c2b7fe9511be41ad05fa63e482b1bc.bin",
-      "size": 29490,
-      "digest": "sha256:eb723a93873b726c3057ddbb42986f1aa3c2b7fe9511be41ad05fa63e482b1bc",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/eb723a93873b726c3057ddbb42986f1aa3c2b7fe9511be41ad05fa63e482b1bc.bin"
-     },
-     {
-      "name": "edbd590b4135b4eb058d240cc820a702f2e674aa69376382174b0b3ffab75383.bin",
-      "size": 488,
-      "digest": "sha256:edbd590b4135b4eb058d240cc820a702f2e674aa69376382174b0b3ffab75383",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/edbd590b4135b4eb058d240cc820a702f2e674aa69376382174b0b3ffab75383.bin"
-     },
-     {
-      "name": "f1e0010875ad6efcfaf389bbbd756a1d2014bb913c2b43df8f3da0b97e16865d.bin",
-      "size": 472,
-      "digest": "sha256:f1e0010875ad6efcfaf389bbbd756a1d2014bb913c2b43df8f3da0b97e16865d",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/f1e0010875ad6efcfaf389bbbd756a1d2014bb913c2b43df8f3da0b97e16865d.bin"
-     },
-     {
-      "name": "fd2dae837e42f683241b72e96fbcd4cf5fe4aaeae63c38a47083a4dd9432f941.bin",
-      "size": 23532,
-      "digest": "sha256:fd2dae837e42f683241b72e96fbcd4cf5fe4aaeae63c38a47083a4dd9432f941",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/fd2dae837e42f683241b72e96fbcd4cf5fe4aaeae63c38a47083a4dd9432f941.bin"
-     },
-     {
-      "name": "ffaaf943c414d0d1f731d6019601e1d63bb78973b15f1a49bd92559f8dd1c4e6.bin",
+      "name": "3205c2b08c2b291c41e140daadba40fb2be3c4e961d9988444aa63b4ff745034.bin",
       "size": 1147,
-      "digest": "sha256:ffaaf943c414d0d1f731d6019601e1d63bb78973b15f1a49bd92559f8dd1c4e6",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/ffaaf943c414d0d1f731d6019601e1d63bb78973b15f1a49bd92559f8dd1c4e6.bin"
+      "digest": "sha256:3205c2b08c2b291c41e140daadba40fb2be3c4e961d9988444aa63b4ff745034",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/3205c2b08c2b291c41e140daadba40fb2be3c4e961d9988444aa63b4ff745034.bin"
+     },
+     {
+      "name": "5740dfc7982af71f7530d94146a403f2bc64892e62b93091503429a1d8639cc2.bin",
+      "size": 472,
+      "digest": "sha256:5740dfc7982af71f7530d94146a403f2bc64892e62b93091503429a1d8639cc2",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/5740dfc7982af71f7530d94146a403f2bc64892e62b93091503429a1d8639cc2.bin"
+     },
+     {
+      "name": "74e47182bc9f81b887b5f4ffa2b2727e7c80b39587ab437f33f9ae8889586e0d.bin",
+      "size": 1159,
+      "digest": "sha256:74e47182bc9f81b887b5f4ffa2b2727e7c80b39587ab437f33f9ae8889586e0d",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/74e47182bc9f81b887b5f4ffa2b2727e7c80b39587ab437f33f9ae8889586e0d.bin"
+     },
+     {
+      "name": "7952ac9b225bff7a21b44dbbe459274d7effe5c57858cb354fd3a0c730020eee.bin",
+      "size": 113131,
+      "digest": "sha256:7952ac9b225bff7a21b44dbbe459274d7effe5c57858cb354fd3a0c730020eee",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/7952ac9b225bff7a21b44dbbe459274d7effe5c57858cb354fd3a0c730020eee.bin"
+     },
+     {
+      "name": "829d542e7b48a0f57310d6fbfa9b9de75034ec69fe600d9b67d715a80e14c07b.bin",
+      "size": 1167,
+      "digest": "sha256:829d542e7b48a0f57310d6fbfa9b9de75034ec69fe600d9b67d715a80e14c07b",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/829d542e7b48a0f57310d6fbfa9b9de75034ec69fe600d9b67d715a80e14c07b.bin"
+     },
+     {
+      "name": "82ff062792f0fc6c543650196655535db90d19285f128ecd937e211c752d0c95.bin",
+      "size": 85257,
+      "digest": "sha256:82ff062792f0fc6c543650196655535db90d19285f128ecd937e211c752d0c95",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/82ff062792f0fc6c543650196655535db90d19285f128ecd937e211c752d0c95.bin"
+     },
+     {
+      "name": "8cfa8a8e9f7a4a0199c8a21866845618ede82540de40971e123c918172014c56.bin",
+      "size": 488,
+      "digest": "sha256:8cfa8a8e9f7a4a0199c8a21866845618ede82540de40971e123c918172014c56",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/8cfa8a8e9f7a4a0199c8a21866845618ede82540de40971e123c918172014c56.bin"
+     },
+     {
+      "name": "8fe72dfc1bccf9f1d035a6c3b3667f135d45aa65b43e70433a1ea60a5c004085.bin",
+      "size": 249909760,
+      "digest": "sha256:8fe72dfc1bccf9f1d035a6c3b3667f135d45aa65b43e70433a1ea60a5c004085",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/8fe72dfc1bccf9f1d035a6c3b3667f135d45aa65b43e70433a1ea60a5c004085.bin"
+     },
+     {
+      "name": "95d9d2ae95649f02ed35b805fcd86de3f2b1944647ffdfce012ef84e5d6fa8ef.bin",
+      "size": 3853,
+      "digest": "sha256:95d9d2ae95649f02ed35b805fcd86de3f2b1944647ffdfce012ef84e5d6fa8ef",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/95d9d2ae95649f02ed35b805fcd86de3f2b1944647ffdfce012ef84e5d6fa8ef.bin"
+     },
+     {
+      "name": "a1b7389e5616fcbbdc41e568e9e0774befecfe75d42c47af942a5d73b7320481.bin",
+      "size": 2058338,
+      "digest": "sha256:a1b7389e5616fcbbdc41e568e9e0774befecfe75d42c47af942a5d73b7320481",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/a1b7389e5616fcbbdc41e568e9e0774befecfe75d42c47af942a5d73b7320481.bin"
+     },
+     {
+      "name": "ae9a6e48dab9f8d386b57b56bf536d0d240bc75c7904391f1d1e62b1758af84b.bin",
+      "size": 2078880,
+      "digest": "sha256:ae9a6e48dab9f8d386b57b56bf536d0d240bc75c7904391f1d1e62b1758af84b",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/ae9a6e48dab9f8d386b57b56bf536d0d240bc75c7904391f1d1e62b1758af84b.bin"
+     },
+     {
+      "name": "c923e3df9827989c5bcd9c300e11cbbcfdd8ddd23b4de5beb6721bb8dd50c51d.bin",
+      "size": 112289,
+      "digest": "sha256:c923e3df9827989c5bcd9c300e11cbbcfdd8ddd23b4de5beb6721bb8dd50c51d",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/c923e3df9827989c5bcd9c300e11cbbcfdd8ddd23b4de5beb6721bb8dd50c51d.bin"
+     },
+     {
+      "name": "ca36c4ab70bd655c688e0229db567160f5a589a94de9c924c3c6c32943c91ca5.bin",
+      "size": 24127,
+      "digest": "sha256:ca36c4ab70bd655c688e0229db567160f5a589a94de9c924c3c6c32943c91ca5",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/ca36c4ab70bd655c688e0229db567160f5a589a94de9c924c3c6c32943c91ca5.bin"
+     },
+     {
+      "name": "d09a591ac6b42869e7fb5a35025f732c315f2e6b500afa35513cff7016a79985.bin",
+      "size": 24478,
+      "digest": "sha256:d09a591ac6b42869e7fb5a35025f732c315f2e6b500afa35513cff7016a79985",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/d09a591ac6b42869e7fb5a35025f732c315f2e6b500afa35513cff7016a79985.bin"
+     },
+     {
+      "name": "f2a0dfd8ff5d2a8780b2560d6daae6222bf6075c0fd3d34a7b0d52d79f5b8eee.bin",
+      "size": 8686,
+      "digest": "sha256:f2a0dfd8ff5d2a8780b2560d6daae6222bf6075c0fd3d34a7b0d52d79f5b8eee",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/f2a0dfd8ff5d2a8780b2560d6daae6222bf6075c0fd3d34a7b0d52d79f5b8eee.bin"
+     },
+     {
+      "name": "fbf23ac998b22195b8f53fcf4194cfa05d93f2818f1ff5ea9f1f6bd01d03cc8d.bin",
+      "size": 8814,
+      "digest": "sha256:fbf23ac998b22195b8f53fcf4194cfa05d93f2818f1ff5ea9f1f6bd01d03cc8d",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/fbf23ac998b22195b8f53fcf4194cfa05d93f2818f1ff5ea9f1f6bd01d03cc8d.bin"
      },
      {
       "name": "manifest-mac-arm64.json",
       "size": 81018,
-      "digest": "sha256:31d465ca0f62810001fc055f673d8fc121bf90da9a83e9278b3ef4dd1b73f530",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/manifest-mac-arm64.json"
+      "digest": "sha256:3edb70a5a25864c8afc107f43ab87ccf7ad8e1a7e0e13ced3cd30f3c78ab0a64",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/manifest-mac-arm64.json"
      },
      {
       "name": "manifest-mac-x64.json",
       "size": 81016,
-      "digest": "sha256:cb7adbed7c3c8327bbbf13cb4d572c022eed0f427ce9c3b663e9f9c6abbba6d5",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/manifest-mac-x64.json"
+      "digest": "sha256:43b30bab9442bd633f8b86894fba3fb7d4c658c344ab32dff9d0bb5e556f865d",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/manifest-mac-x64.json"
      },
      {
       "name": "manifest-win.json",
       "size": 32749,
-      "digest": "sha256:4b0f5e9865a636609b577b1ce649af099b2d6d8b0eabb607072b02b777fbcf87",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/manifest-win.json"
+      "digest": "sha256:49d9c34e0a39b10176652d7e93b598023903cf5e2b0c2fccdc985f8c44ac00f5",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/manifest-win.json"
      },
      {
-      "name": "Master-Board-0.3.0-arm64.dmg",
-      "size": 123264526,
-      "digest": "sha256:b2d1438f94944c47fc8a02de8791a551e0409dde07448d14d695cebf0193a73d",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/Master-Board-0.3.0-arm64.dmg"
+      "name": "Master-Board-0.3.1-arm64.dmg",
+      "size": 123266157,
+      "digest": "sha256:049051810a7a827745fd5d0d5aeefec601f5943e3b446cdd9f86c4db80f78209",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/Master-Board-0.3.1-arm64.dmg"
      },
      {
-      "name": "Master-Board-0.3.0-Setup.exe",
-      "size": 111473942,
-      "digest": "sha256:e0fdb5fbb4b511568271457089d13449dd20a749cedefda419ba193239eebc8f",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/Master-Board-0.3.0-Setup.exe"
+      "name": "Master-Board-0.3.1-Setup.exe",
+      "size": 111474327,
+      "digest": "sha256:9e76ac83f68ff9636d483ff7ed26610717eda1c26695311ae9044d27a7ca5001",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/Master-Board-0.3.1-Setup.exe"
      },
      {
-      "name": "Master-Board-0.3.0-x64.dmg",
-      "size": 127287209,
-      "digest": "sha256:714464d9519a26bd396eaed272d95f5382dfe3ba2b21d2ed22f1c11c0ab40bcf",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/Master-Board-0.3.0-x64.dmg"
+      "name": "Master-Board-0.3.1-x64.dmg",
+      "size": 127291809,
+      "digest": "sha256:a249340fa097d6f6dd198a562142ffdfad40e633769b18bc7626d38587ac8ae7",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/Master-Board-0.3.1-x64.dmg"
      },
      {
-      "name": "Master-Board-Core-0.3.0.tar.gz",
-      "size": 212610,
-      "digest": "sha256:07d8930e683342caa21a7d3f5bc5e5624d5dbcc68e2eb604bfe92462136c0c34",
-      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.0/Master-Board-Core-0.3.0.tar.gz"
+      "name": "Master-Board-Core-0.3.1.tar.gz",
+      "size": 213622,
+      "digest": "sha256:bc7e5618431214abf1951bbad1baef150f8f8c78e46dd2a9bde3f4ac3eed0bc9",
+      "browser_download_url": "https://github.com/ZeeCreations/Master-Board-Releases/releases/download/v0.3.1/Master-Board-Core-0.3.1.tar.gz"
      }
     ],
     "blob_count": 0
@@ -5643,7 +5599,7 @@
     },
     "launch": {
      "command": "Grabber.exe",
-     "launch_note": "Registered before the first release (Dec 14 2026); nothing to launch until 0.1.0 publishes on merge."
+     "launch_note": "Grabber.exe (Windows) / Grabber.app (Mac). First release 0.1.0 published Dec 20 2026."
     },
     "entry": {
      "file": "Grabber.exe"
