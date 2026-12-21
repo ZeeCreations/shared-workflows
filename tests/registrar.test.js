@@ -31,13 +31,63 @@ test("decide: newer plain v-tag registers; same or older does nothing", () => {
   assert.strictEqual(decide(m("0.9.3"), null).action, "current");
 });
 
-test("decide: no public repo / no installer / prefixed newer tag → skip with words", () => {
+test("decide: no public repo / no installer / no version in the tag → skip with words", () => {
   assert.strictEqual(decide({ version: "1.0.0" }, rel("v2.0.0", ["a.exe"])).action, "skip");
   const noInst = decide(m("0.1.0"), rel("v0.2.0", ["notes.txt"]));
   assert.strictEqual(noInst.action, "skip"); assert.match(noInst.why, /no installer/);
-  const pre = decide(m("1.0.0"), rel("song-sense-v1.0.1", ["x.exe"]));
-  assert.strictEqual(pre.action, "skip"); assert.match(pre.why, /by hand/);
-  assert.strictEqual(decide(m("1.4.3"), rel("homebrew-catalog-v1.4.2", ["x.exe"])).action, "current");
+  const odd = decide(m("1.0.0"), rel("nightly", ["x.exe"]));
+  assert.strictEqual(odd.action, "skip"); assert.match(odd.why, /no v<version>/);
+});
+
+test("decide: prefixed tag of a Vault-versioned app (no release.tag_prefix) takes the normal path with its own tag", () => {
+  const { tagVersionPrefixed } = require("../scripts/registrar.js");
+  assert.deepStrictEqual(tagVersionPrefixed("song-sense-v1.0.1"), { prefix: "song-sense-v", version: "1.0.1" });
+  assert.deepStrictEqual(tagVersionPrefixed("homebrew-catalog-v1.4.2"), { prefix: "homebrew-catalog-v", version: "1.4.2" });
+  assert.strictEqual(tagVersionPrefixed("v1.0.1"), null);
+  assert.strictEqual(tagVersionPrefixed("song-sense-1.0.1"), null);
+  // Newer → register (manifest version moves, links use the prefixed tag; NOT source-versioned).
+  const d = decide(m("1.0.0"), rel("song-sense-v1.0.1", ["Song.Sense.Setup.1.0.1.exe", "Song-Sense-1.0.1-portable.exe", "Song-Sense-1.0.1-VST3.zip"]));
+  assert.strictEqual(d.action, "register"); assert.strictEqual(d.version, "1.0.1"); assert.strictEqual(d.tag, "song-sense-v1.0.1");
+  assert.strictEqual(d.prefixed, true); assert.strictEqual(d.source_versioned, undefined);
+  assert.deepStrictEqual(d.installers, [{ platform: "windows", asset_name: "Song.Sense.Setup.{version}.exe", extra_assets: "" }]);
+  const u = decide(m("0.1.0"), rel("utility-suite-v0.1.1", ["UtilitySuite-0.1.1-setup.exe", "UtilitySuite-0.1.1-windows.zip"]));
+  assert.strictEqual(u.action, "register"); assert.strictEqual(u.installers[0].asset_name, "UtilitySuite-{version}-setup.exe");
+  // Same version, old release → current (the audit reads it back); fresh → verify with the prefixed tag.
+  const now = Date.parse("2026-12-21T12:00:00Z");
+  const mg = { ...rel("money-grows-v0.1.1", ["MoneyGrows-0.1.1-setup.exe", "MoneyGrows-0.1.1-mac-arm64.dmg"]), published_at: "2026-11-17T11:41:42Z" };
+  assert.strictEqual(decide(m("0.1.1"), mg, now).action, "current");
+  const v = decide(m("0.1.1"), { ...mg, published_at: "2026-12-21T11:00:00Z" }, now);
+  assert.strictEqual(v.action, "verify"); assert.strictEqual(v.tag, "money-grows-v0.1.1"); assert.strictEqual(v.prefixed, true);
+  assert.deepStrictEqual(v.installers.map((i) => i.platform), ["windows", "macos"]);
+  // Manifest ahead of the newest build (Homebrew source 1.4.3, public 1.4.2): never registered backwards.
+  assert.strictEqual(decide(m("1.4.3"), rel("homebrew-catalog-v1.4.2", ["HomebrewCatalog-1.4.2-Setup.exe"])).action, "current");
+  // A source-versioned app (release.tag_prefix) still takes the source-versioned path.
+  const k = decide(m("1.2.9", { release: { tag_prefix: "kami-garden-v" } }), rel("kami-garden-v1.2.5", ["KamiGarden-1.2.5-windows.zip"]));
+  assert.strictEqual(k.source_versioned, true); assert.strictEqual(k.prefixed, undefined);
+});
+
+test("installers: a portable -windows.zip, never a <platform>-<file> delta asset (Character Builder Apps row, Dec 21 2026)", () => {
+  const cb = ["CharacterBuilder-0.1.0-windows.zip", "manifest-windows.json", "windows-CharacterBuilder.exe", "windows-CharacterBuilder.pck"];
+  assert.deepStrictEqual(installersOf(rel("v0.1.0", cb).assets, "0.1.0", { zips: true }), [{ platform: "windows", asset_name: "CharacterBuilder-{version}-windows.zip", extra_assets: "" }]);
+  const d = decide(m("0.1.0"), { ...rel("v0.1.0", [...cb, "CharacterBuilder-0.1.0-mac-arm64.zip", "macos-CharacterBuilder.pck"]), published_at: new Date().toISOString() });
+  assert.strictEqual(d.action, "verify");
+  assert.deepStrictEqual(d.installers.map((i) => i.asset_name), ["CharacterBuilder-{version}-windows.zip", "CharacterBuilder-{version}-mac-arm64.zip"]);
+  // An exe still wins over the zip; a bare Godot exe stays the download when there is no zip.
+  assert.strictEqual(installersOf(rel("v1.0.0", ["App-1.0.0-setup.exe", "App-1.0.0-windows.zip"]).assets, "1.0.0", { zips: true })[0].asset_name, "App-{version}-setup.exe");
+  assert.strictEqual(installersOf(rel("v0.1.0", ["LevelDesigner.exe", "LevelDesigner.pck", "manifest.json"]).assets, "0.1.0", { zips: true })[0].asset_name, "LevelDesigner.exe");
+});
+
+test("await-registration: a Vault-versioned prefixed tag counts at the manifest version", () => {
+  const { registeredIn } = require("../scripts/await-registration.js");
+  const doc = { generated_at: "t", apps: [{ id: "song-sense", public: true, manifest: { version: "1.0.1" }, release: { tag_name: "song-sense-v1.0.1" } }] };
+  assert.strictEqual(registeredIn(doc, "song-sense", "1.0.1").ok, true);
+  assert.match(registeredIn(doc, "song-sense", "1.0.1").words, /song-sense-v1.0.1: registered/);
+  doc.apps[0].release.tag_name = "song-sense-v1.0.0";
+  assert.strictEqual(registeredIn(doc, "song-sense", "1.0.1").ok, false);
+  doc.apps[0].release.tag_name = "xv1.0.1";
+  assert.strictEqual(registeredIn(doc, "song-sense", "1.0.1").ok, false);
+  doc.apps[0].release.tag_name = "song-sense-v11.0.1";
+  assert.strictEqual(registeredIn(doc, "song-sense", "1.0.1").ok, false);
 });
 
 test("await-registration: only manifest AND release at this version count", () => {

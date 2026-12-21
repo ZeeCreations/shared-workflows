@@ -32,7 +32,7 @@ ZeeCreations is on GitHub Free, where **organization secrets never reach private
 Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secrets**, used only by this public repo:
 
 - **Registrar + public registry** (`public-registry.yml`, every 5 minutes, GitHub-hosted): `scripts/registrar.js`
-  registers every app whose newest public release (plain `v<version>` tag) is newer than its manifest, with the same
+  registers every app whose newest public release (`v<version>` or `<name>-v<version>` tag) is newer than its manifest, with the same
   `register.js`, then **reads it back** with the same `gate.js`; Vault changes are pushed and the pushed commit is checked.
   Then it rebuilds the public registry. Any failure opens/updates the issue **"Registrar failed"** (assigned to Zee);
   the next clean run closes it. Manual run: Actions → Registrar + public registry → Run workflow (dry run / one app).
@@ -47,8 +47,12 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
     with: { app_slug: my-app }
   ```
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
-- A newer release with a prefixed tag (`song-sense-v1.0.1`) is not registered automatically (the shared links are
-  `/download/v<version>/`): the registrar warns and the drift audit lists it.
+- **Prefixed tags of Vault-versioned apps** (Dec 21 2026 audit: `song-sense-v1.0.1`, `tab-garden-v1.0.0`,
+  `utility-suite-v0.1.1`, `money-grows-v0.1.1`, `homebrew-catalog-v1.4.2`): a `<name>-v<version>` tag on an app whose
+  manifest has NO `release.tag_prefix` takes the normal path (manifest `version`, downloads, checksums rewritten) with
+  the release's own tag in every link (`TAG`); `gate.js` reads it back the same way and `await-registration` accepts
+  `<name>-v<version>` at the manifest version. They are not source-versioned: the Vault owns their version, so the
+  manifest must move with the release (the source-versioned path only records `registered` and leaves `version`).
 - **Apps built inside AI-Vault** (the Kami Garden editors, Dec 14 2026): the release run stages its files in a DRAFT
   release of `arpeggi5150/AI-Vault` with its own `GITHUB_TOKEN` (tag `<app id>-v<version>`), uploading
   `stage-ready.json` last with `{ app, tag, public_tag: "v<version>", files, last }`. The manifest names
