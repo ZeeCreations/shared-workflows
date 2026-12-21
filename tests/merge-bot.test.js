@@ -125,6 +125,13 @@ test("checks: duplicates block unless latest-completed policy", () => {
   assert.ok(cg(two, { duplicate_checks: "latest-completed" }).ok);
   assert.match(cg([two[1], { ...two[0], completed_at: "2026-12-20T12:00:00Z" }], { duplicate_checks: "latest-completed" }).reason, /failure/);
 });
+test("checks: all-success policy (push + pull_request runs of one job)", () => {
+  const two = [run({ id: 1 }), run({ id: 2 })];
+  assert.ok(cg(two, { duplicate_checks: "all-success" }).ok);
+  assert.match(cg([run({ id: 1 }), run({ id: 2, conclusion: "failure" })], { duplicate_checks: "all-success" }).reason, /one of 2 runs\) concluded failure/);
+  assert.strictEqual(cg([run({ id: 1 }), run({ id: 2, status: "in_progress", conclusion: null })], { duplicate_checks: "all-success" }).kind, "wait");
+  assert.match(cg([run(), run({ id: 3, app: { slug: "evil", id: 9 } })], { duplicate_checks: "all-success" }).reason, /spoofed/);
+});
 test("checks: run on another commit blocks", () => {
   assert.match(cg([run({ head_sha: "c".repeat(40) })]).reason, /another commit/);
 });
@@ -293,4 +300,21 @@ test("audit: contents ledger appends with the file sha and retries a conflict", 
 test("glob", () => {
   assert.ok(B.globRe("*.md").test("README.md")); assert.ok(!B.globRe("*.md").test("docs/a.md"));
   assert.ok(B.globRe("docs/**").test("docs/a/b.png")); assert.ok(B.globRe("**/*.md").test("a/b/c.md"));
+});
+
+test("board: event shape and lanes", () => {
+  const ev = B.boardEvent({ repo: REPO, results: [{ pr: 1, mode: "live", decision: "merged", merge_commit: "m".repeat(40) }, { pr: 2, mode: "live", decision: "waiting", reason: "x" }] }, { runId: "7", now: () => "T" });
+  assert.strictEqual(ev.schema_version, "1.0"); assert.strictEqual(ev.facet, "work"); assert.strictEqual(ev.event_id, "merge-bot-7-ZeeCreations/App");
+  assert.strictEqual(ev.data.lane, "done"); assert.match(ev.data.status_line, /live: 1 merged, 1 waiting/);
+  assert.strictEqual(ev.evidence[0].url, "https://github.com/ZeeCreations/App/pull/1");
+  assert.strictEqual(B.boardEvent({ repo: REPO, results: [{ pr: 3, decision: "blocked", reason: "merge conflict" }] }).data.lane, "blocked");
+});
+test("board: push failure warns and retries, never throws", async () => {
+  const logs = []; let n = 0;
+  const r = await B.boardPush({}, { url: "https://mb.example.ts.net:8443", token: "t", fetchFn: async () => { n++; throw new Error("down"); }, sleep: async () => {}, log: (s) => logs.push(s) });
+  assert.strictEqual(r.ok, false); assert.strictEqual(n, 3); assert.match(logs.at(-1), /failed after retries/);
+  let seen;
+  const ok = await B.boardPush({ a: 1 }, { url: "https://mb.example.ts.net:8443", token: "t", fetchFn: async (u, o) => { seen = [u, o.headers.authorization]; return { status: 201 }; }, log: () => {} });
+  assert.ok(ok.ok); assert.deepStrictEqual(seen, ["https://mb.example.ts.net:8443/api/v1/push", "Bearer t"]);
+  assert.strictEqual((await B.boardPush({}, { url: null, token: "t", log: () => {} })).why, "not configured");
 });

@@ -35,7 +35,7 @@ function validateConfig(cfg) {
       const isStatus = c.status && c.creator;
       if (!isRun && !isStatus) errs.push(`${repo}: required check ${JSON.stringify(c)} needs name + app_slug + app_id, or status + creator`);
     }
-    if (rc.duplicate_checks && !["block", "latest-completed"].includes(rc.duplicate_checks)) errs.push(`${repo}: duplicate_checks ${rc.duplicate_checks}`);
+    if (rc.duplicate_checks && !["block", "latest-completed", "all-success"].includes(rc.duplicate_checks)) errs.push(`${repo}: duplicate_checks ${rc.duplicate_checks}`);
   }
   return errs;
 }
@@ -200,6 +200,14 @@ function checksGate({ headSha, runs, statuses, files, rc }) {
     let mine = same.filter((r) => r.head_sha === headSha);
     if (mine.length !== same.length) return STOP("block", `check "${c.name}" has runs for another commit`);
     if (!mine.length) return STOP("wait", `required check "${c.name}" has not started on ${headSha.slice(0, 7)}`);
+    if (mine.length > 1 && rc.duplicate_checks === "all-success") {
+      // e.g. one run from the push event and one from pull_request: every one must have passed
+      if (mine.some((r) => r.status !== "completed")) return STOP("wait", `a run of "${c.name}" is still going`);
+      const bad = mine.find((r) => r.conclusion !== "success");
+      if (bad) return STOP("block", `required check "${c.name}" (one of ${mine.length} runs) concluded ${bad.conclusion}`);
+      seen.push({ name: c.name, app: c.app_slug, ids: mine.map((r) => r.id), conclusion: "success" });
+      continue;
+    }
     if (mine.length > 1) {
       if (rc.duplicate_checks !== "latest-completed") return STOP("block", `${mine.length} runs of "${c.name}" on the same commit (ambiguous)`);
       const done = mine.filter((r) => r.status === "completed").sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at));
@@ -318,7 +326,7 @@ async function runRepo(repo, deps) {
       if (!m.ok) { await record({ ...base, decision: m.kind === "wait" ? "waiting" : "blocked", reason: m.reason, queued_by: q.queued_by }); continue; }
       const p = await predecessorGate(pr, cfg, getPr);
       if (!p.ok) { await record({ ...base, decision: p.kind === "wait" ? "waiting" : "blocked", reason: p.reason, predecessor: p.predecessor || null }); continue; }
-      const runs = await gh.all(`/repos/${repo}/commits/${pr.head.sha}/check-runs?filter=all`, 5, "check_runs");
+      const runs = await gh.all(`/repos/${repo}/commits/${pr.head.sha}/check-runs?filter=latest`, 5, "check_runs"); // latest per suite: a re-run replaces its failed try
       // Legacy statuses only when the repo's config asks for one (needs the App's "Commit statuses: read").
       const st = (rc.required_checks || []).some((x) => x.status) ? await gh.request("GET", `/repos/${repo}/commits/${pr.head.sha}/statuses?per_page=100`) : { status: 200, json: [] };
       const files = await gh.all(`/repos/${repo}/pulls/${n}/files`, 30);
@@ -347,6 +355,44 @@ async function runRepo(repo, deps) {
   return { repo, results };
 }
 
+// ---------- Master Board ----------
+
+/** One schema-1.0 work push per repo run (Master-Board deploy/README.md "Push contract"). */
+function boardEvent(out, { runId = "local", now = () => new Date().toISOString() } = {}) {
+  const r = out.results;
+  const has = (d) => r.some((x) => x.decision === d);
+  const lane = has("stopped") || has("merge-failed") || has("refused") ? "blocked" : has("blocked") ? "blocked" : has("merged") ? "done" : "cooking";
+  const count = (d) => r.filter((x) => x.decision === d).length;
+  const parts = [["merged", "merged"], ["would-merge", "would merge"], ["waiting", "waiting"], ["blocked", "blocked"], ["stopped", "stopped"]].filter(([d]) => count(d)).map(([d, w]) => `${count(d)} ${w}`);
+  const first = r.find((x) => ["blocked", "stopped", "merge-failed"].includes(x.decision));
+  return {
+    schema_version: "1.0",
+    event_id: `merge-bot-${runId}-${out.repo}`,
+    occurred_at: now(),
+    facet: "work",
+    target: { project_id: `sof-merge-bot-${out.repo.split("/")[1].toLowerCase()}` },
+    project: { name: `SOF · Merge bot · ${out.repo.split("/")[1]}` },
+    data: { lane, status_line: `${r[0]?.mode || "dry-run"}: ${parts.join(", ") || "queue empty"}`.slice(0, 200), waiting_on: "", next_action: first ? `${first.pr ? `#${first.pr}: ` : ""}${first.reason}`.slice(0, 200) : "" },
+    evidence: r.filter((x) => x.merge_commit).map((x) => ({ url: `https://github.com/${out.repo}/pull/${x.pr}`, label: `PR #${x.pr} merged ${x.merge_commit.slice(0, 7)}` })),
+  };
+}
+
+/** Push to the board; a failure warns and retries, and never blocks a merge (the audit ledger is what blocks). */
+async function boardPush(ev, { url, token, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log, tries = 3 }) {
+  if (!url || !token) { log("::warning::Master Board push skipped: board.target or MASTER_BOARD_PUSH_TOKEN not set."); return { ok: false, why: "not configured" }; }
+  for (let a = 1; a <= tries; a++) {
+    try {
+      const r = await fetchFn(new URL("/api/v1/push", url).toString(), { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(ev), signal: AbortSignal.timeout(10000) });
+      if (r.status === 200 || r.status === 201) return { ok: true, status: r.status };
+      if (r.status === 401 || r.status === 403) { log(`::warning::Master Board refused the push (HTTP ${r.status}): check the push token.`); return { ok: false, why: `HTTP ${r.status}` }; }
+      log(`Master Board push HTTP ${r.status} (try ${a} of ${tries})`);
+    } catch (e) { log(`Master Board push failed: ${e.message} (try ${a} of ${tries})`); }
+    if (a < tries) await sleep(2000 * a);
+  }
+  log("::warning::Master Board push failed after retries; the state is in this run's summary.");
+  return { ok: false, why: "unreachable" };
+}
+
 function summary(out) {
   const rows = out.results.map((r) => `| ${r.pr ? `#${r.pr}` : "-"} | ${r.head_sha ? r.head_sha.slice(0, 7) : "-"} | ${r.decision} | ${String(r.reason || r.merge_commit || "").replace(/\|/g, "/")} |`);
   return `### Merge bot: ${out.repo}\n\n| PR | head | decision | why |\n| --- | --- | --- | --- |\n${rows.join("\n") || "| - | - | queue empty | |"}\n`;
@@ -366,7 +412,7 @@ async function main(argv) {
   const s = summary(out);
   console.log(s); console.log(gh.rateLine());
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${s}\n${gh.rateLine()}\n`);
-  if (!cfg.board?.target) console.log("::warning::No Master Board target configured (board.target): queue state is in this run's summary only.");
+  await boardPush(boardEvent(out, { runId: process.env.GITHUB_RUN_ID }), { url: cfg.board?.target, token: process.env.MASTER_BOARD_PUSH_TOKEN });
   const failed = out.results.find((r) => r.decision === "merge-failed");
   if (failed && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `trip=${repo}#${failed.pr} at ${failed.head_sha}: ${String(failed.reason).replace(/[\r\n]/g, " ")}\n`);
   if (out.results.some((r) => ["merge-failed", "stopped"].includes(r.decision))) process.exitCode = 1;
@@ -374,4 +420,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
 
-module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary };
+module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush };

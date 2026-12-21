@@ -77,11 +77,28 @@ jobs:
           permission-contents: ${{ needs.plan.outputs.mode == 'live' && 'write' || 'read' }}
           permission-pull-requests: ${{ needs.plan.outputs.mode == 'live' && 'write' || 'read' }}
           permission-checks: read
+      # Live only: a second token, Contents write on the private audit repo only (audit.store.repo in config).
+      - name: Audit store name
+        id: audit
+        if: ${{ needs.plan.outputs.mode == 'live' }}
+        run: echo "name=$(node -e 'console.log(require("./merge-bot/config.json").audit.store.repo.split("/")[1])')" >> "$GITHUB_OUTPUT"
+      - name: App token for the audit ledger only
+        id: audit-token
+        if: ${{ needs.plan.outputs.mode == 'live' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: ${{ steps.audit.outputs.name }}
+          permission-contents: write
       - name: Evaluate (and in live mode merge) this repo's queue
         id: run
         env:
           BOT_TOKEN: ${{ steps.bot.outputs.token }}
+          AUDIT_TOKEN: ${{ steps.audit-token.outputs.token }}
           CONTROL_TOKEN: ${{ github.token }}
+          MASTER_BOARD_PUSH_TOKEN: ${{ secrets.MASTER_BOARD_PUSH_TOKEN }}
           REPO: ${{ matrix.repo }}
         run: node scripts/merge-bot.js run "$REPO"
       # Circuit breaker: an unexpected merge result trips the kill switch for every repo until Zee or Claude closes it.

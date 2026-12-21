@@ -26,7 +26,7 @@ doubt it does not merge, and it says why.
 | `queue_actors` | GitHub logins whose `merge-queue` label counts. `arpeggi5150` is the account Zee and Claude both act as. |
 | `rate.reserve` | The bot stops when the App installation has fewer calls left than this, so the publisher always has room. |
 | `audit.store` | Where the append-only audit ledger lives. Must be set before `live`. |
-| `board.target` | Where queue / merged / blocked / kill-switch state is pushed. Not set yet: the state goes to the run summary. |
+| `board.target` | Master Board public push address (Funnel, `https://<host>.ts.net:8443`); token in the `MASTER_BOARD_PUSH_TOKEN` secret. One card per repo, schema 1.0. A failed push warns and retries; it never blocks a merge. |
 | `repos` | The only repos the bot touches. A repo not listed here is ignored. `shared-workflows` itself is always refused. |
 
 A repo entry:
@@ -44,7 +44,9 @@ A repo entry:
 - `required_checks` pins the check **name and the App** that must have made it. A check of that name from any other
   App blocks the merge (spoofing). A legacy commit status counts only as `{ "status": "<context>", "creator": "<login>" }`, and
   needs the App's "Commit statuses: read" plus `permission-statuses: read` in the workflow.
-- Two runs of one required check on the same commit block, unless `duplicate_checks` is `"latest-completed"`.
+- Two runs of one required check on the same commit block, unless `duplicate_checks` says otherwise:
+  `"all-success"` (every run must pass: e.g. the push run and the pull_request run of one job) or
+  `"latest-completed"`. Re-runs are collapsed first (the latest try per check suite counts).
 - An empty `required_checks` blocks every pull request, except one whose files all match `docs_only_paths`.
 
 ## App permissions the bot uses

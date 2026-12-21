@@ -6,9 +6,87 @@
   "hold_label": "hold",
   "org": "ZeeCreations",
   "self_repo": "ZeeCreations/shared-workflows",
-  "queue_actors": ["arpeggi5150"],
-  "rate": { "reserve": 1500 },
-  "audit": { "store": null },
-  "board": { "target": null },
-  "repos": {}
+  "queue_actors": [
+    "arpeggi5150"
+  ],
+  "rate": {
+    "reserve": 1500
+  },
+  "audit": {
+    "store": null
+  },
+  "board": {
+    "target": null
+  },
+  "repos": {
+    "ZeeCreations/Brain-Garden": {
+      "allowed_bases": [
+        "main"
+      ],
+      "merge_method": "squash",
+      "required_checks": [
+        {
+          "name": "mac",
+          "app_slug": "github-actions",
+          "app_id": 15368
+        }
+      ],
+      "duplicate_checks": "all-success"
+    },
+    "ZeeCreations/Solution-Registry": {
+      "allowed_bases": [
+        "main"
+      ],
+      "merge_method": "squash",
+      "required_checks": [
+        {
+          "name": "plan / plan",
+          "app_slug": "github-actions",
+          "app_id": 15368
+        },
+        {
+          "name": "windows",
+          "app_slug": "github-actions",
+          "app_id": 15368
+        },
+        {
+          "name": "mac",
+          "app_slug": "github-actions",
+          "app_id": 15368
+        }
+      ],
+      "duplicate_checks": "all-success"
+    },
+    "ZeeCreations/SchoolOfLife": {
+      "allowed_bases": [
+        "main"
+      ],
+      "merge_method": "squash",
+      "required_checks": []
+    },
+    "ZeeCreations/RoomPerfect": {
+      "allowed_bases": [
+        "main"
+      ],
+      "merge_method": "squash",
+      "required_checks": [
+        {
+          "name": "plan / plan",
+          "app_slug": "github-actions",
+          "app_id": 15368
+        },
+        {
+          "name": "windows",
+          "app_slug": "github-actions",
+          "app_id": 15368
+        },
+        {
+          "name": "mac",
+          "app_slug": "github-actions",
+          "app_id": 15368
+        }
+      ],
+      "duplicate_checks": "all-success"
+    }
+  }
 }
