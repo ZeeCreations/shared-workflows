@@ -1,15 +1,25 @@
 # Central registrar + public registry (org-secrets + public-registry brief, Zee Dec 12-13 2026, option B).
 #
 # ZeeCreations is on GitHub Free: organization secrets never reach private repos. So no app repo holds a Vault or
-# Notion token any more. This job, in this PUBLIC repo (which does get the org secrets VAULT_TOKEN + NOTION_TOKEN),
-# every 5 minutes:
-#   1. Registrar (scripts/registrar.js): every app whose newest public release is newer than its manifest is
-#      registered with the same register.js (manifest + downloads + checksums, Notion Projects + Apps rows, registry),
-#      then READ BACK with the same gate.js. Vault changes are pushed and the pushed commit is checked on GitHub.
+# Notion token. This job, in this PUBLIC repo (which does get the org secrets VAULT_TOKEN + NOTION_TOKEN):
+#   1. Registrar (scripts/registrar.js): an app whose newest public release is newer than its manifest is registered
+#      with the same register.js (manifest + downloads + checksums, Notion Projects + Apps rows, registry), then READ
+#      BACK with the same gate.js. Vault changes are pushed and the pushed commit is checked on GitHub.
 #   2. Public registry (scripts/public-registry.js): one public, no-auth file Software Manager reads, committed with the
 #      icons to this repo's `registry` branch:
 #        https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json
-#   3. Alert: any failure opens (or comments on) the issue "Registrar failed" in this repo; the next clean run closes it.
+#   3. Alert: a failure opens (or comments on) the issue "Registrar failed" ONCE per distinct failure, naming the exact
+#      step, app, release and reason. The next clean daily run closes it.
+#
+# PUSH-BASED (Zee locked Dec 21 2026, 5:49 AM MST; replaces the every-5-minutes self-dispatch chain that re-ran the
+# same failing publish all day, issue #45):
+#   - A release pushes `repository_dispatch` type `release-published` with client_payload { app, tag, source }
+#     (.github/workflows/notify-registrar.yml sends it). That runs this workflow ONCE, for that app only.
+#   - The run acknowledges the release in the registry branch: acks/<app>/<tag>.json { result, version, run }.
+#     A push for a release already acknowledged as registered does nothing (no second registration, no second alert).
+#   - No polling, no retry loop, no self-dispatch. One slow daily run (05:41 Phoenix) is the safety net for missed
+#     pushes: it publishes staged drafts, registers anything new, and runs the registration audit.
+#   - By hand: Actions → Run workflow with "only" (+ "tag" to acknowledge that release).
 # App release runs wait for step 1 with await-registration.yml (no secrets).
 #
 # Runs on GitHub-hosted ubuntu (this repo is public, so its minutes are free; a public repo never runs on the
@@ -17,8 +27,9 @@
 name: Registrar + public registry
 on:
   schedule:
-    - cron: "2-57/5 * * * *"  # off the :00 rush; the self-dispatch chain (job "next") + publisher-heartbeat.yml carry it
-    - cron: "41 12 * * *"     # daily registration audit (05:41 Phoenix): every program read back + Registrar step check
+    - cron: "41 12 * * *"     # daily safety net (05:41 Phoenix): staged drafts, missed pushes, registration audit
+  repository_dispatch:
+    types: [release-published]  # the push: client_payload { app, tag, source }
   workflow_dispatch:
     inputs:
       dry_run:
@@ -27,6 +38,10 @@ on:
         default: false
       only:
         description: "Registrar: only this app id (blank = all)"
+        type: string
+        default: ""
+      tag:
+        description: "With only: the release tag to acknowledge (acks/<app>/<tag>.json on the registry branch)"
         type: string
         default: ""
       audit:
@@ -40,16 +55,42 @@ permissions:
   contents: write
   issues: write
   actions: write   # the "next" job starts the next run (workflow_dispatch)
+# One group per app: a push for one app never replaces a waiting push for another (GitHub keeps only one waiting run
+# per group). Full runs (daily safety net, by hand without "only", merges) share the "all" group.
 concurrency:
-  group: public-registry
+  group: public-registry-${{ github.event.client_payload.app || inputs.only || 'all' }}
   cancel-in-progress: false
 jobs:
+  # Which release this run is for. A push (repository_dispatch release-published) or a run by hand with "only" scopes
+  # the run to that app; a release already acknowledged as registered ends here (idempotent: no second registration).
+  event:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.event.outputs.app }}
+      tag: ${{ steps.event.outputs.tag }}
+      scoped: ${{ steps.event.outputs.scoped }}
+      done: ${{ steps.event.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the acknowledgement (registry branch)
+        run: |
+          git clone --depth 1 --single-branch --branch registry "https://github.com/${{ github.repository }}.git" out || mkdir -p out
+      - id: event
+        env:
+          OUT_DIR: out
+        run: node scripts/registrar-event.js event
   publish:
+    needs: event
+    if: ${{ needs.event.outputs.done != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       # Registration audit (Zee Dec 21 2026 permanent rule): daily, or by hand with "audit".
-      AUDIT: ${{ (inputs.audit || github.event.schedule == '41 12 * * *') && 'true' || 'false' }}
+      AUDIT: ${{ (inputs.audit || github.event_name == 'schedule') && 'true' || 'false' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      EVENT_APP: ${{ needs.event.outputs.app }}
+      EVENT_TAG: ${{ needs.event.outputs.tag }}
       # GitHub App (brief Dec 13 2026): one installation token per run, its own rate limit. Until the org secrets
       # exist, the old VAULT_TOKEN path still works and the publisher is skipped.
       HAS_APP: ${{ secrets.RELEASE_APP_ID != '' && secrets.RELEASE_APP_PRIVATE_KEY != '' }}
@@ -58,6 +99,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check out the registry branch
+        run: |
+          if git ls-remote --exit-code --heads origin registry >/dev/null; then
+            git clone --depth 1 --single-branch --branch registry "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out
+          else
+            mkdir out && git -C out init -b registry && git -C out remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+            printf '# Public registry\n\nGenerated by .github/workflows/public-registry.yml on main. Do not edit by hand.\n' > out/README.md
+          fi
       - name: App private key (check, repair paste damage, mask)
         id: app-key
         if: ${{ env.HAS_APP == 'true' }}
@@ -116,7 +165,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VAULT_DIR: vault
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
-          ONLY: ${{ inputs.only }}
+          ONLY: ${{ needs.event.outputs.app }}
           PUBLISH_REPORT: publisher-report.json
         run: node scripts/publisher.js
       - name: Registrar (register new public releases, then read back)
@@ -127,11 +176,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           VAULT_DIR: vault
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
-          ONLY: ${{ inputs.only }}
+          ONLY: ${{ needs.event.outputs.app }}
           REPORT: registrar-report.json
           AUDIT: ${{ env.AUDIT }}
         run: node scripts/registrar.js
       - name: Push Vault changes (and check the pushed commit on GitHub)
+        id: push-vault
         if: ${{ always() && steps.registrar.outcome != 'skipped' }}
         env:
           VAULT_TOKEN: ${{ steps.vault-token.outputs.token || secrets.VAULT_TOKEN }}
@@ -168,16 +218,8 @@ jobs:
           if [ "$want" != "$have" ]; then echo "::error::Vault push not read back: main is $have, expected $want"; exit 1; fi
           for f in $games; do node ../scripts/reapply-registered.js --check "$ours" "$f" || exit 1; done
           echo "Vault main is $have (read back)."
-      - name: Check out the registry branch
-        if: ${{ always() }}
-        run: |
-          if git ls-remote --exit-code --heads origin registry >/dev/null; then
-            git clone --depth 1 --single-branch --branch registry "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out
-          else
-            mkdir out && git -C out init -b registry && git -C out remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-            printf '# Public registry\n\nGenerated by .github/workflows/public-registry.yml on main. Do not edit by hand.\n' > out/README.md
-          fi
       - name: Build public-registry.json
+        id: build-registry
         if: ${{ always() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -188,14 +230,36 @@ jobs:
       - name: Stamp the daily registration audit
         if: ${{ always() && env.AUDIT == 'true' && steps.audit.outcome != 'skipped' }}
         run: date -u +%F > out/last-audit.txt
+      - name: Acknowledge the pushed release (acks/<app>/<tag>.json, tied to the app, tag and this run)
+        if: ${{ always() && env.EVENT_TAG != '' }}
+        env:
+          OUT_DIR: out
+          EVENT_SOURCE: ${{ github.event.client_payload.source || github.event_name }}
+          STEPS_JSON: ${{ format('{{"Publisher":"{0}","Registrar":"{1}","Push Vault changes":"{2}","Build public-registry.json":"{3}"}}', steps.publisher.outcome, steps.registrar.outcome, steps.push-vault.outcome, steps.build-registry.outcome) }}
+        run: node scripts/registrar-event.js ack
       - name: Commit if changed
         if: ${{ always() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VAULT_DIR: vault
+          REPO: ${{ github.repository }}
         run: |
-          cd out
-          git add -A
-          if git diff --cached --quiet; then echo "No change."; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "public registry $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push origin registry
+          # Runs for different apps can finish together: on a rejected push, take the newest registry branch, rebuild
+          # public-registry.json on it (and keep this run's acknowledgement), then push again.
+          for i in 1 2 3 4; do
+            cd "$GITHUB_WORKSPACE/out"
+            git add -A
+            if git diff --cached --quiet; then echo "No change."; exit 0; fi
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "public registry $(date -u +%Y-%m-%dT%H:%MZ)${EVENT_TAG:+ (ack $EVENT_APP $EVENT_TAG)}"
+            if git push -q origin HEAD:registry; then echo "Registry branch pushed."; exit 0; fi
+            echo "registry push rejected ($i): rebuilding on the newest registry branch"
+            ack=""; [ -n "$EVENT_TAG" ] && ack="acks/$EVENT_APP/$EVENT_TAG.json" && cp "$ack" "$RUNNER_TEMP/ack.json"
+            git fetch -q --depth 1 origin registry && git reset -q --hard FETCH_HEAD || exit 1
+            [ -n "$ack" ] && mkdir -p "$(dirname "$ack")" && cp "$RUNNER_TEMP/ack.json" "$ack"
+            cd "$GITHUB_WORKSPACE" && OUT_DIR=out node scripts/public-registry.js >/dev/null || exit 1
+            sleep $((i * 4))
+          done
+          echo "::error::could not push the registry branch after 4 tries"; exit 1
       - name: Read back with no sign-in
         if: ${{ always() }}
         run: |
@@ -205,6 +269,7 @@ jobs:
       # must show at its new version and release in the raw public-registry.json Software Manager reads (no sign-in).
       # A registration that is missing or stale there fails the run (and opens "Registrar failed").
       - name: Read-back gate (registered apps visible to Software Manager)
+        id: sm-gate
         if: ${{ always() && steps.registrar.outcome != 'skipped' }}
         run: |
           [ -f registrar-report.json ] || { echo "No registrar report."; exit 0; }
@@ -270,22 +335,37 @@ jobs:
             registration-audit.json
           if-no-files-found: ignore
           retention-days: 30
-      - name: Alert (open or update the "Registrar failed" issue)
+      - name: Name every failure (step, app, release, reason) and its fingerprint
+        if: ${{ failure() && github.event_name != 'push' }}
+        env:
+          STEPS_JSON: ${{ format('{{"Publisher":"{0}","Registrar":"{1}","Push Vault changes":"{2}","Build public-registry.json":"{3}","Read-back gate (Software Manager view)":"{4}"}}', steps.publisher.outcome, steps.registrar.outcome, steps.push-vault.outcome, steps.build-registry.outcome, steps.sm-gate.outcome) }}
+        run: node scripts/registrar-event.js alert
+      - name: Alert once (open or comment on "Registrar failed" only for a failure not already posted)
         if: ${{ failure() && github.event_name != 'push' }}
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require("fs");
+            const { fingerprintOf } = require("./scripts/registrar-event.js");
             const title = "Registrar failed";
-            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            let rep = ""; try { rep = fs.readFileSync("registrar-report.json", "utf8"); } catch {}
-            const body = `The central registrar / public registry run failed: ${run}\n\n${rep ? "```json\n" + rep + "\n```" : "(no report: it failed before the registrar ran; see the run)"}\n\nRegistration did not land (or was not read back) for the apps under \`failed\`. Fix the cause, then run **Registrar + public registry** again (Actions → Run workflow). This issue closes itself on the next clean run.`;
+            const a = JSON.parse(fs.readFileSync("alert.json", "utf8"));
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "registrar" });
             const hit = open.find((i) => i.title === title);
-            if (hit) await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body });
-            else await github.rest.issues.create({ ...context.repo, title, body, labels: ["registrar"], assignees: [context.repo.owner === "ZeeCreations" ? "arpeggi5150" : context.repo.owner] });
-      - name: Close the alert after a clean run
-        if: ${{ success() }}
+            if (hit) {
+              // Already posted? Compare with the issue body and every comment (paged), not only the last one.
+              const seen = new Set([fingerprintOf(hit.body)]);
+              for (let page = 1; page < 50; page++) {
+                const { data: cs } = await github.rest.issues.listComments({ ...context.repo, issue_number: hit.number, per_page: 100, page });
+                for (const c of cs) seen.add(fingerprintOf(c.body));
+                if (cs.length < 100) break;
+              }
+              if (seen.has(a.fingerprint)) { core.info(`Same failure (${a.fingerprint}) already posted on ${hit.html_url}: not posted again.`); return; }
+              await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body: a.body });
+            } else {
+              await github.rest.issues.create({ ...context.repo, title, body: a.body, labels: ["registrar"], assignees: [context.repo.owner === "ZeeCreations" ? "arpeggi5150" : context.repo.owner] });
+            }
+      - name: Close the alert after a clean full run
+        if: ${{ success() && needs.event.outputs.scoped != 'true' }}
         uses: actions/github-script@v7
         with:
           script: |
@@ -299,35 +379,3 @@ jobs:
         run: |
           echo "::error::Registration audit found gaps (see registration-audit.md and the 'Registration audit found gaps' issue)."
           exit 1
-
-  # GitHub's scheduler barely fires here (Dec 13: no "schedule" run of any workflow in this repo from 07:10Z to
-  # 13:20Z), and every app release waits on this registrar. So each run starts the next one about 4 minutes after
-  # it ends; the cron above stays as a backup. Only one run can wait in the "public-registry" group (a newer
-  # waiting run replaces an older one, which then never dispatches), so this never becomes two loops. Hosted
-  # minutes are free for a public repo. To pause the loop, disable this workflow in Actions.
-  next:
-    needs: publish
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      # Dec 21 2026: never replace a run that is already waiting (a hand-started audit was cancelled this way), and
-      # start the daily registration audit from here (the cron above barely fires): once per UTC day after 12:00
-      # UTC, when the registry branch's last-audit.txt is not today.
-      - name: Start the next registrar run in about 4 minutes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          sleep 240
-          waiting=0
-          for st in pending queued waiting requested; do
-            n=$(gh api "repos/$REPO/actions/workflows/public-registry.yml/runs?status=$st&per_page=1" --jq '.total_count' || echo 0)
-            waiting=$((waiting + n))
-          done
-          if [ "$waiting" -gt 0 ]; then echo "A registrar run is already waiting ($waiting): it carries the chain."; exit 0; fi
-          last=$(curl -fsS "https://raw.githubusercontent.com/$REPO/registry/last-audit.txt?t=$(date +%s)" 2>/dev/null | tr -d '[:space:]' || true)
-          audit=false
-          if [ "$(date -u +%H)" -ge 12 ] && [ "$last" != "$(date -u +%F)" ]; then audit=true; fi
-          gh workflow run public-registry.yml --repo "$REPO" --ref main -f audit=$audit
-          echo "Next run dispatched (audit=$audit, last audit ${last:-never})."

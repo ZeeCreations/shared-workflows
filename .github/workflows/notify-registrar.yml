@@ -1,0 +1,68 @@
+# Notify the Registrar (reusable): the PUSH of the push-based Registrar (Zee locked Dec 21 2026, 5:49 AM MST).
+#
+# Call it when a release becomes public. It sends ONE repository_dispatch "release-published" { app, tag, source } to
+# ZeeCreations/shared-workflows, which runs the Registrar once for that release and acknowledges it in
+# https://github.com/ZeeCreations/shared-workflows/tree/registry/acks/<app>/<tag>.json
+#
+# It needs the org secrets RELEASE_APP_ID + RELEASE_APP_PRIVATE_KEY (the Publisher App). On GitHub Free those reach
+# PUBLIC repos only, so the caller is the app's public -Releases repo, on its own release event:
+#
+#   on:
+#     release:
+#       types: [published]
+#   jobs:
+#     notify:
+#       uses: ZeeCreations/shared-workflows/.github/workflows/notify-registrar.yml@main
+#       with:
+#         app: <app id>
+#         tag: ${{ github.event.release.tag_name }}
+#       secrets: inherit
+#
+# A duplicate push for the same release is harmless: the Registrar answers it from the acknowledgement.
+name: Notify the Registrar
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ZeeCreations/shared-workflows
+          ref: main
+          path: pipeline
+          sparse-checkout: scripts
+      - name: Publisher App key (check, repair paste damage, mask)
+        id: app-key
+        env:
+          RAW_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: bash pipeline/scripts/app-key.sh
+      - name: Publisher App token for shared-workflows only
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: shared-workflows
+      - name: Push "release-published" to the Registrar
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP: ${{ inputs.app }}
+          TAG: ${{ inputs.tag }}
+          SOURCE: ${{ github.repository }}
+        run: |
+          node -e 'const a=process.env.APP,t=process.env.TAG;if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(a)||!/^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$/.test(t)){console.log(`::error::bad app "${a}" or tag "${t}"`);process.exit(1)}'
+          jq -n --arg app "$APP" --arg tag "$TAG" --arg source "$SOURCE" '{event_type:"release-published",client_payload:{app:$app,tag:$tag,source:$source}}' \
+            | gh api -X POST repos/ZeeCreations/shared-workflows/dispatches --input -
+          echo "Pushed: $APP $TAG from $SOURCE. Acknowledgement: https://github.com/ZeeCreations/shared-workflows/blob/registry/acks/$APP/$TAG.json"
