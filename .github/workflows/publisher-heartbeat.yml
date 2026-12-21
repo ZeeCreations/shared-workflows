@@ -1,17 +1,17 @@
-# Publisher heartbeat (central publisher brief, Zee Dec 13 2026: "no successful run in 30 minutes = alert").
+# Registrar safety-net watchdog (was "Publisher heartbeat", Zee Dec 13 2026).
 #
-# The publisher + registrar (public-registry.yml) keeps itself going: each run dispatches the next one. Its own
-# "*/5" cron barely fires (Dec 13-14: 1 "schedule" run among the last 100 runs; the rest were the self-dispatch
-# chain). This separate watchdog runs at off-peak minutes and does not depend on that chain:
-#   - prints the last runs with their trigger and time (evidence that runs keep coming unattended),
-#   - if no successful run in 30 minutes: opens (or comments on) the issue "Publisher heartbeat stale", and
-#     restarts the chain by dispatching public-registry.yml when no run is queued or running,
-#   - when fresh again: closes that issue.
+# Since Dec 21 2026 the Registrar is push-based (public-registry.yml): a release pushes, the Registrar runs once for
+# it, and ONE daily run (05:41 Phoenix) is the safety net for missed pushes. There is no 5-minute chain any more, so
+# "no successful run in 30 minutes" no longer means anything. This watchdog runs once a day, after the daily run, and
+# checks that the daily safety net RAN (its own failures are already alerted by "Registrar failed", once each):
+#   - if no scheduled or full run started in the last 26 hours: opens (or comments on) "Publisher heartbeat stale"
+#     and starts ONE full run (only when none is queued or running). It never starts a chain.
+#   - when the safety net ran again: closes that issue.
 # Public repo, GitHub-hosted, no secrets (github.token only).
 name: Publisher heartbeat
 on:
   schedule:
-    - cron: "4,19,34,49 * * * *"
+    - cron: "23 14 * * *"   # 07:23 Phoenix, after the 05:41 safety net
   workflow_dispatch:
 permissions:
   actions: write
@@ -28,34 +28,35 @@ jobs:
       - uses: actions/github-script@v7
         with:
           script: |
-            const STALE_MIN = 30;
+            const STALE_H = 26;
             const wf = "public-registry.yml";
-            const { data } = await github.rest.actions.listWorkflowRuns({ ...context.repo, workflow_id: wf, per_page: 30 });
+            const { data } = await github.rest.actions.listWorkflowRuns({ ...context.repo, workflow_id: wf, per_page: 50 });
             const runs = data.workflow_runs;
-            core.info("Last runs of the publisher + registrar (trigger, created, result):");
-            for (const r of runs.slice(0, 10)) core.info(`  ${r.created_at}  ${r.event.padEnd(17)} ${r.status}/${r.conclusion || "-"}  ${r.html_url}`);
-            const ok = runs.find((r) => r.conclusion === "success");
-            const ageMin = ok ? (Date.now() - Date.parse(ok.updated_at)) / 60000 : Infinity;
+            core.info("Last Registrar runs (trigger, created, result):");
+            for (const r of runs.slice(0, 10)) core.info(`  ${r.created_at}  ${r.event.padEnd(19)} ${r.status}/${r.conclusion || "-"}  ${r.html_url}`);
+            // The safety net: the scheduled run, or a run by hand. Pushes (repository_dispatch, one app) do not count.
+            const net = runs.find((r) => r.event === "schedule" || r.event === "workflow_dispatch");
+            const ageH = net ? (Date.now() - Date.parse(net.created_at)) / 3600000 : Infinity;
             const live = runs.filter((r) => ["queued", "in_progress", "waiting", "pending", "requested"].includes(r.status));
-            core.info(`Last successful run ended ${ok ? ok.updated_at : "never"} (${ageMin === Infinity ? "never" : ageMin.toFixed(1) + " min ago"}); ${live.length} queued or running.`);
+            core.info(`Last safety-net run started ${net ? net.created_at + " (" + ageH.toFixed(1) + " h ago, " + (net.conclusion || net.status) + ")" : "never"}; ${live.length} queued or running.`);
             const title = "Publisher heartbeat stale";
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "registrar" });
             const hit = open.find((i) => i.title === title);
             const here = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            if (ageMin <= STALE_MIN) {
-              core.info(`Heartbeat fresh (limit ${STALE_MIN} min).`);
+            if (ageH <= STALE_H) {
+              core.info(`Safety net ran within ${STALE_H} h.`);
               if (hit) {
-                await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body: `Fresh again: last successful run ${ok.html_url} (${ok.updated_at}). Checked by ${here}` });
+                await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body: `The daily safety net runs again: ${net.html_url} (${net.created_at}). The Registrar is push-based since Dec 21 2026; this watchdog now checks the daily run only. Checked by ${here}` });
                 await github.rest.issues.update({ ...context.repo, issue_number: hit.number, state: "closed" });
               }
               return;
             }
-            let restarted = "a run is already queued or running, so no restart";
+            let restarted = "a run is already queued or running, so none was started";
             if (!live.length) {
-              await github.rest.actions.createWorkflowDispatch({ ...context.repo, workflow_id: wf, ref: "main" });
-              restarted = "restarted the chain (dispatched public-registry.yml on main)";
+              await github.rest.actions.createWorkflowDispatch({ ...context.repo, workflow_id: wf, ref: "main", inputs: { audit: "true" } });
+              restarted = "started ONE full safety-net run (audit) on main";
             }
-            const body = `No successful publisher + registrar run in ${ageMin === Infinity ? "the last 30 runs" : ageMin.toFixed(0) + " minutes"} (limit ${STALE_MIN}). Releases may be sitting.\n\nLast success: ${ok ? ok.html_url + " (" + ok.updated_at + ")" : "none"}\nAction: ${restarted}.\nCheck: ${here}\n\nThis issue closes itself when a run succeeds again.`;
+            const body = `The daily Registrar safety net did not run in the last ${STALE_H} hours (last: ${net ? net.html_url + " at " + net.created_at : "none"}). Missed release pushes may be waiting.\n\nAction: ${restarted}.\nCheck: ${here}\n\nThis issue closes itself when the safety net runs again.`;
             if (hit) await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body });
             else await github.rest.issues.create({ ...context.repo, title, body, labels: ["registrar"], assignees: ["arpeggi5150"] });
             core.setFailed(`Heartbeat stale: ${restarted}.`);

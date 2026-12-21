@@ -56,7 +56,7 @@ async function main() {
     console.log(`[${new Date().toISOString()}] check ${n}: ${r.words}`);
     if (r.ok) return;
     if (Date.now() + every > until) {
-      console.log(`::error::${id} v${version} was not registered within ${process.env.TIMEOUT_MIN || 40} minutes. See the "Registrar failed" issue and the "Registrar + public registry" runs in ZeeCreations/shared-workflows.`);
+      console.log(`::error::${id} v${version} was not registered within ${process.env.TIMEOUT_MIN || 40} minutes. The Registrar is push-based: it runs when the release is pushed to it (notify-registrar.yml, acknowledgement https://github.com/ZeeCreations/shared-workflows/tree/registry/acks/${id}) and once a day as the safety net (05:41 Phoenix). See the "Registrar failed" issue and the "Registrar + public registry" runs in ZeeCreations/shared-workflows.`);
       process.exit(1);
     }
     await new Promise((ok) => setTimeout(ok, every));
