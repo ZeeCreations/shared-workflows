@@ -148,6 +148,8 @@ async function main() {
   if (!downloadUrl) throw new Error("No releasesRepo in host.config.json, cannot build a download URL");
   const today = todayPhoenix();
   const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
+  // Set by registrar.js when this public release carries the web zip the publisher deployed and read back live.
+  const webUrl = /^https:\/\//.test(process.env.WEB_URL || "") ? process.env.WEB_URL : "";
 
   console.log(`Register ${slug} v${version} (${platform})`);
   console.log(`  app: ${appName}  download: ${downloadUrl}`);
@@ -205,6 +207,12 @@ async function main() {
     }
   }
   for (const c of applyDownloads(manifest, { releasesRepo, version, tag, assets, sums })) console.log(`  manifest ${c}`);
+  if (webUrl) {
+    manifest.web = { ...(manifest.web || {}), url: webUrl, status: "live",
+      verified: `${today}: ${version} deployed and read back live by the central publisher before ${tag} went public (release carries the web zip)` };
+    if (Array.isArray(manifest.platforms) && !manifest.platforms.includes("web")) manifest.platforms.push("web");
+    console.log(`  manifest web: live at ${webUrl}`);
+  }
   const sorted = {};
   for (const k of Object.keys(manifest).sort()) sorted[k] = manifest[k];
   const manifestText = JSON.stringify(sorted, null, 0) + "\n";
@@ -250,11 +258,12 @@ async function main() {
     Version: rich(version),
     [downloadProp]: urlProp(downloadUrl),
     Status: sel("Built"),
+    ...(webUrl ? { "Web App": sel("Yes"), "Web App Link": urlProp(webUrl) } : {}),
   };
   if (privateRepo) appProps["Repo"] = urlProp(`https://github.com/${privateRepo}`);
   if (appRow) {
     if (!dryRun) await notion(`/pages/${appRow.id}`, "PATCH", { properties: appProps });
-    console.log(`  Apps row: updated "${appName}" (${downloadProp} set)`);
+    console.log(`  Apps row: updated "${appName}" (${downloadProp} set${webUrl ? `, Web App Yes ${webUrl}` : ""})`);
   } else if (process.env.NO_CREATE === "true") {
     throw new Error(`no Apps row named "${appName}" (audit backfill never creates rows: rename the row or the manifest name)`);
   } else {
@@ -266,7 +275,8 @@ async function main() {
       Function: rich(description),
       Type: sel("Software"),
       "Level of development": sel("Demo"),
-      "Web App": sel("No"),
+      "Web App": sel(webUrl ? "Yes" : "No"),
+      ...(webUrl ? { "Web App Link": urlProp(webUrl) } : {}),
     };
     if (privateRepo) createProps["Repo"] = urlProp(`https://github.com/${privateRepo}`);
     if (!dryRun) {

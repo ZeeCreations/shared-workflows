@@ -126,6 +126,16 @@ function decide(manifest, release, now = Date.now(), entry = null) {
   return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers, ...tagged };
 }
 
+/** The live web address a release proves, or "". The central publisher deploys a staged web zip and reads every file
+ *  back live BEFORE it publishes the release, so a public release that carries <App>-<version>-web.zip means the web
+ *  face at the manifest's web.url is live with this version. Pure. */
+function webLiveOf(manifest, assets, version) {
+  const url = String(manifest?.web?.url || "");
+  if (!/^https:\/\//.test(url)) return "";
+  const zip = (assets || []).map((a) => a && a.name).find((n) => typeof n === "string" && n.endsWith(`-${version}-web.zip`));
+  return zip ? url : "";
+}
+
 function run(script, cwd, env) {
   const r = spawnSync(process.execPath, [path.join(__dirname, script)], { cwd, env: { ...process.env, ...env }, encoding: "utf8", timeout: 15 * 60000 });
   const out = `${r.stdout || ""}${r.stderr || ""}`;
@@ -174,7 +184,10 @@ async function main() {
     let todo = d.installers;
     // Source-versioned apps: links use the release's own tag, and register/gate keep the app's manifest as its repo wrote it.
     // Prefixed Vault-versioned tags (song-sense-v1.0.1): the normal path, links with the release's own tag.
-    const tagEnv = { ...(d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : d.prefixed ? { TAG: d.tag } : {}), ...(audit ? { NO_CREATE: "true" } : {}) };
+    // The web face (Web Version Standard): register.js sets the Apps row's Web App + link and the manifest's web
+    // status; gate.js reads them back.
+    const webUrl = webLiveOf(m, rel.assets, d.version);
+    const tagEnv = { ...(webUrl ? { WEB_URL: webUrl } : {}), ...(d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : d.prefixed ? { TAG: d.tag } : {}), ...(audit ? { NO_CREATE: "true" } : {}) };
     if (d.action === "verify") {
       todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, ...tagEnv }).ok; });
       if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); if (audit) report.audit_results.push({ id, version: d.version, result: "ok" }); continue; }
@@ -213,5 +226,5 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { decide, installersOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
+module.exports = { decide, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
