@@ -234,6 +234,7 @@ jobs:
         if: ${{ always() && env.EVENT_TAG != '' }}
         env:
           OUT_DIR: out
+          VAULT_DIR: vault
           EVENT_SOURCE: ${{ github.event.client_payload.source || github.event_name }}
           STEPS_JSON: ${{ format('{{"Publisher":"{0}","Registrar":"{1}","Push Vault changes":"{2}","Build public-registry.json":"{3}"}}', steps.publisher.outcome, steps.registrar.outcome, steps.push-vault.outcome, steps.build-registry.outcome) }}
         run: node scripts/registrar-event.js ack

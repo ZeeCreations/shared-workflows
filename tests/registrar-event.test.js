@@ -78,3 +78,12 @@ test("CLI: event reads the ack from the registry checkout; ack writes it", () =>
   assert.match(fs.readFileSync(go, "utf8"), /done=true/);
   assert.match(r.stdout, /already acknowledged as registered/);
 });
+
+test("an already-registered ack carries the manifest's version", () => {
+  const v = fs.mkdtempSync(path.join(os.tmpdir(), "regv-"));
+  fs.mkdirSync(path.join(v, "programs/a"), { recursive: true });
+  fs.writeFileSync(path.join(v, "programs/software-registry.json"), JSON.stringify({ apps: [{ id: "a", manifest_path: "programs/a/app-manifest.json" }] }));
+  fs.writeFileSync(path.join(v, "programs/a/app-manifest.json"), JSON.stringify({ version: "0.2.0" }));
+  assert.strictEqual(ev.manifestVersion(v, "a"), "0.2.0");
+  assert.strictEqual(ev.manifestVersion(v, "b"), "");
+});
