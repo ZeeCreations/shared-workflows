@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T07:59:17.776Z",
+ "generated_at": "2026-12-21T08:07:04.729Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-21",
  "count": 88,
@@ -1812,39 +1812,39 @@
    },
    "release": {
     "repo": "ZeeCreations/Kami-Garden-World-Map-Editor-Releases",
-    "tag_name": "v0.1.0",
-    "published_at": "2026-12-09T14:07:02Z",
-    "html_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/tag/v0.1.0",
-    "download_base": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.1.0/",
+    "tag_name": "v0.2.0",
+    "published_at": "2026-12-21T08:01:20Z",
+    "html_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/tag/v0.2.0",
+    "download_base": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.2.0/",
     "assets": [
      {
       "name": "manifest.json",
       "size": 222,
-      "digest": "sha256:181c763dd6df72c18e9e459b5d474d29ef4a4b04c8ba9f9f9c90ef9e24c60b22",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.1.0/manifest.json"
+      "digest": "sha256:374dc8415fbceab51e1be01a07f01fc0355a55ce62eca0bad268d2bab537d52f",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.2.0/manifest.json"
      },
      {
       "name": "SHA256SUMS-win.txt",
       "size": 172,
-      "digest": "sha256:f23c25a7948bc84eb456d2fd50be0d8a9455badf59c69f66a4fec4a90883ff4e",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+      "digest": "sha256:362a17a58fbc16623bb444186cb97b06c715fc316185eeb3ff1bb19eeafdb657",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.2.0/SHA256SUMS-win.txt"
      },
      {
       "name": "WorldMapEditor.exe",
-      "size": 109145088,
-      "digest": "sha256:8b911db7553eb990936ec8d5f1531275fff4daeda3e397b69de7f32ac2badadc",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.1.0/WorldMapEditor.exe"
+      "size": 109175808,
+      "digest": "sha256:60a131e7a6b6e3b7cd18436e4d7201d1eaf44bf31076dd517cee01c4b1c6712f",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.2.0/WorldMapEditor.exe"
      },
      {
       "name": "WorldMapEditor.pck",
-      "size": 63405168,
-      "digest": "sha256:6c7e82127ebb51fea2a815a627ae8ffa9ed8a2455ad1d1a2fc08516a67187fa9",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.1.0/WorldMapEditor.pck"
+      "size": 123391420,
+      "digest": "sha256:652f96bcbdeac01ab8b227115a2d3646b29c994a2edee5c3be96a0a14a88deec",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-World-Map-Editor-Releases/releases/download/v0.2.0/WorldMapEditor.pck"
      }
     ],
     "blob_count": 0
    },
-   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kami-garden-world-map-editor.png?v=5760c4dbb344",
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kami-garden-world-map-editor.png?v=5d7cc1911b50",
    "icon_source": "release"
   },
   {
