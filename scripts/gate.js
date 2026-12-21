@@ -80,6 +80,7 @@ async function main() {
   const sourceVersioned = process.env.SOURCE_VERSIONED === "true";
   const downloadUrl = releaseUrls(releasesRepo, version, tag).file(asset);
   const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
+  const webUrl = /^https:\/\//.test(process.env.WEB_URL || "") ? process.env.WEB_URL : "";
   const failures = [];
   const check = (ok, label, detail) => {
     console.log(`${ok ? "PASS" : "FAIL"} ${label}${detail ? ` — ${detail}` : ""}`);
@@ -112,6 +113,7 @@ async function main() {
     check(cmp >= 0, "manifest version not behind the release", `manifest=${manifest.version} release=${version}`);
     check(entry?.registered?.version === version && entry?.registered?.tag === tag, "registry registered", `registry=${entry?.registered?.version || "(none)"} expected=${version}`);
   }
+  if (manifest && webUrl && !sourceVersioned) check(manifest.web?.url === webUrl && manifest.web?.status === "live", "manifest web live", `manifest=${manifest.web?.url || "(none)"} ${manifest.web?.status || ""} expected=${webUrl} live`);
   if (manifest && releasesRepo) check(manifest.public_repo === releasesRepo, "manifest public_repo", `manifest=${manifest.public_repo} expected=${releasesRepo}`);
   // Download links + checksum file names must be this version's (a stale link = the old installer).
   if (!sourceVersioned) for (const r of checkDownloads(manifest, { releasesRepo, version, tag, assets: assetList(assetPattern, process.env.EXTRA_ASSETS, version) })) check(r.ok, r.label, r.detail);
@@ -142,6 +144,11 @@ async function main() {
       `row=${plainText(appRow.properties["Version"])} expected=${version}`);
     check(plainText(appRow.properties[downloadProp]) === downloadUrl, `Apps row ${downloadProp}`,
       `row=${plainText(appRow.properties[downloadProp]) || "(empty)"} expected=${downloadUrl}`);
+    // The web face (registrar.js sets WEB_URL when the public release carries the web zip the publisher read back).
+    if (webUrl) {
+      check(plainText(appRow.properties["Web App"]) === "Yes", "Apps row Web App", `row=${plainText(appRow.properties["Web App"]) || "(empty)"} expected=Yes`);
+      check(plainText(appRow.properties["Web App Link"]) === webUrl, "Apps row Web App Link", `row=${plainText(appRow.properties["Web App Link"]) || "(empty)"} expected=${webUrl}`);
+    }
   }
 
   if (failures.length) {
