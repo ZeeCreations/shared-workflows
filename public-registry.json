@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T00:31:21.105Z",
+ "generated_at": "2026-12-21T01:20:42.888Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -242,10 +242,34 @@
     "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/",
     "assets": [
      {
-      "name": "version.json",
-      "size": 759,
-      "digest": "sha256:57062518c37aee9d453ce72794e42d4cf23a4c83fffa5a4a290774a789d0b372",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/version.json"
+      "name": "KamiGarden-1.2.3554-delta-from-1.2.3551.kgdelta",
+      "size": 4983356,
+      "digest": "sha256:3cb35b471f809eb00bfe82cdab6f3a2e6ffbef843232a9252863027ebce23eea",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-delta-from-1.2.3551.kgdelta"
+     },
+     {
+      "name": "KamiGarden-1.2.3554-delta-from-1.2.3552.kgdelta",
+      "size": 2841975,
+      "digest": "sha256:3173c8187f4e81eca1fa89fe94c0680bef053364b8a4ada1bff125c792e6a625",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-delta-from-1.2.3552.kgdelta"
+     },
+     {
+      "name": "KamiGarden-1.2.3554-delta-from-1.2.3553.kgdelta",
+      "size": 2445371,
+      "digest": "sha256:8a05347e570c724128c607ddccd17f1833c8538445b23f05301bdff7950c96ff",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-delta-from-1.2.3553.kgdelta"
+     },
+     {
+      "name": "KamiGarden-1.2.3554-mac.zip",
+      "size": 167478303,
+      "digest": "sha256:452f18fba6b699a26fe61d73737e23db91d43d183a585ea0e3d9ad6bc2cdb8a1",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-mac.zip"
+     },
+     {
+      "name": "KamiGarden-1.2.3554-web.zip",
+      "size": 116868467,
+      "digest": "sha256:8597514bcc777de252fe417f8ffbda8148b90febed2da1c034597d7232f4ae9e",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-web.zip"
      },
      {
       "name": "KamiGarden-1.2.3554-windows.zip",
@@ -254,10 +278,10 @@
       "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-windows.zip"
      },
      {
-      "name": "KamiGarden-1.2.3554-web.zip",
-      "size": 116868467,
-      "digest": "sha256:8597514bcc777de252fe417f8ffbda8148b90febed2da1c034597d7232f4ae9e",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-web.zip"
+      "name": "version.json",
+      "size": 759,
+      "digest": "sha256:57062518c37aee9d453ce72794e42d4cf23a4c83fffa5a4a290774a789d0b372",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/version.json"
      }
     ],
     "blob_count": 0
@@ -1005,7 +1029,29 @@
     "status": "Current",
     "protocol": "app-library/1.0",
     "public_repo": "arpeggi5150/Brain-Garden-Releases",
-    "data_dirs": [],
+    "install": {
+     "method": "installer",
+     "silentArgs": "/S",
+     "note": "Windows Brain-Garden-<version>-win-x64.exe (NSIS, per-user; /S silent, /D=<dir> install folder). Mac Brain-Garden-<version>-mac-arm64.dmg (Apple silicon) or -mac-x64.dmg (Intel): copy Brain Garden.app to /Applications. From arpeggi5150/Brain-Garden-Releases."
+    },
+    "launch": {
+     "command": "Brain Garden.exe",
+     "mac": "open -a \"Brain Garden\""
+    },
+    "entry": {
+     "file": "Brain Garden.exe",
+     "mac": "Brain Garden.app"
+    },
+    "update": {
+     "method": "installer",
+     "check": "github-release",
+     "note": "No in-app updater yet (ZeeCreations/Brain-Garden issue #7, items 3-5): install the newer installer over the old one; data_dirs are never touched."
+    },
+    "requires": [],
+    "data_dirs": [
+     "%APPDATA%/Brain Garden",
+     "~/Library/Application Support/Brain Garden"
+    ],
     "exception": null
    },
    "release": {
