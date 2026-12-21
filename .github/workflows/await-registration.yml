@@ -38,9 +38,12 @@ jobs:
           repository: ZeeCreations/shared-workflows
           ref: main
           path: pipeline
+          # Non-cone mode: cone mode takes folders only, and git 2.5x stops at the file entry
+          # ("fatal: 'package.json' is not a directory", Grabber run 50712846317, Dec 21 2026).
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            scripts
-            package.json
+            /scripts/
+            /package.json
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
