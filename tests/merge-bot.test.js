@@ -168,7 +168,7 @@ function fake({ prs = {}, timelines = {}, runs = [], killIssues = [], remaining 
       return reply(mergeStatus === 200 ? 409 : mergeStatus, { message: "Head branch was modified" });
     }
     if ((m = /\/repos\/(.+)\/pulls\/(\d+)\/files/.exec(url))) return reply(200, files);
-    if (/\/activity\?/.test(url)) { const k = Object.keys(prs)[0]; return reply(200, [{ after: pushSha || prs[k].head.sha, timestamp: pushAt }]); }
+    if (/\/activity\?/.test(url)) { const k = Object.keys(prs)[0]; return reply(200, [{ after: pushSha || prs[k].head.sha, timestamp: pushAt, activity_type: "push" }]); }
     if ((m = /\/repos\/(.+)\/pulls\/(\d+)$/.exec(url))) {
       const k = `${m[1]}#${m[2]}`; prReads[k] = (prReads[k] || 0) + 1;
       if (headAfter && prReads[k] > 1 && headAfter[k]) prs[k].head = { ...prs[k].head, sha: headAfter[k] };
@@ -238,6 +238,13 @@ test("run: head moved between gates and merge → start over, no merge", async (
   assert.match(out.results.at(-1).reason, /head moved/);
   assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
 });
+test("run: a 404 listing with a fresh token is retried once (real Dec 20 dry-run, Brain-Garden/SchoolOfLife)", async () => {
+  const f = fake(ready());
+  let first = true;
+  const gh = { ...f.gh, request: async (m, u, o) => { if (first && /pulls\?state=open/.test(u)) { first = false; return { status: 404, json: {}, text: "" }; } return f.gh.request(m, u, o); } };
+  const out = await B.runRepo(REPO, deps(f, { gh, sleep: async () => {} }));
+  assert.strictEqual(out.results[0].decision, "would-merge");
+});
 test("run: shared-workflows self-merge refused; unlisted repo ignored", async () => {
   const f = fake();
   const out = await B.runRepo("ZeeCreations/shared-workflows", deps(f));
@@ -296,9 +303,13 @@ test("audit: one create-only file per record (no sha, never overwrites)", async 
   await assert.rejects(B.contentsAudit(exists, { repo: "ZeeCreations/merge-bot-audit", path: "ledger" }).append({ repo: REPO, pr: 1, decision: "x" }), /audit write HTTP 422/);
 });
 test("Fable M1: head pushed after the label (backdated commit) is refused by server push time", async () => {
-  assert.ok(B.pushGate(pr(), [{ after: HEAD, timestamp: "2026-12-20T10:30:00Z" }], "2026-12-20T11:00:00Z").ok);
-  assert.match(B.pushGate(pr(), [{ after: HEAD, timestamp: "2026-12-20T11:30:00Z" }], "2026-12-20T11:00:00Z").reason, /pushed after the queue label/);
-  assert.match(B.pushGate(pr(), [{ after: "b".repeat(40), timestamp: "2026-12-20T10:00:00Z" }], "2026-12-20T11:00:00Z").reason, /latest push/);
+  const a = (after, timestamp, activity_type = "push") => [{ after, timestamp, activity_type }];
+  assert.ok(B.pushGate(pr(), a(HEAD, "2026-12-20T10:30:00Z"), "2026-12-20T11:00:00Z").ok);
+  assert.ok(B.pushGate(pr(), a(HEAD, "2026-12-20T10:30:00Z", "branch_creation"), "2026-12-20T11:00:00Z").ok, "a branch's first push (real RoomPerfect#4 dry-run)");
+  assert.ok(B.pushGate(pr(), a(HEAD, "2026-12-20T10:30:00Z", "force_push"), "2026-12-20T11:00:00Z").ok);
+  assert.match(B.pushGate(pr(), a(HEAD, "2026-12-20T10:30:00Z", "branch_deletion"), "2026-12-20T11:00:00Z").reason, /not a push/);
+  assert.match(B.pushGate(pr(), a(HEAD, "2026-12-20T11:30:00Z"), "2026-12-20T11:00:00Z").reason, /pushed after the queue label/);
+  assert.match(B.pushGate(pr(), a("b".repeat(40), "2026-12-20T10:00:00Z"), "2026-12-20T11:00:00Z").reason, /latest push/);
   const f = fake({ ...ready(), pushAt: "2026-12-20T12:00:00Z" });
   const out = await B.runRepo(REPO, deps(f, { cfg: live() }));
   assert.match(out.results[0].reason, /pushed after the queue label/);
