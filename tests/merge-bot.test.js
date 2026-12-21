@@ -14,7 +14,7 @@ const cfg = (extra = {}) => ({
 });
 const pr = (n = 1, extra = {}) => ({
   number: n, state: "open", draft: false, merged: false, body: "", mergeable: true, mergeable_state: "clean",
-  labels: [{ name: "merge-queue" }], head: { sha: HEAD, repo: { full_name: REPO } }, base: { ref: "main", repo: { full_name: REPO } }, ...extra,
+  labels: [{ name: "merge-queue" }], head: { sha: HEAD, ref: "feature", repo: { full_name: REPO } }, base: { ref: "main", repo: { full_name: REPO } }, ...extra,
 });
 const committed = (sha = HEAD, date = "2026-12-20T10:00:00Z") => ({ event: "committed", sha, committer: { date } });
 const labeled = (who = "arpeggi5150", at = "2026-12-20T11:00:00Z", name = "merge-queue") => ({ event: "labeled", actor: { login: who }, label: { name }, created_at: at });
@@ -106,7 +106,7 @@ test("mergeable: null defers, conflict blocks, only clean passes", () => {
 });
 
 // ---------- checks ----------
-const cg = (runs, extra = {}) => B.checksGate({ headSha: HEAD, runs, statuses: [], files: ["src/a.js"], rc: { ...rc(), ...extra } });
+const cg = (runs, extra = {}) => B.checksGate({ headSha: HEAD, runs, statuses: [], files: [{ filename: "src/a.js", status: "modified" }], rc: { ...rc(), ...extra } });
 test("checks: green passes; red, queued, missing block or wait", () => {
   assert.ok(cg([run()]).ok);
   assert.match(cg([run({ conclusion: "failure" })]).reason, /failure/);
@@ -136,7 +136,7 @@ test("checks: run on another commit blocks", () => {
   assert.match(cg([run({ head_sha: "c".repeat(40) })]).reason, /another commit/);
 });
 test("checks: empty config fails closed except explicit docs-only", () => {
-  const x = (files, docs) => B.checksGate({ headSha: HEAD, runs: [], statuses: [], files, rc: { allowed_bases: ["main"], required_checks: [], docs_only_paths: docs } });
+  const x = (names, docs) => B.checksGate({ headSha: HEAD, runs: [], statuses: [], files: names.map((filename) => ({ filename, status: "modified" })), rc: { allowed_bases: ["main"], required_checks: [], docs_only_paths: docs } });
   assert.match(x(["README.md"], undefined).reason, /fail closed/);
   assert.ok(x(["README.md", "docs/a/b.md"], ["*.md", "docs/**"]).ok);
   assert.match(x(["README.md", "src/x.js"], ["*.md", "docs/**"]).reason, /fail closed/);
@@ -151,7 +151,7 @@ test("checks: legacy status only by named creator", () => {
 });
 
 // ---------- whole run over a fake GitHub ----------
-function fake({ prs = {}, timelines = {}, runs = [], killIssues = [], remaining = 4000, mergeStatus = 200, onMerge, headAfter } = {}) {
+function fake({ prs = {}, timelines = {}, runs = [], killIssues = [], remaining = 4000, mergeStatus = 200, onMerge, headAfter, files = [{ filename: "src/a.js", status: "modified" }], pushAt = "2026-12-20T10:30:00Z", pushSha, changeAfter } = {}) {
   const calls = [];
   const rate = { remaining, reset: 1, limit: 5000 };
   let prReads = {};
@@ -167,10 +167,12 @@ function fake({ prs = {}, timelines = {}, runs = [], killIssues = [], remaining 
       if (mergeStatus === 200 && opts.body.sha === p.head.sha) { p.merged = true; p.state = "closed"; p.merge_commit_sha = "m".repeat(40); return reply(200, { merged: true }); }
       return reply(mergeStatus === 200 ? 409 : mergeStatus, { message: "Head branch was modified" });
     }
-    if ((m = /\/repos\/(.+)\/pulls\/(\d+)\/files/.exec(url))) return reply(200, [{ filename: "src/a.js" }]);
+    if ((m = /\/repos\/(.+)\/pulls\/(\d+)\/files/.exec(url))) return reply(200, files);
+    if (/\/activity\?/.test(url)) { const k = Object.keys(prs)[0]; return reply(200, [{ after: pushSha || prs[k].head.sha, timestamp: pushAt }]); }
     if ((m = /\/repos\/(.+)\/pulls\/(\d+)$/.exec(url))) {
       const k = `${m[1]}#${m[2]}`; prReads[k] = (prReads[k] || 0) + 1;
       if (headAfter && prReads[k] > 1 && headAfter[k]) prs[k].head = { ...prs[k].head, sha: headAfter[k] };
+      if (changeAfter && prReads[k] > 1 && changeAfter[k]) Object.assign(prs[k], changeAfter[k]);
       return prs[k] ? reply(200, JSON.parse(JSON.stringify(prs[k]))) : reply(404, {});
     }
     if ((m = /\/repos\/(.+)\/issues\/(\d+)\/timeline/.exec(url))) return reply(200, timelines[`${m[1]}#${m[2]}`] || []);
@@ -282,20 +284,58 @@ test("run: rate reserve stops the repo before it starves the publisher", async (
   assert.match(out.results.at(-1).reason, /rate reserve/);
   assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
 });
-test("audit: contents ledger appends with the file sha and retries a conflict", async () => {
+test("audit: one create-only file per record (no sha, never overwrites)", async () => {
   const puts = [];
-  let file = { content: Buffer.from('{"a":1}\n').toString("base64"), sha: "s1" };
-  let conflictOnce = true;
-  const gh = { request: async (m, url, o) => {
-    if (m === "GET") return { status: 200, json: file };
-    puts.push(o.body);
-    if (conflictOnce) { conflictOnce = false; return { status: 409 }; }
-    file = { content: o.body.content, sha: "s2" }; return { status: 200 };
-  } };
-  await B.contentsAudit(gh, { repo: "ZeeCreations/audit", path: "a.jsonl" }).append({ repo: REPO, pr: 1, decision: "merged" });
-  assert.strictEqual(puts.length, 2);
-  assert.strictEqual(puts[1].sha, "s1");
-  assert.strictEqual(Buffer.from(file.content, "base64").toString(), '{"a":1}\n{"repo":"ZeeCreations/App","pr":1,"decision":"merged"}\n');
+  const gh = { request: async (m, url, o) => { puts.push([m, url, o.body]); return { status: 201 }; } };
+  await B.contentsAudit(gh, { repo: "ZeeCreations/merge-bot-audit", path: "ledger" }).append({ ts: "2026-12-21T01:02:03.000Z", repo: REPO, pr: 1, decision: "merged" });
+  assert.strictEqual(puts.length, 1);
+  assert.match(puts[0][1], /^\/repos\/ZeeCreations\/merge-bot-audit\/contents\/ledger\/2026-12-21\/2026-12-21T01-02-03-000Z-App-1-[0-9a-f]{16}\.json$/);
+  assert.strictEqual(puts[0][2].sha, undefined);
+  assert.strictEqual(Buffer.from(puts[0][2].content, "base64").toString(), '{"ts":"2026-12-21T01:02:03.000Z","repo":"ZeeCreations/App","pr":1,"decision":"merged"}\n');
+  const exists = { request: async () => ({ status: 422 }) };
+  await assert.rejects(B.contentsAudit(exists, { repo: "ZeeCreations/merge-bot-audit", path: "ledger" }).append({ repo: REPO, pr: 1, decision: "x" }), /audit write HTTP 422/);
+});
+test("Fable M1: head pushed after the label (backdated commit) is refused by server push time", async () => {
+  assert.ok(B.pushGate(pr(), [{ after: HEAD, timestamp: "2026-12-20T10:30:00Z" }], "2026-12-20T11:00:00Z").ok);
+  assert.match(B.pushGate(pr(), [{ after: HEAD, timestamp: "2026-12-20T11:30:00Z" }], "2026-12-20T11:00:00Z").reason, /pushed after the queue label/);
+  assert.match(B.pushGate(pr(), [{ after: "b".repeat(40), timestamp: "2026-12-20T10:00:00Z" }], "2026-12-20T11:00:00Z").reason, /latest push/);
+  const f = fake({ ...ready(), pushAt: "2026-12-20T12:00:00Z" });
+  const out = await B.runRepo(REPO, deps(f, { cfg: live() }));
+  assert.match(out.results[0].reason, /pushed after the queue label/);
+  assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+});
+test("Fable M2: decorated Merge-After markers fail closed", () => {
+  const o = { org: "ZeeCreations", self: { repo: REPO, number: 5 } };
+  for (const b of ["- Merge-After: ZeeCreations/x#5", "> Merge-After: ZeeCreations/x#5", "**Merge-After:** ZeeCreations/x#5", "`Merge-After: ZeeCreations/x#5`", "Depends: Merge-After: ZeeCreations/x#5"]) {
+    assert.strictEqual(B.parseMergeAfter(b, o).kind, "block", b);
+  }
+});
+test("Fable M5: PRs touching .github/ are never bot-merged (incl. renames out of it)", async () => {
+  assert.match(B.filesGate([{ filename: ".github/workflows/mac.yml", status: "modified" }]).reason, /\.github/);
+  assert.match(B.filesGate([{ filename: "x.yml", previous_filename: ".github/workflows/mac.yml", status: "renamed" }]).reason, /\.github/);
+  const f = fake({ ...ready(), files: [{ filename: ".github/workflows/mac.yml", status: "modified" }] });
+  const out = await B.runRepo(REPO, deps(f, { cfg: live() }));
+  assert.match(out.results[0].reason, /never by the bot/);
+});
+test("Fable S1: docs-only refuses renames and deletions", () => {
+  assert.ok(!B.docsOnly([{ filename: "docs/app.js", previous_filename: "src/app.js", status: "renamed" }], ["docs/**"]));
+  assert.ok(!B.docsOnly([{ filename: "docs/a.md", status: "removed" }], ["docs/**"]));
+  assert.ok(B.docsOnly([{ filename: "docs/a.md", status: "added" }], ["docs/**"]));
+});
+test("Fable S2: hold, unqueue or body edit during the run stops the merge", async () => {
+  for (const [ch, re] of [[{ labels: [{ name: "merge-queue" }, { name: "hold" }] }, /hold/], [{ labels: [] }, /queue label removed/], [{ body: "Merge-After: ZeeCreations/App#9" }, /body changed/], [{ draft: true }, /draft/]]) {
+    const f = fake({ ...ready(), changeAfter: { [`${REPO}#1`]: ch } });
+    const out = await B.runRepo(REPO, deps(f, { cfg: live() }));
+    assert.match(out.results.at(-1).reason, re);
+    assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+  }
+});
+test("Fable S3: audit failure after a merge is reported as merge-failed (trips the breaker)", async () => {
+  let n = 0;
+  const a = { async append() { if (++n === 2) throw new Error("ledger down"); } };
+  const out = await B.runRepo(REPO, deps(fake(ready()), { cfg: live(), audit: a }));
+  assert.strictEqual(out.results.at(-1).decision, "merge-failed");
+  assert.match(out.results.at(-1).reason, /merged as m+, but the audit record after the merge failed/);
 });
 test("glob", () => {
   assert.ok(B.globRe("*.md").test("README.md")); assert.ok(!B.globRe("*.md").test("docs/a.md"));

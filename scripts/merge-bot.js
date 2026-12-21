@@ -25,7 +25,7 @@ function validateConfig(cfg) {
   if (!Array.isArray(cfg.queue_actors) || !cfg.queue_actors.length) errs.push("queue_actors must name at least one login");
   if (!(Number(cfg.rate?.reserve) > 0)) errs.push("rate.reserve must be a positive number");
   if (cfg.mode === "live" && !cfg.audit?.store) errs.push("live mode needs audit.store (the append-only audit ledger)");
-  if (cfg.audit?.store && !(cfg.audit.store.type === "github-contents" && /^[^/]+\/[^/]+$/.test(cfg.audit.store.repo || "") && cfg.audit.store.path)) errs.push("audit.store must be { type: github-contents, repo, path }");
+  if (cfg.audit?.store && !(cfg.audit.store.type === "github-contents" && /^[^/]+\/[^/]+$/.test(cfg.audit.store.repo || "") && cfg.audit.store.path)) errs.push("audit.store must be { type: github-contents, repo, path (a folder) }");
   for (const [repo, rc] of Object.entries(cfg.repos || {})) {
     if (!repo.startsWith(`${cfg.org}/`)) errs.push(`${repo}: not in ${cfg.org}`);
     if (!Array.isArray(rc.allowed_bases) || !rc.allowed_bases.length) errs.push(`${repo}: allowed_bases is empty`);
@@ -61,12 +61,12 @@ const MERGE_AFTER = /^Merge-After: ([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)#([1-9][0-9
 
 /** Predecessor marker in a PR body. One predecessor at most; anything odd fails closed. */
 function parseMergeAfter(body, { org, self }) {
-  const lines = String(body || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => /^merge[-_ ]?after\b/i.test(l));
+  const lines = String(body || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => /merge[-_ ]?after/i.test(l)); // anywhere on the line: a decorated marker must not fail open
   if (!lines.length) return OK({ ref: null });
   const refs = [];
   for (const l of lines) {
     const m = MERGE_AFTER.exec(l);
-    if (!m) return STOP("block", `malformed Merge-After line: "${l.slice(0, 120)}" (expected "Merge-After: ${org}/<repo>#<number>")`);
+    if (!m) return STOP("block", `malformed Merge-After line (expected exactly "Merge-After: ${org}/<repo>#<number>" on its own line)`);
     if (lc(m[1]) !== lc(org)) return STOP("block", `Merge-After points outside ${org}: ${m[1]}/${m[2]}#${m[3]}`);
     refs.push({ repo: `${m[1]}/${m[2]}`, number: Number(m[3]) });
   }
@@ -137,6 +137,18 @@ function queueGate(pr, timeline, cfg) {
   return OK({ queued_by: q.actor.login, queued_at: q.created_at });
 }
 
+/**
+ * Server-side proof that the head was pushed before the label: the branch's latest push activity (GitHub's own
+ * timestamp, which the pusher cannot set) must be the head SHA and must be older than the queue label.
+ */
+function pushGate(pr, activity, queuedAt) {
+  const last = activity[0];
+  if (!last) return STOP("wait", "no push activity for the head branch yet");
+  if (last.after !== pr.head.sha) return STOP("block", `latest push on ${pr.head.ref} is ${String(last.after).slice(0, 7)}, not head ${pr.head.sha.slice(0, 7)}: re-queue after the last push`);
+  if (Date.parse(last.timestamp) >= Date.parse(queuedAt)) return STOP("block", "head was pushed after the queue label: re-queue the new head");
+  return OK({ pushed_at: last.timestamp });
+}
+
 // ---------- pull request state ----------
 
 function prGate(pr, cfg, rc) {
@@ -154,6 +166,20 @@ function mergeableGate(pr) {
   if (pr.mergeable === false || pr.mergeable_state === "dirty") return STOP("block", "merge conflict");
   if (pr.mergeable_state !== "clean") return STOP("block", `mergeable_state is ${pr.mergeable_state}, not clean`);
   return OK();
+}
+
+// ---------- changed files ----------
+
+/** Workflow or CI changes can rewrite the very checks that gate them: never bot-merged (Claude merges those by hand). */
+function filesGate(files) {
+  const touched = files.filter((f) => [f.filename, f.previous_filename].some((n) => n && /^\.github\//.test(n)));
+  if (touched.length) return STOP("block", `changes .github/ (${touched.length} file(s)): workflow changes are merged by hand, never by the bot`);
+  return OK();
+}
+
+/** Docs-only needs every file added or modified (no renames or deletions) and matching the docs paths. */
+function docsOnly(files, globs) {
+  return globs.length > 0 && files.length > 0 && files.every((f) => ["added", "modified"].includes(f.status) && !f.previous_filename && matchesAny(f.filename, globs));
 }
 
 // ---------- checks ----------
@@ -179,7 +205,7 @@ function checksGate({ headSha, runs, statuses, files, rc }) {
   const req = rc.required_checks || [];
   if (!req.length) {
     const docs = rc.docs_only_paths || [];
-    if (docs.length && files.length && files.every((f) => matchesAny(f, docs))) return OK({ checks: [], policy: "docs-only" });
+    if (docsOnly(files, docs)) return OK({ checks: [], policy: "docs-only" });
     return STOP("block", "no required checks configured for this repo, and not a docs-only change (fail closed)");
   }
   const seen = [];
@@ -259,20 +285,20 @@ async function killSwitch(cfg, control) {
 
 // ---------- audit ----------
 
-/** Append-only ledger as JSON lines in a private repo file, via the contents API (no force-push possible). */
+/**
+ * Audit ledger in a private repo: one create-only file per record (PUT without sha, so an existing record can never
+ * be overwritten through this path), named by time, repo, PR and a hash of the record.
+ */
 function contentsAudit(gh, store) {
+  const crypto = require("node:crypto");
   return {
     async append(rec) {
-      const line = JSON.stringify(rec) + "\n";
-      for (let a = 0; a < 3; a++) {
-        const cur = await gh.request("GET", `/repos/${store.repo}/contents/${store.path}`);
-        if (cur.status !== 200 && cur.status !== 404) throw new Error(`audit read HTTP ${cur.status}`);
-        const old = cur.status === 200 ? Buffer.from(cur.json.content, "base64").toString("utf8") : "";
-        const put = await gh.request("PUT", `/repos/${store.repo}/contents/${store.path}`, { body: { message: `audit: ${rec.repo}#${rec.pr} ${rec.decision}`, content: Buffer.from(old + line).toString("base64"), ...(cur.status === 200 ? { sha: cur.json.sha } : {}) } });
-        if (put.status === 200 || put.status === 201) return;
-        if (put.status !== 409) throw new Error(`audit write HTTP ${put.status}`);
-      }
-      throw new Error("audit write kept conflicting");
+      const body = JSON.stringify(rec) + "\n";
+      const h = crypto.createHash("sha256").update(body).digest("hex").slice(0, 16);
+      const ts = String(rec.ts || new Date().toISOString()).replace(/[:.]/g, "-");
+      const file = `${store.path.replace(/\/$/, "")}/${ts.slice(0, 10)}/${ts}-${rec.repo.split("/")[1]}-${rec.pr ?? "repo"}-${h}.json`;
+      const put = await gh.request("PUT", `/repos/${store.repo}/contents/${file}`, { body: { message: `audit: ${rec.repo}#${rec.pr ?? "-"} ${rec.decision}`, content: Buffer.from(body).toString("base64") } });
+      if (put.status !== 201) throw new Error(`audit write HTTP ${put.status} (${file})`);
     },
   };
 }
@@ -322,6 +348,10 @@ async function runRepo(repo, deps) {
       if (tl.status !== 200) { await record({ ...base, decision: "blocked", reason: `timeline HTTP ${tl.status}` }); continue; }
       const q = queueGate(pr, tl.items, cfg);
       if (!q.ok) { await record({ ...base, decision: q.kind === "wait" ? "waiting" : q.kind === "skip" ? "skipped" : "blocked", reason: q.reason }); continue; }
+      const act = await gh.request("GET", `/repos/${repo}/activity?ref=${encodeURIComponent(`refs/heads/${pr.head.ref}`)}&activity_type=push&direction=desc&per_page=1`);
+      if (act.status !== 200) { await record({ ...base, decision: "blocked", reason: `push activity could not be read (HTTP ${act.status})` }); continue; }
+      const pg = pushGate(pr, act.json, q.queued_at);
+      if (!pg.ok) { await record({ ...base, decision: pg.kind === "wait" ? "waiting" : "blocked", reason: pg.reason }); continue; }
       const m = mergeableGate(pr);
       if (!m.ok) { await record({ ...base, decision: m.kind === "wait" ? "waiting" : "blocked", reason: m.reason, queued_by: q.queued_by }); continue; }
       const p = await predecessorGate(pr, cfg, getPr);
@@ -331,7 +361,9 @@ async function runRepo(repo, deps) {
       const st = (rc.required_checks || []).some((x) => x.status) ? await gh.request("GET", `/repos/${repo}/commits/${pr.head.sha}/statuses?per_page=100`) : { status: 200, json: [] };
       const files = await gh.all(`/repos/${repo}/pulls/${n}/files`, 30);
       if (runs.status !== 200 || st.status !== 200 || files.status !== 200) { await record({ ...base, decision: "blocked", reason: "checks or files could not be read" }); continue; }
-      const c = checksGate({ headSha: pr.head.sha, runs: runs.items, statuses: st.json, files: files.items.map((f) => f.filename), rc });
+      const fg = filesGate(files.items);
+      if (!fg.ok) { await record({ ...base, decision: "blocked", reason: fg.reason }); continue; }
+      const c = checksGate({ headSha: pr.head.sha, runs: runs.items, statuses: st.json, files: files.items, rc });
       if (!c.ok) { await record({ ...base, decision: c.kind === "wait" ? "waiting" : "blocked", reason: c.reason, predecessor: p.predecessor }); continue; }
 
       // Every gate passed. Re-check what can change in between, write the audit record, then merge the pinned head.
@@ -339,13 +371,17 @@ async function runRepo(repo, deps) {
       if (ks2.on) { await record({ ...base, decision: "stopped", reason: `kill switch: ${ks2.why}` }); break; }
       const again = await getPr(repo, n);
       if (!again || again.head.sha !== pr.head.sha) { await record({ ...base, decision: "waiting", reason: "head moved during the run: start over next run" }); break; }
+      const g2 = prGate(again, cfg, rc);
+      const stillQueued = (again.labels || []).some((l) => l.name === cfg.queue_label);
+      if (!g2.ok || !stillQueued || String(again.body || "") !== String(pr.body || "")) { await record({ ...base, decision: "waiting", reason: !g2.ok ? `changed during the run: ${g2.reason}` : !stillQueued ? "queue label removed during the run" : "body changed during the run: start over next run" }); break; }
       const ready = { ...base, queued_by: q.queued_by, checks: c.checks, policy: c.policy || "required-checks", predecessor: p.predecessor, merge_method: rc.merge_method || "squash" };
       if (cfg.mode !== "live") { await record({ ...ready, decision: "would-merge", reason: "all gates pass (dry-run: nothing merged)" }); break; }
       try { await record({ ...ready, decision: "merging", reason: "all gates pass" }); } catch (e) { results.push({ ...ready, decision: "blocked", reason: `audit write failed, merge not attempted: ${e.message}` }); break; }
       const mr = await gh.request("PUT", `/repos/${repo}/pulls/${n}/merge`, { body: { sha: pr.head.sha, merge_method: rc.merge_method || "squash" } });
       const back = await getPr(repo, n);
-      if (mr.status === 200 && back?.merged === true) await record({ ...ready, decision: "merged", merge_commit: back.merge_commit_sha });
-      else await record({ ...ready, decision: "merge-failed", reason: `HTTP ${mr.status}: ${String(mr.json?.message || mr.text).slice(0, 200)}`, merged: back?.merged === true });
+      const okMerge = mr.status === 200 && back?.merged === true;
+      const after = okMerge ? { ...ready, decision: "merged", merge_commit: back.merge_commit_sha } : { ...ready, decision: "merge-failed", reason: `HTTP ${mr.status}: ${String(mr.json?.message || mr.text).slice(0, 200)}`, merged: back?.merged === true };
+      try { await record(after); } catch (e) { results.push({ ...after, decision: "merge-failed", reason: `${okMerge ? `merged as ${back.merge_commit_sha}` : after.reason}, but the audit record after the merge failed: ${e.message}` }); }
       break; // one merge per repo per run
     }
   } catch (e) {
@@ -420,4 +456,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
 
-module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush };
+module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush, filesGate, docsOnly, pushGate };
