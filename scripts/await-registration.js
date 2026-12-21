@@ -3,7 +3,7 @@
 // check-registration.yml: it holds no Vault or Notion token. It waits until the PUBLIC registry (no sign-in) shows this
 // app at this version with this release, which happens only after the central registrar registered it AND read it back
 // (manifest, registry, Projects row, Apps row). Fails the release run when that does not happen in time.
-// Env: APP_SLUG (required), VERSION (default: ./package.json version), TIMEOUT_MIN (default 40), EVERY_S (default 60),
+// Env: APP_SLUG (required), VERSION (default: ./package.json version, else git HEAD:package.json), TIMEOUT_MIN (default 40), EVERY_S (default 60),
 //      PUBLIC_REGISTRY (default the shared-workflows registry branch file).
 const fs = require("fs");
 const URL_DEFAULT = "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json";
@@ -29,11 +29,22 @@ function registeredIn(doc, id, version) {
   return { ok: true, words: `${id} ${tag}: registered and read back (public registry generated ${doc.generated_at})` };
 }
 
+/** The caller's package.json version. A self-hosted runner can leave the caller's workspace as a sparse checkout
+ * without package.json (PatchPerfect run 50748534888, Weather/Level/World releases: "ENOENT ... package.json"), so
+ * fall back to the committed file, which git can always read. */
+function callerVersion(read = (f) => fs.readFileSync(f, "utf8"), gitShow = (spec) => require("child_process").execFileSync("git", ["show", spec], { encoding: "utf8" })) {
+  let text;
+  try { text = read("package.json"); } catch { text = gitShow("HEAD:package.json"); }
+  const v = String(JSON.parse(text).version || "").trim();
+  if (!v) throw new Error("the caller's package.json has no version: pass the version input");
+  return v;
+}
+
 async function main() {
   const id = (process.env.APP_SLUG || "").trim();
   if (!id) throw new Error("APP_SLUG is required");
   let version = (process.env.VERSION || "").trim();
-  if (!version) version = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+  if (!version) version = callerVersion();
   const url = process.env.PUBLIC_REGISTRY || URL_DEFAULT;
   const until = Date.now() + Number(process.env.TIMEOUT_MIN || 40) * 60000, every = Number(process.env.EVERY_S || 60) * 1000;
   for (let n = 1; ; n++) {
@@ -51,5 +62,5 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn };
+module.exports = { registeredIn, callerVersion };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
