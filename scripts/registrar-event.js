@@ -117,6 +117,13 @@ function fingerprintOf(text) {
   return m ? m[1] : "";
 }
 
+/** The version the app's Vault manifest is registered at ("" when unknown), for an "already-registered" ack. */
+function manifestVersion(vault, app) {
+  const reg = readJson(path.join(vault, "programs/software-registry.json"));
+  const e = (reg?.apps || []).find((x) => x.id === app);
+  const m = e ? readJson(path.join(vault, String(e.manifest_path || ""))) : null;
+  return m?.version ? String(m.version) : "";
+}
 function readJson(f) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } }
 function output(k, v) { if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`); console.log(`${k}=${v}`); }
 
@@ -142,6 +149,7 @@ function main() {
     const steps = JSON.parse(process.env.STEPS_JSON || "{}");
     const failures = collectFailures({ publisher: readJson("publisher-report.json"), registrar: readJson("registrar-report.json"), steps });
     const ack = buildAck({ app, tag, run: process.env.RUN_URL, at: new Date().toISOString(), source: process.env.EVENT_SOURCE || "", registrar: readJson("registrar-report.json"), publisher: readJson("publisher-report.json"), failures });
+    if (!ack.version) ack.version = manifestVersion(process.env.VAULT_DIR || "vault", app);
     const f = path.join(process.env.OUT_DIR || "out", ackPath(app, tag));
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, JSON.stringify(ack, null, 1) + "\n");
@@ -161,5 +169,5 @@ function main() {
   throw new Error(`usage: registrar-event.js event|ack|alert`);
 }
 
-module.exports = { parseEvent, ackPath, ackDecision, buildAck, normalizeReason, collectFailures, fingerprint, alertBody, fingerprintOf };
+module.exports = { manifestVersion, parseEvent, ackPath, ackDecision, buildAck, normalizeReason, collectFailures, fingerprint, alertBody, fingerprintOf };
 if (require.main === module) { try { main(); } catch (e) { console.log(`::error::${e.message}`); process.exit(1); } }
