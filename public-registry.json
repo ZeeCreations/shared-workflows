@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T08:07:04.729Z",
+ "generated_at": "2026-12-21T08:27:42.980Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-21",
  "count": 88,
@@ -2434,7 +2434,7 @@
     "id": "patchperfect",
     "name": "PatchPerfect",
     "kind": "electron",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Studio routing and presets: ports, cables, patchbay, signal flow, presets, scenes. Connects GearPerfect (what you own) and RoomPerfect (where it sits); cable length estimated from real distance. Three-core architecture locked Dec 10, 2026 (AI-Vault programs/roomperfect/architecture-cores-v1.md).",
     "genre": "Studio tools",
     "tags": [
@@ -2476,9 +2476,54 @@
     ],
     "exception": null
    },
-   "release": null,
-   "icon_source": "none",
-   "icon_note": "the manifest names assets/icon.png, which is not in the Vault folder programs/patchperfect/; no public release to read one from"
+   "release": {
+    "repo": "ZeeCreations/PatchPerfect-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-21T08:25:10Z",
+    "html_url": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "PatchPerfect-0.1.0-mac-arm64.dmg",
+      "size": 99570969,
+      "digest": "sha256:3b137c4eb2730cb6c4a62fa6ce74e4be2ff75a798853b9346ab678a257678e3a",
+      "browser_download_url": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/download/v0.1.0/PatchPerfect-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "PatchPerfect-0.1.0-win-x64.exe",
+      "size": 82168538,
+      "digest": "sha256:fb93fcf18601b51d5557598492b37a38554510845d6549544933c9e0395527b1",
+      "browser_download_url": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/download/v0.1.0/PatchPerfect-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "SHA256SUMS-mac-arm64.txt",
+      "size": 196,
+      "digest": "sha256:1d0b31f2cfa0a0996458cb3888ad402c98dd9240d06cae6bbac961bc38eb812f",
+      "browser_download_url": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-mac-arm64.txt"
+     },
+     {
+      "name": "SHA256SUMS-win-x64.txt",
+      "size": 192,
+      "digest": "sha256:b26d46789ca1a53e4e25323c208b20c17c90e324f5ae191b04b26df5d9ea9b03",
+      "browser_download_url": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/download/v0.1.0/SHA256SUMS-win-x64.txt"
+     },
+     {
+      "name": "update-manifest-mac-arm64.json",
+      "size": 19039,
+      "digest": "sha256:5aea78a05508f33d14508b8e2e842e430ffd0498d80958c636bb2d7c9ebca994",
+      "browser_download_url": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/download/v0.1.0/update-manifest-mac-arm64.json"
+     },
+     {
+      "name": "update-manifest-win-x64.json",
+      "size": 9163,
+      "digest": "sha256:7cb2ce59f143483bcef82db7c9a8beb0cca587dab7f39db1b366a5619eddd841",
+      "browser_download_url": "https://github.com/ZeeCreations/PatchPerfect-Releases/releases/download/v0.1.0/update-manifest-win-x64.json"
+     }
+    ],
+    "blob_count": 163
+   },
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/patchperfect.png?v=474c6968ec9c",
+   "icon_source": "release"
   },
   {
    "id": "gearperfect",
