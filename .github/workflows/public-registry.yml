@@ -288,7 +288,9 @@ jobs:
           echo "::error::A registration is missing or stale in the public registry Software Manager reads."; exit 1
       - name: Registration audit (Registrar step in every release workflow + read-back + Software Manager view)
         id: audit
-        if: ${{ always() && env.AUDIT == 'true' && steps.registrar.outcome != 'skipped' }}
+        # Every-program audit only on a full run: a run scoped to one app ("only" or a push) read back that app alone,
+        # so the all-programs table would list every other app as a gap and overwrite issue #38 with it.
+        if: ${{ always() && env.AUDIT == 'true' && needs.event.outputs.scoped != 'true' && steps.registrar.outcome != 'skipped' }}
         continue-on-error: true  # its own issue below; the job still fails at the end ("Audit gate")
         env:
           VAULT_DIR: vault
