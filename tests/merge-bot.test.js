@@ -1,0 +1,296 @@
+// node --test tests/merge-bot.test.js — the merge bot's gates and one-repo run over a fake GitHub, no network.
+const test = require("node:test");
+const assert = require("node:assert");
+const B = require("../scripts/merge-bot.js");
+
+const REPO = "ZeeCreations/App";
+const HEAD = "a".repeat(40);
+const cfg = (extra = {}) => ({
+  mode: "dry-run", kill_switch: false, kill_label: "merge-bot-stop", queue_label: "merge-queue", hold_label: "hold",
+  org: "ZeeCreations", self_repo: "ZeeCreations/shared-workflows", queue_actors: ["arpeggi5150"], rate: { reserve: 100 },
+  audit: { store: null }, board: { target: null },
+  repos: { [REPO]: { allowed_bases: ["main"], merge_method: "squash", required_checks: [{ name: "test", app_slug: "github-actions", app_id: 15368 }] } },
+  ...extra,
+});
+const pr = (n = 1, extra = {}) => ({
+  number: n, state: "open", draft: false, merged: false, body: "", mergeable: true, mergeable_state: "clean",
+  labels: [{ name: "merge-queue" }], head: { sha: HEAD, repo: { full_name: REPO } }, base: { ref: "main", repo: { full_name: REPO } }, ...extra,
+});
+const committed = (sha = HEAD, date = "2026-12-20T10:00:00Z") => ({ event: "committed", sha, committer: { date } });
+const labeled = (who = "arpeggi5150", at = "2026-12-20T11:00:00Z", name = "merge-queue") => ({ event: "labeled", actor: { login: who }, label: { name }, created_at: at });
+const run = (extra = {}) => ({ id: 1, name: "test", head_sha: HEAD, status: "completed", conclusion: "success", completed_at: "2026-12-20T10:30:00Z", app: { slug: "github-actions", id: 15368 }, ...extra });
+const rc = () => cfg().repos[REPO];
+
+// ---------- config ----------
+test("config: shipped config is valid, dry-run, and manages nothing yet", () => {
+  const shipped = require("../merge-bot/config.json");
+  assert.deepStrictEqual(B.validateConfig(shipped), []);
+  assert.strictEqual(shipped.mode, "dry-run");
+});
+test("config: live without an audit store is refused; bad check entries are refused", () => {
+  assert.match(B.validateConfig(cfg({ mode: "live" })).join(), /audit\.store/);
+  const bad = cfg(); bad.repos[REPO].required_checks = [{ name: "test" }];
+  assert.match(B.validateConfig(bad).join(), /app_slug/);
+  assert.match(B.validateConfig(cfg({ repos: { "Other/x": { allowed_bases: ["main"] } } })).join(), /not in ZeeCreations/);
+});
+test("enrollment: only listed repos, never shared-workflows", () => {
+  const c = cfg(); c.repos["ZeeCreations/shared-workflows"] = { allowed_bases: ["main"] };
+  assert.deepStrictEqual(B.managedRepos(c), [REPO]);
+});
+
+// ---------- Merge-After ----------
+test("Merge-After: strict syntax, org only, one predecessor", () => {
+  const o = { org: "ZeeCreations", self: { repo: REPO, number: 5 } };
+  assert.deepStrictEqual(B.parseMergeAfter("x\nMerge-After: ZeeCreations/Software-Manager#39\n", o).ref, { repo: "ZeeCreations/Software-Manager", number: 39 });
+  assert.strictEqual(B.parseMergeAfter("no marker", o).ref, null);
+  assert.match(B.parseMergeAfter("Merge-After: ZeeCreations/App #3", o).reason, /malformed/);
+  assert.match(B.parseMergeAfter("merge-after: ZeeCreations/App#3", o).reason, /malformed/);
+  assert.match(B.parseMergeAfter("Merge-After: Evil/App#3", o).reason, /outside ZeeCreations/);
+  assert.match(B.parseMergeAfter("Merge-After: ZeeCreations/App#3\nMerge-After: ZeeCreations/App#4", o).reason, /more than one/);
+  assert.ok(B.parseMergeAfter("Merge-After: ZeeCreations/App#3\nMerge-After: ZeeCreations/App#3", o).ok, "the same marker twice is one predecessor");
+  assert.match(B.parseMergeAfter("Merge-After: ZeeCreations/App#5", o).reason, /circular/);
+});
+test("predecessor: merged passes, open waits, closed-not-merged blocks, circular blocks, unreadable blocks", async () => {
+  const db = {};
+  const get = async (r, n) => db[`${r}#${n}`] || null;
+  const p = pr(2, { body: "Merge-After: ZeeCreations/App#1" });
+  db[`${REPO}#1`] = pr(1, { merged: true, state: "closed" });
+  assert.ok((await B.predecessorGate(p, cfg(), get)).ok);
+  db[`${REPO}#1`] = pr(1);
+  const w = await B.predecessorGate(p, cfg(), get); assert.strictEqual(w.kind, "wait");
+  db[`${REPO}#1`] = pr(1, { state: "closed", merged: false });
+  assert.match((await B.predecessorGate(p, cfg(), get)).reason, /closed without merging/);
+  db[`${REPO}#1`] = pr(1, { body: "Merge-After: ZeeCreations/App#2" });
+  assert.match((await B.predecessorGate(p, cfg(), get)).reason, /circular/);
+  delete db[`${REPO}#1`];
+  assert.match((await B.predecessorGate(p, cfg(), get)).reason, /could not be read/);
+  db[`${REPO}#1`] = pr(1, { merged: "true" });
+  assert.strictEqual((await B.predecessorGate(p, cfg(), get)).kind, "wait", "merged must be exactly true");
+});
+
+// ---------- queue label ----------
+test("queue: allowlisted label after the last push passes", () => {
+  const q = B.queueGate(pr(), [committed(), labeled()], cfg());
+  assert.ok(q.ok); assert.strictEqual(q.queued_by, "arpeggi5150");
+});
+test("queue: unauthorized labeler refused", () => {
+  assert.match(B.queueGate(pr(), [committed(), labeled("mallory")], cfg()).reason, /mallory.*not in queue_actors/);
+});
+test("queue: push after the label refused until re-queued", () => {
+  const later = committed("b".repeat(40), "2026-12-20T12:00:00Z");
+  assert.match(B.queueGate(pr(1, { head: { sha: "b".repeat(40), repo: { full_name: REPO } } }), [committed(), labeled(), later], cfg()).reason, /push came after/);
+  assert.match(B.queueGate(pr(), [committed(), labeled(), { event: "head_ref_force_pushed" }], cfg()).reason, /push came after/);
+  const requeued = [committed(), labeled(), later, labeled("arpeggi5150", "2026-12-20T13:00:00Z")];
+  assert.ok(B.queueGate(pr(1, { head: { sha: "b".repeat(40), repo: { full_name: REPO } } }), requeued, cfg()).ok);
+});
+test("queue: removed label, missing label, forward-dated commit", () => {
+  assert.match(B.queueGate(pr(), [committed(), labeled(), { event: "unlabeled", label: { name: "merge-queue" } }], cfg()).reason, /removed/);
+  assert.strictEqual(B.queueGate(pr(1, { labels: [] }), [], cfg()).kind, "skip");
+  assert.match(B.queueGate(pr(), [committed(HEAD, "2026-12-21T00:00:00Z"), labeled()], cfg()).reason, /dated after/);
+});
+
+// ---------- pull request / mergeable ----------
+test("pr: draft, hold, fork, base", () => {
+  assert.strictEqual(B.prGate(pr(1, { draft: true }), cfg(), rc()).kind, "skip");
+  assert.strictEqual(B.prGate(pr(1, { labels: [{ name: "merge-queue" }, { name: "hold" }] }), cfg(), rc()).kind, "skip");
+  assert.match(B.prGate(pr(1, { head: { sha: HEAD, repo: { full_name: "someone/App" } } }), cfg(), rc()).reason, /fork/);
+  assert.match(B.prGate(pr(1, { head: { sha: HEAD, repo: null } }), cfg(), rc()).reason, /fork/);
+  assert.match(B.prGate(pr(1, { base: { ref: "dev", repo: { full_name: REPO } } }), cfg(), rc()).reason, /not an allowed base/);
+});
+test("mergeable: null defers, conflict blocks, only clean passes", () => {
+  assert.strictEqual(B.mergeableGate(pr(1, { mergeable: null })).kind, "wait");
+  assert.strictEqual(B.mergeableGate(pr(1, { mergeable_state: "unknown" })).kind, "wait");
+  assert.match(B.mergeableGate(pr(1, { mergeable: false, mergeable_state: "dirty" })).reason, /conflict/);
+  assert.match(B.mergeableGate(pr(1, { mergeable_state: "blocked" })).reason, /blocked/);
+  assert.ok(B.mergeableGate(pr()).ok);
+});
+
+// ---------- checks ----------
+const cg = (runs, extra = {}) => B.checksGate({ headSha: HEAD, runs, statuses: [], files: ["src/a.js"], rc: { ...rc(), ...extra } });
+test("checks: green passes; red, queued, missing block or wait", () => {
+  assert.ok(cg([run()]).ok);
+  assert.match(cg([run({ conclusion: "failure" })]).reason, /failure/);
+  assert.match(cg([run({ conclusion: "cancelled" })]).reason, /cancelled/);
+  assert.match(cg([run({ conclusion: "skipped" })]).reason, /skipped/);
+  assert.strictEqual(cg([run({ status: "queued", conclusion: null })]).kind, "wait");
+  assert.strictEqual(cg([]).kind, "wait");
+});
+test("checks: spoofed name from the wrong App blocks", () => {
+  assert.match(cg([run(), run({ id: 2, app: { slug: "evil-app", id: 999 } })]).reason, /spoofed/);
+  assert.match(cg([run({ app: { slug: "github-actions", id: 1 } })]).reason, /spoofed/);
+});
+test("checks: duplicates block unless latest-completed policy", () => {
+  const two = [run({ id: 1, conclusion: "failure", completed_at: "2026-12-20T10:00:00Z" }), run({ id: 2, completed_at: "2026-12-20T11:00:00Z" })];
+  assert.match(cg(two).reason, /ambiguous/);
+  assert.ok(cg(two, { duplicate_checks: "latest-completed" }).ok);
+  assert.match(cg([two[1], { ...two[0], completed_at: "2026-12-20T12:00:00Z" }], { duplicate_checks: "latest-completed" }).reason, /failure/);
+});
+test("checks: run on another commit blocks", () => {
+  assert.match(cg([run({ head_sha: "c".repeat(40) })]).reason, /another commit/);
+});
+test("checks: empty config fails closed except explicit docs-only", () => {
+  const x = (files, docs) => B.checksGate({ headSha: HEAD, runs: [], statuses: [], files, rc: { allowed_bases: ["main"], required_checks: [], docs_only_paths: docs } });
+  assert.match(x(["README.md"], undefined).reason, /fail closed/);
+  assert.ok(x(["README.md", "docs/a/b.md"], ["*.md", "docs/**"]).ok);
+  assert.match(x(["README.md", "src/x.js"], ["*.md", "docs/**"]).reason, /fail closed/);
+  assert.match(x([], ["*.md"]).reason, /fail closed/);
+});
+test("checks: legacy status only by named creator", () => {
+  const r = { ...rc(), required_checks: [{ status: "ci/legacy", creator: "ci-bot" }] };
+  const s = (login, state = "success") => ({ context: "ci/legacy", state, creator: { login } });
+  assert.ok(B.checksGate({ headSha: HEAD, runs: [], statuses: [s("ci-bot")], files: [], rc: r }).ok);
+  assert.match(B.checksGate({ headSha: HEAD, runs: [], statuses: [s("ci-bot"), s("mallory")], files: [], rc: r }).reason, /spoofed/);
+  assert.match(B.checksGate({ headSha: HEAD, runs: [], statuses: [s("ci-bot", "failure")], files: [], rc: r }).reason, /failure/);
+});
+
+// ---------- whole run over a fake GitHub ----------
+function fake({ prs = {}, timelines = {}, runs = [], killIssues = [], remaining = 4000, mergeStatus = 200, onMerge, headAfter } = {}) {
+  const calls = [];
+  const rate = { remaining, reset: 1, limit: 5000 };
+  let prReads = {};
+  const reply = (status, json) => ({ status, json, text: JSON.stringify(json) });
+  const request = async (method, url, opts = {}) => {
+    calls.push(`${method} ${url}`);
+    let m;
+    if ((m = /\/issues\?state=open&labels=merge-bot-stop/.exec(url))) return reply(200, killIssues);
+    if ((m = /\/repos\/(.+)\/issues\?state=open&labels=merge-queue/.exec(url))) return reply(200, Object.values(prs).filter((p) => p.state === "open" && p.base.repo.full_name === m[1]).map((p) => ({ number: p.number, pull_request: {} })));
+    if ((m = /\/repos\/(.+)\/pulls\/(\d+)\/merge$/.exec(url))) {
+      const p = prs[`${m[1]}#${m[2]}`];
+      if (onMerge) onMerge(opts.body);
+      if (mergeStatus === 200 && opts.body.sha === p.head.sha) { p.merged = true; p.state = "closed"; p.merge_commit_sha = "m".repeat(40); return reply(200, { merged: true }); }
+      return reply(mergeStatus === 200 ? 409 : mergeStatus, { message: "Head branch was modified" });
+    }
+    if ((m = /\/repos\/(.+)\/pulls\/(\d+)\/files/.exec(url))) return reply(200, [{ filename: "src/a.js" }]);
+    if ((m = /\/repos\/(.+)\/pulls\/(\d+)$/.exec(url))) {
+      const k = `${m[1]}#${m[2]}`; prReads[k] = (prReads[k] || 0) + 1;
+      if (headAfter && prReads[k] > 1 && headAfter[k]) prs[k].head = { ...prs[k].head, sha: headAfter[k] };
+      return prs[k] ? reply(200, JSON.parse(JSON.stringify(prs[k]))) : reply(404, {});
+    }
+    if ((m = /\/repos\/(.+)\/issues\/(\d+)\/timeline/.exec(url))) return reply(200, timelines[`${m[1]}#${m[2]}`] || []);
+    if (/check-runs/.test(url)) return reply(200, { total_count: runs.length, check_runs: runs });
+    if (/statuses/.test(url)) return reply(200, []);
+    return reply(404, {});
+  };
+  return { gh: { request, rate, rateLine: () => "" }, calls };
+}
+const audit = (fail = false) => { const recs = []; return { recs, async append(r) { if (fail) throw new Error("disk on fire"); recs.push(r); } }; };
+const deps = (f, extra = {}) => ({ cfg: cfg(), gh: f.gh, control: f.gh, audit: audit(), log: () => {}, now: () => "T", ...extra });
+const ready = (n = 1, extra = {}) => ({ prs: { [`${REPO}#${n}`]: pr(n) }, timelines: { [`${REPO}#${n}`]: [committed(), labeled()] }, runs: [run()], ...extra });
+
+test("run: dry-run reports would-merge and calls no merge", async () => {
+  const f = fake(ready());
+  const out = await B.runRepo(REPO, deps(f));
+  assert.strictEqual(out.results[0].decision, "would-merge");
+  assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+});
+test("run: live merges the pinned head and reads it back", async () => {
+  let body;
+  const f = fake(ready(1, { onMerge: (b) => { body = b; } }));
+  const a = audit();
+  const out = await B.runRepo(REPO, deps(f, { cfg: cfg({ mode: "live", audit: { store: { type: "github-contents", repo: "ZeeCreations/audit", path: "a.jsonl" } } }), audit: a }));
+  assert.deepStrictEqual(body, { sha: HEAD, merge_method: "squash" });
+  assert.deepStrictEqual(out.results.map((r) => r.decision), ["merging", "merged"]);
+  assert.strictEqual(out.results[1].merge_commit, "m".repeat(40));
+  assert.strictEqual(a.recs.length, 2);
+});
+const live = () => cfg({ mode: "live", audit: { store: { type: "github-contents", repo: "ZeeCreations/audit", path: "a.jsonl" } } });
+test("run: audit write failure halts before the merge API", async () => {
+  const f = fake(ready());
+  const out = await B.runRepo(REPO, deps(f, { cfg: live(), audit: audit(true) }));
+  assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+  assert.match(out.results.at(-1).reason, /audit write also failed|audit write failed/);
+});
+test("run: live mode refuses the local ledger", async () => {
+  await assert.rejects(B.runRepo(REPO, deps(fake(ready()), { cfg: live(), audit: B.localAudit("/dev/null") })), /real audit ledger/);
+});
+test("run: kill switch by config, by label, and flipped mid-run", async () => {
+  let f = fake(ready());
+  let out = await B.runRepo(REPO, deps(f, { cfg: { ...live(), kill_switch: true } }));
+  assert.match(out.results[0].reason, /kill_switch is true/);
+  f = fake({ ...ready(), killIssues: [{ number: 9 }] });
+  out = await B.runRepo(REPO, deps(f, { cfg: live() }));
+  assert.match(out.results[0].reason, /#9 has the merge-bot-stop label/);
+  // flipped after the first read: the second read (right before the merge) sees it
+  f = fake(ready());
+  const kills = [[], [{ number: 10 }]];
+  const control = { request: async () => ({ status: 200, json: kills.shift() }) };
+  out = await B.runRepo(REPO, deps(f, { cfg: live(), control }));
+  assert.strictEqual(out.results.at(-1).decision, "stopped");
+  assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+});
+test("run: unreadable kill switch counts as on", async () => {
+  const control = { request: async () => ({ status: 500, json: null }) };
+  const out = await B.runRepo(REPO, deps(fake(ready()), { control }));
+  assert.match(out.results[0].reason, /treated as on/);
+});
+test("run: head moved between gates and merge → start over, no merge", async () => {
+  const f = fake({ ...ready(), headAfter: { [`${REPO}#1`]: "d".repeat(40) } });
+  const out = await B.runRepo(REPO, deps(f, { cfg: live() }));
+  assert.match(out.results.at(-1).reason, /head moved/);
+  assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+});
+test("run: shared-workflows self-merge refused; unlisted repo ignored", async () => {
+  const f = fake();
+  const out = await B.runRepo("ZeeCreations/shared-workflows", deps(f));
+  assert.strictEqual(out.results[0].decision, "refused");
+  assert.strictEqual((await B.runRepo("ZeeCreations/Unlisted", deps(f))).results.length, 0);
+  assert.strictEqual(f.calls.length, 0);
+});
+test("run: order — second waits for the first, then merges after it", async () => {
+  const s = ready(1);
+  s.prs[`${REPO}#2`] = pr(2, { body: "Merge-After: ZeeCreations/App#1" });
+  s.timelines[`${REPO}#2`] = [committed(), labeled()];
+  const f = fake(s);
+  const a = audit();
+  let out = await B.runRepo(REPO, deps(f, { cfg: live(), audit: a }));
+  assert.deepStrictEqual(out.results.map((r) => [r.pr, r.decision]), [[1, "merging"], [1, "merged"]], "one merge per run: #2 not touched");
+  out = await B.runRepo(REPO, deps(f, { cfg: live(), audit: a }));
+  assert.deepStrictEqual(out.results.map((r) => [r.pr, r.decision]), [[2, "merging"], [2, "merged"]]);
+  assert.strictEqual(out.results[0].predecessor.merged, true);
+  // and while #1 is still open, #2 waits
+  const s2 = ready(1); s2.prs[`${REPO}#1`].mergeable = null;
+  s2.prs[`${REPO}#2`] = pr(2, { body: "Merge-After: ZeeCreations/App#1" }); s2.timelines[`${REPO}#2`] = [committed(), labeled()];
+  out = await B.runRepo(REPO, deps(fake(s2), { cfg: live() }));
+  assert.deepStrictEqual(out.results.map((r) => [r.pr, r.decision]), [[1, "waiting"], [2, "waiting"]]);
+  assert.match(out.results[1].reason, /predecessor ZeeCreations\/App#1/);
+});
+test("run: negative cases each block with the reason", async () => {
+  const cases = [
+    [{ runs: [run({ conclusion: "failure" })] }, /concluded failure/],
+    [{ prs: { [`${REPO}#1`]: pr(1, { mergeable: false, mergeable_state: "dirty" }) } }, /conflict/],
+    [{ prs: { [`${REPO}#1`]: pr(1, { labels: [{ name: "merge-queue" }, { name: "hold" }] }) } }, /hold/],
+    [{ timelines: { [`${REPO}#1`]: [committed(), labeled("mallory")] } }, /not in queue_actors/],
+  ];
+  for (const [over, re] of cases) {
+    const f = fake({ ...ready(), ...over });
+    const out = await B.runRepo(REPO, deps(f, { cfg: live() }));
+    assert.match(out.results[0].reason, re);
+    assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+  }
+});
+test("run: rate reserve stops the repo before it starves the publisher", async () => {
+  const f = fake({ ...ready(), remaining: 50 });
+  const out = await B.runRepo(REPO, deps(f, { cfg: live() }));
+  assert.strictEqual(out.results.at(-1).decision, "stopped");
+  assert.match(out.results.at(-1).reason, /rate reserve/);
+  assert.ok(!f.calls.some((c) => c.startsWith("PUT")));
+});
+test("audit: contents ledger appends with the file sha and retries a conflict", async () => {
+  const puts = [];
+  let file = { content: Buffer.from('{"a":1}\n').toString("base64"), sha: "s1" };
+  let conflictOnce = true;
+  const gh = { request: async (m, url, o) => {
+    if (m === "GET") return { status: 200, json: file };
+    puts.push(o.body);
+    if (conflictOnce) { conflictOnce = false; return { status: 409 }; }
+    file = { content: o.body.content, sha: "s2" }; return { status: 200 };
+  } };
+  await B.contentsAudit(gh, { repo: "ZeeCreations/audit", path: "a.jsonl" }).append({ repo: REPO, pr: 1, decision: "merged" });
+  assert.strictEqual(puts.length, 2);
+  assert.strictEqual(puts[1].sha, "s1");
+  assert.strictEqual(Buffer.from(file.content, "base64").toString(), '{"a":1}\n{"repo":"ZeeCreations/App","pr":1,"decision":"merged"}\n');
+});
+test("glob", () => {
+  assert.ok(B.globRe("*.md").test("README.md")); assert.ok(!B.globRe("*.md").test("docs/a.md"));
+  assert.ok(B.globRe("docs/**").test("docs/a/b.png")); assert.ok(B.globRe("**/*.md").test("a/b/c.md"));
+});

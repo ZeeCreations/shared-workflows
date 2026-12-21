@@ -1,0 +1,86 @@
+# Central merge bot (brief Zee Dec 20 2026 + Gemini pre-audit must-fixes; record: issue #31). See merge-bot/README.md.
+# Runs ONLY from main, by hand (Actions → Merge bot; dispatch needs write access to this repo). A schedule is added
+# when Zee enables it after the dry-run proof. Never pull_request / pull_request_target, never checks out any code but
+# this repo's own main. Every Action pinned by full commit SHA. One job per managed repo, each with its own App token
+# scoped to that one repo, and one run per repo at a time.
+name: Merge bot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+jobs:
+  plan:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      repos: ${{ steps.p.outputs.repos }}
+      mode: ${{ steps.p.outputs.mode }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - id: p
+        run: |
+          set -euo pipefail
+          echo "repos=$(node scripts/merge-bot.js repos)" >> "$GITHUB_OUTPUT"
+          echo "mode=$(node scripts/merge-bot.js mode)" >> "$GITHUB_OUTPUT"
+          echo "Mode: $(node scripts/merge-bot.js mode). Managed repos: $(node scripts/merge-bot.js repos)" | tee -a "$GITHUB_STEP_SUMMARY"
+  repo:
+    needs: plan
+    if: ${{ needs.plan.outputs.repos != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        repo: ${{ fromJSON(needs.plan.outputs.repos) }}
+    concurrency:
+      group: merge-bot-${{ matrix.repo }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Repo name
+        id: name
+        env:
+          REPO: ${{ matrix.repo }}
+        run: echo "name=${REPO#*/}" >> "$GITHUB_OUTPUT"
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env:
+          RAW_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: bash scripts/app-key.sh
+      # Asking for a permission the App lacks fails this step with "not granted": that is the evidence for Zee's
+      # one-time approval (Pull requests: Read and write). No personal access token fallback.
+      # Dry-run: read-only token. Live: the two write permissions a merge needs, on this one repo only.
+      - name: App token for this repo only
+        id: bot
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: ${{ steps.name.outputs.name }}
+          permission-contents: ${{ needs.plan.outputs.mode == 'live' && 'write' || 'read' }}
+          permission-pull-requests: ${{ needs.plan.outputs.mode == 'live' && 'write' || 'read' }}
+          permission-issues: read
+          permission-checks: read
+          permission-statuses: read
+      - name: Evaluate (and in live mode merge) this repo's queue
+        env:
+          BOT_TOKEN: ${{ steps.bot.outputs.token }}
+          CONTROL_TOKEN: ${{ github.token }}
+          REPO: ${{ matrix.repo }}
+        run: node scripts/merge-bot.js run "$REPO"

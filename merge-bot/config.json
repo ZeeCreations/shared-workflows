@@ -1,0 +1,14 @@
+{
+  "mode": "dry-run",
+  "kill_switch": false,
+  "kill_label": "merge-bot-stop",
+  "queue_label": "merge-queue",
+  "hold_label": "hold",
+  "org": "ZeeCreations",
+  "self_repo": "ZeeCreations/shared-workflows",
+  "queue_actors": ["arpeggi5150"],
+  "rate": { "reserve": 1500 },
+  "audit": { "store": null },
+  "board": { "target": null },
+  "repos": {}
+}
