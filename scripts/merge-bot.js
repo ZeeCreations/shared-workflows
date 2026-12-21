@@ -141,9 +141,11 @@ function queueGate(pr, timeline, cfg) {
  * Server-side proof that the head was pushed before the label: the branch's latest push activity (GitHub's own
  * timestamp, which the pusher cannot set) must be the head SHA and must be older than the queue label.
  */
+const PUSH_TYPES = new Set(["push", "force_push", "branch_creation"]);
 function pushGate(pr, activity, queuedAt) {
-  const last = activity[0];
+  const last = activity[0]; // newest activity of any type on the head branch
   if (!last) return STOP("wait", "no push activity for the head branch yet");
+  if (!PUSH_TYPES.has(last.activity_type)) return STOP("block", `latest activity on ${pr.head.ref} is ${last.activity_type}, not a push`);
   if (last.after !== pr.head.sha) return STOP("block", `latest push on ${pr.head.ref} is ${String(last.after).slice(0, 7)}, not head ${pr.head.sha.slice(0, 7)}: re-queue after the last push`);
   if (Date.parse(last.timestamp) >= Date.parse(queuedAt)) return STOP("block", "head was pushed after the queue label: re-queue the new head");
   return OK({ pushed_at: last.timestamp });
@@ -331,7 +333,8 @@ async function runRepo(repo, deps) {
     if (ks.on) { await record({ pr: null, decision: "stopped", reason: `kill switch: ${ks.why}` }); return { repo, results }; }
 
     // Open pull requests (Pull requests: read is enough; no Issues permission needed), queued ones by number.
-    const list = await gh.all(`/repos/${repo}/pulls?state=open&sort=created&direction=asc`, 10);
+    let list = await gh.all(`/repos/${repo}/pulls?state=open&sort=created&direction=asc`, 10);
+    if (list.status === 404) { log(`${repo}: HTTP 404 listing pull requests with a fresh token; retrying once in 5 s`); await (deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))))(5000); list = await gh.all(`/repos/${repo}/pulls?state=open&sort=created&direction=asc`, 10); }
     if (list.status !== 200) throw new Error(`listing open pull requests: HTTP ${list.status}`);
     const queued = list.items.filter((p) => (p.labels || []).some((l) => l.name === cfg.queue_label)).map((p) => p.number).sort((a, b) => a - b);
     if (!queued.length) log(`${repo}: queue empty`);
@@ -348,7 +351,7 @@ async function runRepo(repo, deps) {
       if (tl.status !== 200) { await record({ ...base, decision: "blocked", reason: `timeline HTTP ${tl.status}` }); continue; }
       const q = queueGate(pr, tl.items, cfg);
       if (!q.ok) { await record({ ...base, decision: q.kind === "wait" ? "waiting" : q.kind === "skip" ? "skipped" : "blocked", reason: q.reason }); continue; }
-      const act = await gh.request("GET", `/repos/${repo}/activity?ref=${encodeURIComponent(`refs/heads/${pr.head.ref}`)}&activity_type=push&direction=desc&per_page=1`);
+      const act = await gh.request("GET", `/repos/${repo}/activity?ref=${encodeURIComponent(`refs/heads/${pr.head.ref}`)}&direction=desc&per_page=1`); // a branch's first push is "branch_creation", so no type filter
       if (act.status !== 200) { await record({ ...base, decision: "blocked", reason: `push activity could not be read (HTTP ${act.status})` }); continue; }
       const pg = pushGate(pr, act.json, q.queued_at);
       if (!pg.ok) { await record({ ...base, decision: pg.kind === "wait" ? "waiting" : "blocked", reason: pg.reason }); continue; }
