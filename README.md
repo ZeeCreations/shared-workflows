@@ -4,6 +4,28 @@ One central set of reusable GitHub Actions workflows every app calls.
 Fixed once here, fixed for all apps. No more copy-pasting a workflow into
 each repo and re-discovering the same gaps.
 
+## HARD RULE: no release without registration proof (Zee Dec 21 2026)
+
+Every program setup and every release includes the **Registrar step**: manifest + Notion Projects row + Notion Apps
+row + registry sync, then a **read-back gate** that FAILS when registration is missing or stale, and **Software
+Manager visible proof** (the raw public registry shows the program at the released version and release). A release
+without all four read-backs is not complete.
+
+- **New program setup:** its release workflow MUST end with the Registrar step. ZeeCreations repos (no tokens):
+  `await-registration.yml` (it fails the release run until manifest, Notion, registry and Software Manager all read
+  back). Repos that keep their own tokens (AI-Vault): `register.yml` + `check-registration.yml` (now also waits for
+  Software Manager visibility). Kami-style apps whose own repo bumps the version (`release.tag_prefix` not `v`) use
+  `await-registration.yml` with their version: see "Source-versioned apps".
+- **Every registrar run** (`public-registry.yml`, ~5 min): registers new public releases, reads back with `gate.js`
+  (manifest, registry, Projects row, Apps row), then the **read-back gate** checks each one in the raw
+  `public-registry.json` Software Manager reads. Any miss fails the run and opens "Registrar failed".
+- **Daily registration audit** (same workflow, 05:41 Phoenix, or Run workflow with "audit"): every program with a
+  public build is read back (any age); a missing or stale registration is **backfilled** (never creating new Notion
+  rows) and read back again; every program's release workflow is checked for the Registrar step. Report:
+  `registration-audit.md` (run summary + artifact). Gaps fail the run and open "Registration audit found gaps"; a
+  clean audit closes it. `scripts/registration-audit.js`.
+- Secrets stay in GitHub Actions (org secrets, App tokens). Nobody pastes a token anywhere; nothing here prints one.
+
 ## Central registrar: no tokens in app repos (Zee Dec 13 2026)
 
 ZeeCreations is on GitHub Free, where **organization secrets never reach private repos**. So app repos hold no Vault or
@@ -254,7 +276,9 @@ back again.
    Then add `register` + `verify-registration` jobs to the Mac workflow the
    same way as Windows, with `platform: macos` and the `.dmg` asset name.
 
-4. The first publish registers the app automatically. Nothing to paste to
+4. Hard rule (Dec 21 2026): the release workflow is not done until it has the Registrar step (`await-registration.yml`,
+   or `register.yml` + `check-registration.yml` here). The daily registration audit fails on any program without it.
+5. The first publish registers the app automatically. Nothing to paste to
    Claude, no manual manifest, no manual sync.
 
 ## How the pieces read the app
