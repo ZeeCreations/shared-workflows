@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T03:46:21.191Z",
+ "generated_at": "2026-12-21T03:56:36.962Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -103,7 +103,7 @@
     "id": "song-sense",
     "name": "Song Sense",
     "kind": "windows-exe-portable",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Speed-reads an audio file offline and reports BPM, time signature as beat-grouping, and key per section, with changes over time and Reaper export (JSON + Lua ReaScript). Forms: Windows EXE + web + VST3/CLAP (one app, the EXE is the installed kind). The built exe is gitignored (*.exe in exe/.gitignore), so no built exe lives in the Vault yet — build from exe/build.bat first, or publish a release.",
     "genre": "Music & audio",
     "tags": [
@@ -234,64 +234,64 @@
     ],
     "exception": null,
     "registered": {
-     "version": "1.2.3554",
-     "tag": "kami-garden-v1.2.3554",
-     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3554",
+     "version": "1.2.3555",
+     "tag": "kami-garden-v1.2.3555",
+     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3555",
      "downloads": {
-      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-windows.zip",
-      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-mac.zip"
+      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-windows.zip",
+      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-mac.zip"
      },
      "at": "2026-12-20"
     }
    },
    "release": {
     "repo": "arpeggi5150/Kami-Garden-Releases",
-    "tag_name": "kami-garden-v1.2.3554",
-    "published_at": "2026-12-21T00:30:20Z",
-    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3554",
-    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/",
+    "tag_name": "kami-garden-v1.2.3555",
+    "published_at": "2026-12-21T03:49:30Z",
+    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3555",
+    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/",
     "assets": [
      {
-      "name": "KamiGarden-1.2.3554-delta-from-1.2.3551.kgdelta",
-      "size": 4983356,
-      "digest": "sha256:3cb35b471f809eb00bfe82cdab6f3a2e6ffbef843232a9252863027ebce23eea",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-delta-from-1.2.3551.kgdelta"
+      "name": "KamiGarden-1.2.3555-delta-from-1.2.3552.kgdelta",
+      "size": 3057064,
+      "digest": "sha256:278c6e0a78fc73f15511cac312e66e7d7ba27f6df82f105a808e7525e75d8f25",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-delta-from-1.2.3552.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3554-delta-from-1.2.3552.kgdelta",
-      "size": 2841975,
-      "digest": "sha256:3173c8187f4e81eca1fa89fe94c0680bef053364b8a4ada1bff125c792e6a625",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-delta-from-1.2.3552.kgdelta"
+      "name": "KamiGarden-1.2.3555-delta-from-1.2.3553.kgdelta",
+      "size": 2729442,
+      "digest": "sha256:3ea7f95b0224d45798c15005a399f8d5c76721701d7a346dc73813420d17b0d9",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-delta-from-1.2.3553.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3554-delta-from-1.2.3553.kgdelta",
-      "size": 2445371,
-      "digest": "sha256:8a05347e570c724128c607ddccd17f1833c8538445b23f05301bdff7950c96ff",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-delta-from-1.2.3553.kgdelta"
+      "name": "KamiGarden-1.2.3555-delta-from-1.2.3554.kgdelta",
+      "size": 1112514,
+      "digest": "sha256:386bae55e4224e0f17b97d1d6cc42dd3fe1f4b747dffe66d585529aa4053b859",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-delta-from-1.2.3554.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3554-mac.zip",
-      "size": 167478303,
-      "digest": "sha256:452f18fba6b699a26fe61d73737e23db91d43d183a585ea0e3d9ad6bc2cdb8a1",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-mac.zip"
+      "name": "KamiGarden-1.2.3555-mac.zip",
+      "size": 167506077,
+      "digest": "sha256:14271d23aa4919e3d609b9c5d34f9d95c7de4e6872734cb7947f8e89f52bdfea",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-mac.zip"
      },
      {
-      "name": "KamiGarden-1.2.3554-web.zip",
-      "size": 116868467,
-      "digest": "sha256:8597514bcc777de252fe417f8ffbda8148b90febed2da1c034597d7232f4ae9e",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-web.zip"
+      "name": "KamiGarden-1.2.3555-web.zip",
+      "size": 116881465,
+      "digest": "sha256:78c2a9f779a32a5d67e844a544bdcfab3817a9d4ea835762a21a91a3b00620ba",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-web.zip"
      },
      {
-      "name": "KamiGarden-1.2.3554-windows.zip",
-      "size": 144624805,
-      "digest": "sha256:d52b4e13dfabdb47a07e195d74623f6e43d1356bdb59b0a9a602781285b42c78",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/KamiGarden-1.2.3554-windows.zip"
+      "name": "KamiGarden-1.2.3555-windows.zip",
+      "size": 144651940,
+      "digest": "sha256:39290191f4c5c165b0823801eb7526b573b7dd50eb9fff85e4b16c3a7c21c6a5",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-windows.zip"
      },
      {
       "name": "version.json",
-      "size": 759,
-      "digest": "sha256:57062518c37aee9d453ce72794e42d4cf23a4c83fffa5a4a290774a789d0b372",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3554/version.json"
+      "size": 710,
+      "digest": "sha256:df9747683030f124a22f49901d72ad86b181add82979cbf2a22106c2b79de160",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/version.json"
      }
     ],
     "blob_count": 0
@@ -856,7 +856,7 @@
     "id": "utility-suite",
     "name": "Utility Suite",
     "kind": "electron",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Standalone Windows desktop app hosting all Command Center modules. New modules are built here first, then ported to Command Center.",
     "genre": "Utilities",
     "tags": [
@@ -1193,7 +1193,7 @@
     "id": "web-ai-hub",
     "name": "Web AI Hub",
     "kind": "electron",
-    "version": "0.9.0",
+    "version": "0.9.1",
     "description": "One window for Gemini, Claude, ChatGPT, DeepSeek and more: real embedded browser tabs (one saved sign-in per AI), Send to one or all, plugin steps with a Stop button, editable AI list, delta updates. Electron 33. Shared core is the same one the Utility Suite AI Hub module will use.",
     "genre": "AI & web",
     "platforms": [
@@ -1231,8 +1231,27 @@
     "published_at": "2026-12-21T03:45:47Z",
     "html_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/tag/v0.9.1",
     "download_base": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/",
-    "assets": [],
-    "blob_count": 0
+    "assets": [
+     {
+      "name": "SHA256SUMS-mac.txt",
+      "size": 194,
+      "digest": "sha256:b86624843c8bc33f6fea0d94ca19c21cbc7a461bc86b5eaf41a077a707fe9085",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/SHA256SUMS-mac.txt"
+     },
+     {
+      "name": "update-manifest-darwin-arm64.json",
+      "size": 92705,
+      "digest": "sha256:b682822356fc091aeb0b0bf1dfffa91c939d52087a6aa062d923272203adec37",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/update-manifest-darwin-arm64.json"
+     },
+     {
+      "name": "Web-AI-Hub-0.9.1-mac-arm64.dmg",
+      "size": 99679648,
+      "digest": "sha256:4da80f9c5fae28bdb3f13077dd6481955db5a92ecbe05056f87469721069f64c",
+      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/Web-AI-Hub-0.9.1-mac-arm64.dmg"
+     }
+    ],
+    "blob_count": 27
    },
    "icon_source": "none",
    "icon_note": "no icon inside its release v0.9.1"
@@ -5534,7 +5553,7 @@
     "id": "grabber",
     "name": "Grabber",
     "kind": "electron",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Grabber (A Dragnet): download manager for links, hosters, torrents and magnets with pause/resume, hash checks, auto-extract, category folders and schedules. One queue shared with the Utility Suite and Command Center Downloader module, Web AI Hub (grab full-size images, send files/links/prompts) and a browser right-click extension.",
     "genre": "Downloads",
     "tags": [
@@ -5581,67 +5600,61 @@
    },
    "release": {
     "repo": "ZeeCreations/Grabber-Releases",
-    "tag_name": "v0.1.0",
-    "published_at": "2026-12-21T02:43:25Z",
-    "html_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/tag/v0.1.0",
-    "download_base": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/",
+    "tag_name": "v0.1.1",
+    "published_at": "2026-12-21T03:55:19Z",
+    "html_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/tag/v0.1.1",
+    "download_base": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/",
     "assets": [
      {
       "name": "aria2-1.37.0-source.tar.xz",
       "size": 1705256,
       "digest": "sha256:60a420ad7085eb616cb6e2bdf0a7206d68ff3d37fb5a956dc44242eb2f79b66b",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/aria2-1.37.0-source.tar.xz"
-     },
-     {
-      "name": "Grabber-0.1.0-mac-arm64.dmg",
-      "size": 100543855,
-      "digest": "sha256:7dfa4fa2eb67ca529c9bd626204a973d5fc2750d4e214e6c9f05ef92241594e5",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.0-mac-arm64.dmg"
-     },
-     {
-      "name": "Grabber-0.1.0-web.zip",
-      "size": 133355,
-      "digest": "sha256:ba81c6553362dae10d1f4b1cbf09549c9acd49acd8236861ae53bfd9775dc322",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.0-web.zip"
-     },
-     {
-      "name": "Grabber-0.1.0-win-x64.exe",
-      "size": 84659598,
-      "digest": "sha256:d8596c4f5b38429de30e57e5078c8b4ffc570f34a65e712ec242526c61087bc1",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.0-win-x64.exe"
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/aria2-1.37.0-source.tar.xz"
      },
      {
       "name": "Grabber-0.1.1-mac-arm64.dmg",
-      "size": 100543215,
-      "digest": "sha256:dd16437e0e199d82d9089f15babfd9f61153d36406692f91459dff87ecc4b13c",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/Grabber-0.1.1-mac-arm64.dmg"
+      "size": 100546001,
+      "digest": "sha256:d07c67cfa772cc292a41ab99c639c61b4a8d01a4a76ab2f7677c9f8353b8159e",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/Grabber-0.1.1-mac-arm64.dmg"
+     },
+     {
+      "name": "Grabber-0.1.1-web.zip",
+      "size": 133397,
+      "digest": "sha256:66baea7c10e925d4ec78c7d54fa7b61786135d255888a8f91c1d0e0d9d3b0c26",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/Grabber-0.1.1-web.zip"
+     },
+     {
+      "name": "Grabber-0.1.1-win-x64.exe",
+      "size": 84667721,
+      "digest": "sha256:aea130997533b56567c033a68758b06a3bbb0d9e9c5ae8fda39aef0352ea1d7e",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/Grabber-0.1.1-win-x64.exe"
      },
      {
       "name": "SHA256SUMS-mac.txt",
-      "size": 376,
-      "digest": "sha256:9174d0cc1b33f427ad74e8d45558c507e6797b298aaa32118786711635802f1d",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/SHA256SUMS-mac.txt"
+      "size": 188,
+      "digest": "sha256:dec1eecd7f82abad735873b096180904af772c128e5196b3b7cb2ed25e3feaca",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/SHA256SUMS-mac.txt"
      },
      {
       "name": "SHA256SUMS-win.txt",
       "size": 187,
-      "digest": "sha256:b167bcd467ababca07ef6b427d565566839b3cee74fa76c274806036c29d2988",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+      "digest": "sha256:a004486f66989490bb9b31492df54ac5986900538d5160c029f5d319f0eed2f4",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/SHA256SUMS-win.txt"
      },
      {
       "name": "update-manifest-darwin-arm64.json",
-      "size": 55143,
-      "digest": "sha256:e215994acfc2d5801993b6f2ee98e5406607b77e40e56388ca157a56d6e3efcd",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/update-manifest-darwin-arm64.json"
+      "size": 55731,
+      "digest": "sha256:1bdf016c8b1bbdb9e47749ca57c02b817f4e9fefc42dd5e51fa70749a9a0ac65",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/update-manifest-darwin-arm64.json"
      },
      {
       "name": "update-manifest-win32-x64.json",
-      "size": 41055,
-      "digest": "sha256:42b2f611c4d029886232f010a26a3b0f189f599af8895cfadeefc6d45647cfe9",
-      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.0/update-manifest-win32-x64.json"
+      "size": 41625,
+      "digest": "sha256:c40174d2289b9f6cef3e835a9be936576a7651572676c15b6418ef801578a9c3",
+      "browser_download_url": "https://github.com/ZeeCreations/Grabber-Releases/releases/download/v0.1.1/update-manifest-win32-x64.json"
      }
     ],
-    "blob_count": 229
+    "blob_count": 60
    },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/grabber.png?v=3c5738da79e2",
    "icon_source": "manifest"
