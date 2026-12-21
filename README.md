@@ -35,6 +35,28 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
 - `register.yml` / `check-registration.yml` stay only for callers that keep their own tokens (AI-Vault's Kami Garden
   editor workflows). App repos in ZeeCreations must not hold `VAULT_TOKEN` / `NOTION_TOKEN`.
 
+## Source-versioned apps: Kami Garden (Dec 21 2026, Kami 1.2.3554 registration blocker)
+
+Kami Garden's merge train bumps `games/ProjectChaos/app-manifest.json` `version` when a lane merges, hours before
+that build is public, and its public builds are tagged `kami-garden-v<version>` with `-windows.zip` / `-mac.zip`
+files. The registrar used to skip it ("prefixed tag: register it by hand") and read "manifest ahead = still
+building", so Kami was never registered (Projects row stuck at 1.2.164, Apps row at 1.2.187).
+
+An app is **source-versioned** when its manifest's `release.tag_prefix` is set and is not plain `v`. For those:
+
+- The registrar decides from the **registration record**, not `manifest.version`: the registry entry's
+  `registered: { version, tag }` (else the manifest's copy). Newest public release newer → register; equal and under
+  6 h old → read back again; otherwise nothing.
+- `register.js` (`SOURCE_VERSIONED=true`, `TAG=<release tag>`) does not rewrite the app's manifest. It adds only
+  `registered: { version, tag, release_page, downloads, at }`, keeps key order, and never moves `version` backwards.
+  The Projects row, Apps row (link with the real tag) and registry are written as for every app.
+- `gate.js` reads back `manifest.registered`, its download link, `manifest.version` not behind the release, the
+  registry's `registered`, and the Projects + Apps rows.
+- **Read-back gate (Software Manager's view)**: after the public registry is pushed, every app the run registered must
+  show its new version and release in the raw `public-registry.json` (no sign-in), else the run fails and opens
+  "Registrar failed". `manifest.registered` is a public field there.
+- `await-registration.js` accepts the record + `kami-garden-v<version>` tag, so Kami's release workflow can wait on it.
+
 ## Central update signing + web deploy (Zee Dec 20 2026, PeopleDex v0.1.0)
 
 Two more jobs for the central publisher, so an app repo still holds no secret. Both are opt-in per release, through the

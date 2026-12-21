@@ -14,6 +14,14 @@ function registeredIn(doc, id, version) {
   if (!a) return { ok: false, words: `${id} is not in the public registry yet` };
   if (!a.public) return { ok: false, words: `${id} is listed but its builds are not public (no public_repo in its manifest)` };
   const mv = String(a.manifest?.version || ""), tag = String(a.release?.tag_name || "");
+  const reg = a.manifest?.registered;
+  const sp = String(a.manifest?.release?.tag_prefix || "");
+  if (sp && sp !== "v") {
+    // Source-versioned (Kami Garden): manifest.version runs ahead of its builds; the registration record counts.
+    if (String(reg?.version || "") !== version) return { ok: false, words: `registered ${reg?.version || "nothing"}, waiting for ${version}` };
+    if (tag !== `${sp}${version}` || reg.tag !== tag) return { ok: false, words: `registered ${version} but the newest public release is ${tag || "none"}` };
+    return { ok: true, words: `${id} ${tag}: registered and read back (public registry generated ${doc.generated_at})` };
+  }
   if (mv !== version) return { ok: false, words: `manifest says ${mv || "nothing"}, waiting for ${version}` };
   if (tag !== `v${version}`) return { ok: false, words: `manifest is ${version} but the newest public release is ${tag || "none"}` };
   return { ok: true, words: `${id} v${version}: registered and read back (public registry generated ${doc.generated_at})` };

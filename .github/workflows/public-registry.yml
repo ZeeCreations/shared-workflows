@@ -176,6 +176,25 @@ jobs:
         run: |
           sleep 5
           curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/registry/public-registry.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);console.log(`raw (no auth): ${d.count} apps, generated ${d.generated_at}`);if(!d.count)process.exit(1)})'
+      # Read-back gate, Software Manager's view (Dec 21 2026, Kami 1.2.3554 blocker): every app this run registered
+      # must show at its new version and release in the raw public-registry.json Software Manager reads (no sign-in).
+      # A registration that is missing or stale there fails the run (and opens "Registrar failed").
+      - name: Read-back gate (registered apps visible to Software Manager)
+        if: ${{ always() && steps.registrar.outcome != 'skipped' }}
+        run: |
+          [ -f registrar-report.json ] || { echo "No registrar report."; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/registry/public-registry.json?t=$(date +%s)" -o sm-view.json \
+              && node -e '
+                const { registeredIn } = require("./scripts/await-registration.js");
+                const doc = require("./sm-view.json"), rep = require("./registrar-report.json");
+                let bad = 0;
+                for (const r of rep.registered.filter((x) => !x.dry)) { const v = registeredIn(doc, r.id, r.version); console.log(`${v.ok ? "PASS" : "FAIL"} ${v.words}`); if (!v.ok) bad++; }
+                if (!rep.registered.length) console.log("Nothing registered this run.");
+                process.exit(bad ? 1 : 0);'; then exit 0; fi
+            echo "not visible yet (raw cache), retry $i"; sleep 20
+          done
+          echo "::error::A registration is missing or stale in the public registry Software Manager reads."; exit 1
       - name: Report in the summary
         if: ${{ always() }}
         run: |

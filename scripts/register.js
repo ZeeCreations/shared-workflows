@@ -22,10 +22,23 @@
 //                   the Intel .dmg next to the Apple silicon one. Manifest only: links + checksums, never Notion.
 //   CHECKSUMS       "false" skips downloading the installers to hash them (default: hash when the manifest
 //                   keeps a "checksums" object)
+//   TAG             the release tag, default v<version>. Download links use it.
+//   SOURCE_VERSIONED "true" for an app whose own repo bumps manifest.version at merge time, before its build is
+//                   public (Kami Garden: merge train, tag kami-garden-v<version>; Dec 21 2026). Its manifest is
+//                   then NOT rewritten: only manifest.registered = { version, tag, release_page, downloads, at } is
+//                   set (key order kept, version never moved backwards), and the registry entry gets the same
+//                   registered { version, tag }. The read-back (gate.js) checks those.
 
 const fs = require("fs");
 const path = require("path");
 const { assetList, applyDownloads, sumOf, downloadKey, releaseUrls } = require("./manifest-downloads");
+
+/** a > b → 1, a < b → -1, equal 0 (numeric dotted parts). */
+function cmpVersion(a, b) {
+  const x = String(a || "").split(/[.+-]/).map((n) => Number(n) || 0), y = String(b || "").split(/[.+-]/).map((n) => Number(n) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+}
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -127,9 +140,9 @@ async function main() {
   const privateRepo = host.privateRepo || process.env.GITHUB_REPOSITORY || "";
   const description = pkg.description || "";
   const asset = assetPattern.replaceAll("{version}", version);
-  const downloadUrl = releasesRepo
-    ? `https://github.com/${releasesRepo}/releases/download/v${version}/${asset}`
-    : "";
+  const tag = env("TAG") || `v${version}`;
+  const sourceVersioned = process.env.SOURCE_VERSIONED === "true";
+  const downloadUrl = releasesRepo ? releaseUrls(releasesRepo, version, tag).file(asset) : "";
   if (!downloadUrl) throw new Error("No releasesRepo in host.config.json, cannot build a download URL");
   const today = todayPhoenix();
   const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
@@ -153,10 +166,26 @@ async function main() {
   const manifestPath = path.join(vaultDir, vaultPath, "app-manifest.json");
   const manifest = readJson(manifestPath, {});
   const manifestExisted = Object.keys(manifest).length > 0;
+  const assets = assetList(assetPattern, process.env.EXTRA_ASSETS, version);
+  if (sourceVersioned) {
+    // The app's own repo owns this file (its merge train bumps version before the build is public): add the
+    // registration record only, in place, so the train's "higher version wins" merge never meets a rewritten line.
+    if (!manifestExisted) throw new Error(`SOURCE_VERSIONED: no manifest at ${manifestPath} (the app's repo must own one)`);
+    const u = releaseUrls(releasesRepo, version, tag);
+    const prev = manifest.registered || {};
+    // One record per release: the second platform's pass adds its link, never drops the first one's.
+    const downloads = prev.version === version && prev.tag === tag && prev.downloads ? { ...prev.downloads } : {};
+    for (const a of assets) { const k = downloadKey(a); if (k) downloads[k] = u.file(a); }
+    manifest.registered = { version, tag, release_page: u.page, downloads, at: today };
+    if (cmpVersion(manifest.version, version) < 0) { console.log(`  manifest version ${manifest.version} -> ${version} (was behind the release)`); manifest.version = version; }
+    else if (manifest.version !== version) console.log(`  manifest version ${manifest.version} kept (source is ahead; registered ${version})`);
+    if (!dryRun) fs.writeFileSync(manifestPath, JSON.stringify(manifest) + "\n");
+    console.log(`  manifest: registered ${version} (${tag}) recorded in ${vaultPath}app-manifest.json`);
+  } else {
   manifest.id = slug;
   manifest.name = appName;
   manifest.version = version;
-  manifest.version_note = `${version} published ${today} as tag v${version} in ${releasesRepo}.`;
+  manifest.version_note = `${version} published ${today} as tag ${tag} in ${releasesRepo}.`;
   manifest.vault_path = vaultPath;
   manifest.protocol = "app-library/1.0";
   if (privateRepo) manifest.private_repo = privateRepo;
@@ -165,16 +194,15 @@ async function main() {
   if (!manifest.visibility) manifest.visibility = releasesRepo ? "Hybrid" : "Private";
   // Download links (+ size and SHA-256) for this version: a manifest must never say the new version and still
   // hand out the old installer.
-  const assets = assetList(assetPattern, process.env.EXTRA_ASSETS, version);
   const sums = {};
   if (manifest.checksums && typeof manifest.checksums === "object" && process.env.CHECKSUMS !== "false") {
     for (const a of assets) {
       if (!downloadKey(a)) continue;
-      sums[a] = await sumOf(releaseUrls(releasesRepo, version).file(a));
+      sums[a] = await sumOf(releaseUrls(releasesRepo, version, tag).file(a));
       console.log(`  checksum: ${a} ${sums[a].bytes} bytes sha256 ${sums[a].sha256}`);
     }
   }
-  for (const c of applyDownloads(manifest, { releasesRepo, version, assets, sums })) console.log(`  manifest ${c}`);
+  for (const c of applyDownloads(manifest, { releasesRepo, version, tag, assets, sums })) console.log(`  manifest ${c}`);
   const sorted = {};
   for (const k of Object.keys(manifest).sort()) sorted[k] = manifest[k];
   const manifestText = JSON.stringify(sorted, null, 0) + "\n";
@@ -183,6 +211,7 @@ async function main() {
     fs.writeFileSync(manifestPath, manifestText);
   }
   console.log(`  manifest: ${manifestExisted ? "updated" : "created"} ${vaultPath}app-manifest.json`);
+  }
 
   // ---- 2. Projects row (found above by Registry ID, else create) ----
   const projectProps = {
@@ -278,6 +307,12 @@ async function main() {
     if (!currentIds.includes(k.id)) {
       newApps.push({ id: k.id, manifest_path: k.vault + "app-manifest.json", vault_path: k.vault });
     }
+  }
+  if (sourceVersioned) {
+    // The registry keeps the registration record too: the registrar decides from it, so a merge-train edit of the
+    // app's manifest can never make it register the same release again.
+    const e = newApps.find((a) => a.id === slug);
+    if (e) newApps[newApps.indexOf(e)] = { ...e, registered: { version, tag } };
   }
   const newRegistry = { apps: newApps, protocol: "app-library/1.0", updated: today };
   const registryText = JSON.stringify(newRegistry, null, 0) + "\n";
