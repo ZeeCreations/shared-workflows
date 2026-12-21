@@ -1,8 +1,8 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T06:29:21.517Z",
+ "generated_at": "2026-12-21T07:17:46.486Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-20",
+ "updated": "2026-12-21",
  "count": 87,
  "apps": [
   {
@@ -1283,7 +1283,7 @@
     "id": "software-manager",
     "name": "Software Manager",
     "kind": "electron",
-    "version": "0.9.9",
+    "version": "0.9.10",
     "description": "One software that keeps everything updated, set up, and synced. A one-touch Update button in the top menu next to Settings (one tap updates everything the Updates tab counts, one at a time, ask-first). Eleven tabs: My Apps (every app Zee built, from the App Library registry, as a list or cards view, filtered by kind and genre: install (silent where the installer supports it), update (delta), Update All, uninstall, per-app Mac Allow for blocked apps, first-run Install all my apps; apps already on the machine show Installed with their own version or say plainly it can't be read), Updates (Windows / games / winget / GPU, or macOS updates on a Mac, each on a click; Common apps via free Ninite on Windows or Homebrew Cask on a Mac), Runners (keep this machine's runner online; one-tap Set up a runner on this machine), Tailscale (install on a tap, sign in once, tailnet machines, each Batcave node reachable or not), Health (records drift check with previewed fixes and an audit log), Build a new app (shows the whole flow first, one plain instruction per step; a four-step wizard: sign in, make the Setup token in the tab, name + brief, then prepare a new app's GitHub repos, releases secret, runner check, Vault brief, Notion rows and Claude App check from a queue, with an embedded github.com browser for sign-in and token walk-throughs; Settings can auto-fill setup values), Scheduled Tasks (lists this machine's scheduled tasks / launch agents with last result and next run; enable or disable on a click, never deletes), New machine (plain questions one at a time, skip any, saved after each answer; the locked starter loadout plus Raindrop tags, installed only on a tap; a setup preset with no secrets, saved locally, exported, emailed or synced through AI-Vault), Drawer (self-hosted apps with a big media pane, up to two system panes and a live green / red dot; optional read-only Proxmox / Unraid health, also in Health → Systems), AI apps (Muse, Gemini, Claude, ChatGPT, DeepSeek opened in their own app, Chrome or the browser) and Inventory (read-only Notion views: stale, human verified, who has access). New apps publish with the org's Releases GitHub App (no per-app releases token; see releases-app.md). Fix this app on every installed card (file check + launch test, reinstall the latest over the top keeping user data, reopen; Check all apps / Fix all; Not opening — tap Fix). Update immediately (default on, v0.9.0): installed apps update on their own within minutes (on open, on wake, every 5 minutes), an open app updates when it is closed, every update is launch-tested and rolled back on its own if it won't open; Sync now; new and third-party installs still ask first. Three themes, each in light and dark, picked in Settings (Aurora Glass, Premium Minimal, Neo-Brutalist); a fresh install follows the computer's light / dark until a mode is picked. A per-machine install in Program Files updates in the app after one Windows administrator prompt. Check reads versions from the manifests and asks GitHub about release files once per version; at GitHub's hourly limit it shows the last check and a direct download link. Sign in with GitHub is one click (browser sign-in code, read-only GitHub App, token kept in the system key store). Every GitHub API call carries the saved GitHub sign-in (5,000 an hour instead of 60); release downloads never do. Electron 33 + Node host on 127.0.0.1.",
     "genre": "Utilities",
     "platforms": [
@@ -1318,52 +1318,52 @@
    },
    "release": {
     "repo": "ZeeCreations/Software-Manager-Releases",
-    "tag_name": "v0.9.9",
-    "published_at": "2026-12-21T05:22:58Z",
-    "html_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/tag/v0.9.9",
-    "download_base": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/",
+    "tag_name": "v0.9.10",
+    "published_at": "2026-12-21T07:15:22Z",
+    "html_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/tag/v0.9.10",
+    "download_base": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/",
     "assets": [
      {
-      "name": "SoftwareManager-0.9.9-setup.exe",
-      "size": 82040561,
-      "digest": "sha256:deead6053793ec8d3a398e945e16dab28f35013c14eb6972d8725abdbba07e82",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-setup.exe"
-     },
-     {
-      "name": "SoftwareManager-0.9.9-mac-arm64.dmg",
-      "size": 98488089,
-      "digest": "sha256:b8f8ca2ab67ec1815781c5a7636806f066cc6d26394d563768bea27ddc5a32dd",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-mac-arm64.dmg"
-     },
-     {
-      "name": "SoftwareManager-0.9.9-win-x64.zip",
-      "size": 111583934,
-      "digest": "sha256:07dfee0bfb16ced1a84ccc620ad871566f5135be93cf86d6b8853514d25a64a3",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-win-x64.zip"
-     },
-     {
       "name": "SHA256SUMS.txt",
-      "size": 594,
-      "digest": "sha256:6b6e2d364522b85f3f498548df0d8ae5bf62701a98a29ee5e6c4a4f6021588e3",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SHA256SUMS.txt"
+      "size": 598,
+      "digest": "sha256:6edaea4a16ea528209d896df3e5d4aa93c93c9ffcb8283bc80e4723cc40bc898",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/SHA256SUMS.txt"
      },
      {
-      "name": "SoftwareManager-0.9.9-mac-arm64.zip",
-      "size": 95137447,
-      "digest": "sha256:6a8ead9c7d172c6c5ee75c3c697552aa012283392c772938784443a4b09944e7",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-mac-arm64.zip"
+      "name": "SoftwareManager-0.9.10-win-x64.zip",
+      "size": 111584715,
+      "digest": "sha256:d594370910a8f2789704434bf38bed8ee6d4389dc32e675ac4a059560b6a9063",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/SoftwareManager-0.9.10-win-x64.zip"
+     },
+     {
+      "name": "SoftwareManager-0.9.10-mac-arm64.zip",
+      "size": 95138103,
+      "digest": "sha256:9d0de8bc997d9a86c53830ac659e6318f8313d276311457b5c00f0455a99afd2",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/SoftwareManager-0.9.10-mac-arm64.zip"
+     },
+     {
+      "name": "SoftwareManager-0.9.10-mac-arm64.dmg",
+      "size": 98487877,
+      "digest": "sha256:54cdb128e5ff030786124fbec5ca948f67db204b861eff7e96284347cd402c28",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/SoftwareManager-0.9.10-mac-arm64.dmg"
+     },
+     {
+      "name": "SoftwareManager-0.9.10-setup.exe",
+      "size": 82041149,
+      "digest": "sha256:d53c890d40c23985b7ac1e3023fd3ae001c50742371056b6a4ff7f91e48dc6dc",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/SoftwareManager-0.9.10-setup.exe"
      },
      {
       "name": "update-manifest-mac-arm64.json",
-      "size": 19441,
-      "digest": "sha256:70f838ed23e3be8c3c37a546a21de8d741a9bdbf14d4fec7751d63506698f2f6",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/update-manifest-mac-arm64.json"
+      "size": 19442,
+      "digest": "sha256:3531b500ec5c6b6c411dc35ffd83f2740cf0edcbab840d2de48dea2fad634fe3",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/update-manifest-mac-arm64.json"
      },
      {
       "name": "update-manifest-win-x64.json",
-      "size": 9473,
-      "digest": "sha256:02dd5b0bc5856cc38caad5d7169a7a5e985be9deb5c6df9016676c24367d96a2",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/update-manifest-win-x64.json"
+      "size": 9474,
+      "digest": "sha256:c2f6280b1a58399280b3d08c763ac8db6b8c4b11cb7c00bbd2109ddec20d7a43",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.10/update-manifest-win-x64.json"
      }
     ],
     "blob_count": 167
