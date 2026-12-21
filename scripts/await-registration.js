@@ -23,8 +23,10 @@ function registeredIn(doc, id, version) {
     return { ok: true, words: `${id} ${tag}: registered and read back (public registry generated ${doc.generated_at})` };
   }
   if (mv !== version) return { ok: false, words: `manifest says ${mv || "nothing"}, waiting for ${version}` };
-  if (tag !== `v${version}`) return { ok: false, words: `manifest is ${version} but the newest public release is ${tag || "none"}` };
-  return { ok: true, words: `${id} v${version}: registered and read back (public registry generated ${doc.generated_at})` };
+  // Vault-versioned apps tag v<version>, or <name>-v<version> (song-sense-v1.0.1: registrar.js tagVersionPrefixed).
+  const okTag = tag === `v${version}` || (tag.endsWith(`-v${version}`) && /^[A-Za-z0-9][A-Za-z0-9_.]*(?:-[A-Za-z0-9_.]+)*-v$/.test(tag.slice(0, -version.length)));
+  if (!okTag) return { ok: false, words: `manifest is ${version} but the newest public release is ${tag || "none"}` };
+  return { ok: true, words: `${id} ${tag}: registered and read back (public registry generated ${doc.generated_at})` };
 }
 
 async function main() {

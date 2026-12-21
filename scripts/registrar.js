@@ -35,6 +35,13 @@ function tagVersionPlain(tag) {
   const m = /^v(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$/.exec(String(tag || ""));
   return m ? m[1] : "";
 }
+/** Vault-versioned app with a prefixed tag (Dec 21 2026 audit: song-sense-v1.0.1, tab-garden-v1.0.0, utility-suite-v0.1.1,
+ *  money-grows-v0.1.1, homebrew-catalog-v1.4.2): the Vault manifest owns the version (nothing bumps it ahead of the
+ *  build), only the tag carries a name. → { prefix: "song-sense-v", version: "1.0.1" } or null. Pure. */
+function tagVersionPrefixed(tag) {
+  const m = /^([A-Za-z0-9][A-Za-z0-9_.]*(?:-[A-Za-z0-9_.]+)*-v)(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$/.exec(String(tag || ""));
+  return m ? { prefix: m[1], version: m[2] } : null;
+}
 /** a > b → 1, a < b → -1, equal 0 (numeric parts; a pre-release sorts below its release). Pure. */
 function compareVersions(a, b) {
   const split = (v) => { const [core, pre = ""] = String(v || "").replace(/^v/, "").split(/-(.*)/s); return { n: core.split(".").map((x) => Number(x) || 0), pre }; };
@@ -95,15 +102,13 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     if (!installers.length) return { action: "skip", why: `release ${tagName} has no installer (.exe / .dmg / -windows.zip / -mac.zip)`, tag: tagName };
     return { action: "register", why: `release ${version} > registered ${rv || "none"} (source at ${manifest.version || "?"})`, ...base };
   }
-  const version = tagVersionPlain(release.tag_name);
+  // Vault-versioned: a plain v<version> tag, or a prefixed one (<name>-v<version>). Both take the normal path (manifest
+  // version, downloads, checksums rewritten); a prefixed tag only changes the links (register.js / gate.js TAG).
+  const pre = tagVersionPlain(release.tag_name) ? null : tagVersionPrefixed(release.tag_name);
+  const version = tagVersionPlain(release.tag_name) || (pre ? pre.version : "");
   const mv = String(manifest.version || "");
-  if (!version) {
-    // A prefixed tag (song-sense-v1.0.1): the shared register/gate links are /download/v<version>/, so a newer one is
-    // reported for a hand registration (and listed by the drift audit), never registered with wrong links.
-    const pv = (/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(String(release.tag_name)) || [])[1] || "";
-    if (pv && (!mv || compareVersions(pv, mv) > 0)) return { action: "skip", why: `release ${release.tag_name} is newer than manifest ${mv || "none"} but its tag is not a plain v<version>: register it by hand`, tag: release.tag_name };
-    return { action: "current", why: "prefixed tag, not newer" };
-  }
+  if (!version) return { action: "skip", why: `release ${release.tag_name} has no v<version> or <name>-v<version> tag`, tag: release.tag_name };
+  const tagged = pre ? { prefixed: true } : {};
   if (mv && compareVersions(version, mv) < 0) return { action: "current", why: `manifest ${mv} > release ${version} (release still building)` };
   if (mv && compareVersions(version, mv) === 0) {
     // Same version: registered already. A release only hours old may still be getting its other platform's installer
@@ -111,12 +116,12 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     // back is registered then. Older releases are left to the daily drift audit (no Notion calls every 5 minutes).
     const age = now - Date.parse(release.published_at || "");
     const installers = installersOf(release.assets, version);
-    if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers };
+    if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers, ...tagged };
     return { action: "current", why: `manifest ${mv} = release ${version}` };
   }
   const installers = installersOf(release.assets, version);
   if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg)`, tag: release.tag_name };
-  return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers };
+  return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers, ...tagged };
 }
 
 function run(script, cwd, env) {
@@ -166,7 +171,8 @@ async function main() {
     let ok = true, step = "";
     let todo = d.installers;
     // Source-versioned apps: links use the release's own tag, and register/gate keep the app's manifest as its repo wrote it.
-    const tagEnv = { ...(d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : {}), ...(audit ? { NO_CREATE: "true" } : {}) };
+    // Prefixed Vault-versioned tags (song-sense-v1.0.1): the normal path, links with the release's own tag.
+    const tagEnv = { ...(d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : d.prefixed ? { TAG: d.tag } : {}), ...(audit ? { NO_CREATE: "true" } : {}) };
     if (d.action === "verify") {
       todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, ...tagEnv }).ok; });
       if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); if (audit) report.audit_results.push({ id, version: d.version, result: "ok" }); continue; }
@@ -205,5 +211,5 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { decide, installersOf, compareVersions, tagVersionPlain, sourcePrefix };
+module.exports = { decide, installersOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
