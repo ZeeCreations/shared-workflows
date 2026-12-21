@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T04:59:44.479Z",
+ "generated_at": "2026-12-21T05:30:59.664Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -234,64 +234,64 @@
     ],
     "exception": null,
     "registered": {
-     "version": "1.2.3555",
-     "tag": "kami-garden-v1.2.3555",
-     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3555",
+     "version": "1.2.3556",
+     "tag": "kami-garden-v1.2.3556",
+     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3556",
      "downloads": {
-      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-windows.zip",
-      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-mac.zip"
+      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-windows.zip",
+      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-mac.zip"
      },
      "at": "2026-12-20"
     }
    },
    "release": {
     "repo": "arpeggi5150/Kami-Garden-Releases",
-    "tag_name": "kami-garden-v1.2.3555",
-    "published_at": "2026-12-21T03:49:30Z",
-    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3555",
-    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/",
+    "tag_name": "kami-garden-v1.2.3556",
+    "published_at": "2026-12-21T05:24:11Z",
+    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3556",
+    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/",
     "assets": [
      {
-      "name": "KamiGarden-1.2.3555-delta-from-1.2.3552.kgdelta",
-      "size": 3057064,
-      "digest": "sha256:278c6e0a78fc73f15511cac312e66e7d7ba27f6df82f105a808e7525e75d8f25",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-delta-from-1.2.3552.kgdelta"
+      "name": "KamiGarden-1.2.3556-delta-from-1.2.3553.kgdelta",
+      "size": 2752446,
+      "digest": "sha256:f20c4210e1f699d3cab6d24c1c8517e8edb85798ab500eff6b826bcc40af9119",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-delta-from-1.2.3553.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3555-delta-from-1.2.3553.kgdelta",
-      "size": 2729442,
-      "digest": "sha256:3ea7f95b0224d45798c15005a399f8d5c76721701d7a346dc73813420d17b0d9",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-delta-from-1.2.3553.kgdelta"
+      "name": "KamiGarden-1.2.3556-delta-from-1.2.3554.kgdelta",
+      "size": 1135879,
+      "digest": "sha256:692d211b0d2fd50ba49104cf32b76d0408d192dde08b21cde8e9ccc786eb966d",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-delta-from-1.2.3554.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3555-delta-from-1.2.3554.kgdelta",
-      "size": 1112514,
-      "digest": "sha256:386bae55e4224e0f17b97d1d6cc42dd3fe1f4b747dffe66d585529aa4053b859",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-delta-from-1.2.3554.kgdelta"
+      "name": "KamiGarden-1.2.3556-delta-from-1.2.3555.kgdelta",
+      "size": 946062,
+      "digest": "sha256:608ce7c15615129548294f3c76454746bc817228117cda2e7a14d2381f8ffb90",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-delta-from-1.2.3555.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3555-mac.zip",
-      "size": 167506077,
-      "digest": "sha256:14271d23aa4919e3d609b9c5d34f9d95c7de4e6872734cb7947f8e89f52bdfea",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-mac.zip"
+      "name": "KamiGarden-1.2.3556-mac.zip",
+      "size": 167524554,
+      "digest": "sha256:11b268c34db204c8658e01abfae584d04c45584692da5e00cb3c75151cbacb02",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-mac.zip"
      },
      {
-      "name": "KamiGarden-1.2.3555-web.zip",
-      "size": 116881465,
-      "digest": "sha256:78c2a9f779a32a5d67e844a544bdcfab3817a9d4ea835762a21a91a3b00620ba",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-web.zip"
+      "name": "KamiGarden-1.2.3556-web.zip",
+      "size": 116903015,
+      "digest": "sha256:da3972d3eafddebdf8b83c5f475e37e5c6a446fe1721afe40b9f111fc5dd3923",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-web.zip"
      },
      {
-      "name": "KamiGarden-1.2.3555-windows.zip",
-      "size": 144651940,
-      "digest": "sha256:39290191f4c5c165b0823801eb7526b573b7dd50eb9fff85e4b16c3a7c21c6a5",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/KamiGarden-1.2.3555-windows.zip"
+      "name": "KamiGarden-1.2.3556-windows.zip",
+      "size": 144674159,
+      "digest": "sha256:7787ca4cd2040355e893f5b2be57bdeea7ad18e9f094f7e30f0ba63f87548f22",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-windows.zip"
      },
      {
       "name": "version.json",
-      "size": 710,
-      "digest": "sha256:df9747683030f124a22f49901d72ad86b181add82979cbf2a22106c2b79de160",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3555/version.json"
+      "size": 752,
+      "digest": "sha256:c203a4a43ab5a54bbf257752bfb7f3bcbacdd232017fc1855081e1ccdda29ed8",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/version.json"
      }
     ],
     "blob_count": 0
@@ -1283,7 +1283,7 @@
     "id": "software-manager",
     "name": "Software Manager",
     "kind": "electron",
-    "version": "0.9.8",
+    "version": "0.9.9",
     "description": "One software that keeps everything updated, set up, and synced. A one-touch Update button in the top menu next to Settings (one tap updates everything the Updates tab counts, one at a time, ask-first). Eleven tabs: My Apps (every app Zee built, from the App Library registry, as a list or cards view, filtered by kind and genre: install (silent where the installer supports it), update (delta), Update All, uninstall, per-app Mac Allow for blocked apps, first-run Install all my apps; apps already on the machine show Installed with their own version or say plainly it can't be read), Updates (Windows / games / winget / GPU, or macOS updates on a Mac, each on a click; Common apps via free Ninite on Windows or Homebrew Cask on a Mac), Runners (keep this machine's runner online; one-tap Set up a runner on this machine), Tailscale (install on a tap, sign in once, tailnet machines, each Batcave node reachable or not), Health (records drift check with previewed fixes and an audit log), Build a new app (shows the whole flow first, one plain instruction per step; a four-step wizard: sign in, make the Setup token in the tab, name + brief, then prepare a new app's GitHub repos, releases secret, runner check, Vault brief, Notion rows and Claude App check from a queue, with an embedded github.com browser for sign-in and token walk-throughs; Settings can auto-fill setup values), Scheduled Tasks (lists this machine's scheduled tasks / launch agents with last result and next run; enable or disable on a click, never deletes), New machine (plain questions one at a time, skip any, saved after each answer; the locked starter loadout plus Raindrop tags, installed only on a tap; a setup preset with no secrets, saved locally, exported, emailed or synced through AI-Vault), Drawer (self-hosted apps with a big media pane, up to two system panes and a live green / red dot; optional read-only Proxmox / Unraid health, also in Health → Systems), AI apps (Muse, Gemini, Claude, ChatGPT, DeepSeek opened in their own app, Chrome or the browser) and Inventory (read-only Notion views: stale, human verified, who has access). New apps publish with the org's Releases GitHub App (no per-app releases token; see releases-app.md). Fix this app on every installed card (file check + launch test, reinstall the latest over the top keeping user data, reopen; Check all apps / Fix all; Not opening — tap Fix). Update immediately (default on, v0.9.0): installed apps update on their own within minutes (on open, on wake, every 5 minutes), an open app updates when it is closed, every update is launch-tested and rolled back on its own if it won't open; Sync now; new and third-party installs still ask first. Three themes, each in light and dark, picked in Settings (Aurora Glass, Premium Minimal, Neo-Brutalist); a fresh install follows the computer's light / dark until a mode is picked. A per-machine install in Program Files updates in the app after one Windows administrator prompt. Check reads versions from the manifests and asks GitHub about release files once per version; at GitHub's hourly limit it shows the last check and a direct download link. Sign in with GitHub is one click (browser sign-in code, read-only GitHub App, token kept in the system key store). Every GitHub API call carries the saved GitHub sign-in (5,000 an hour instead of 60); release downloads never do. Electron 33 + Node host on 127.0.0.1.",
     "genre": "Utilities",
     "platforms": [
@@ -1318,52 +1318,52 @@
    },
    "release": {
     "repo": "ZeeCreations/Software-Manager-Releases",
-    "tag_name": "v0.9.8",
-    "published_at": "2026-12-21T03:31:14Z",
-    "html_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/tag/v0.9.8",
-    "download_base": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/",
+    "tag_name": "v0.9.9",
+    "published_at": "2026-12-21T05:22:58Z",
+    "html_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/tag/v0.9.9",
+    "download_base": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/",
     "assets": [
      {
-      "name": "SoftwareManager-0.9.8-setup.exe",
-      "size": 82020658,
-      "digest": "sha256:bdcc93a92d32c4f6e4875c46dd031e2bffc3a130bfeffdccb008b19d1474f63a",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/SoftwareManager-0.9.8-setup.exe"
+      "name": "SoftwareManager-0.9.9-setup.exe",
+      "size": 82040561,
+      "digest": "sha256:deead6053793ec8d3a398e945e16dab28f35013c14eb6972d8725abdbba07e82",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-setup.exe"
+     },
+     {
+      "name": "SoftwareManager-0.9.9-mac-arm64.dmg",
+      "size": 98488089,
+      "digest": "sha256:b8f8ca2ab67ec1815781c5a7636806f066cc6d26394d563768bea27ddc5a32dd",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-mac-arm64.dmg"
+     },
+     {
+      "name": "SoftwareManager-0.9.9-win-x64.zip",
+      "size": 111583934,
+      "digest": "sha256:07dfee0bfb16ced1a84ccc620ad871566f5135be93cf86d6b8853514d25a64a3",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-win-x64.zip"
      },
      {
       "name": "SHA256SUMS.txt",
       "size": 594,
-      "digest": "sha256:2517424a3bae41865ff5fb34aca754575b72fe7fab7f3effeb445db9be7c5648",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/SHA256SUMS.txt"
+      "digest": "sha256:6b6e2d364522b85f3f498548df0d8ae5bf62701a98a29ee5e6c4a4f6021588e3",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SHA256SUMS.txt"
      },
      {
-      "name": "SoftwareManager-0.9.8-win-x64.zip",
-      "size": 111559462,
-      "digest": "sha256:3367f4ca9f2e32f14f41c14779f3794df15e6638ac8719ef0f05f42da72b0f87",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/SoftwareManager-0.9.8-win-x64.zip"
-     },
-     {
-      "name": "SoftwareManager-0.9.8-mac-arm64.dmg",
-      "size": 98477280,
-      "digest": "sha256:f20afea4fc14678927f3ea8366fc973955d326cf41dcd028ad5b0c23786dd001",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/SoftwareManager-0.9.8-mac-arm64.dmg"
-     },
-     {
-      "name": "SoftwareManager-0.9.8-mac-arm64.zip",
-      "size": 95112348,
-      "digest": "sha256:b8104973cf9db422a59c6a4a22d3e460b6b9160b888861fdc287bea131b1bdcc",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/SoftwareManager-0.9.8-mac-arm64.zip"
+      "name": "SoftwareManager-0.9.9-mac-arm64.zip",
+      "size": 95137447,
+      "digest": "sha256:6a8ead9c7d172c6c5ee75c3c697552aa012283392c772938784443a4b09944e7",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/SoftwareManager-0.9.9-mac-arm64.zip"
      },
      {
       "name": "update-manifest-mac-arm64.json",
       "size": 19441,
-      "digest": "sha256:3543017b44dc8176e2718d9c022e1128296e53d041c7217d6aa10e10f1eef56e",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/update-manifest-mac-arm64.json"
+      "digest": "sha256:70f838ed23e3be8c3c37a546a21de8d741a9bdbf14d4fec7751d63506698f2f6",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/update-manifest-mac-arm64.json"
      },
      {
       "name": "update-manifest-win-x64.json",
       "size": 9473,
-      "digest": "sha256:71214a73ca3166df5f43e3e33d093be66ff5b32d971937ee82928fea0cb75f2f",
-      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.8/update-manifest-win-x64.json"
+      "digest": "sha256:02dd5b0bc5856cc38caad5d7169a7a5e985be9deb5c6df9016676c24367d96a2",
+      "browser_download_url": "https://github.com/ZeeCreations/Software-Manager-Releases/releases/download/v0.9.9/update-manifest-win-x64.json"
      }
     ],
     "blob_count": 167
