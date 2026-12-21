@@ -11,7 +11,7 @@ const crypto = require("crypto");
 /** Which manifest key an installer name belongs to. null = not an installer we know. */
 function downloadKey(asset) {
   const a = String(asset || "").toLowerCase();
-  if (/\.(exe|msi|msix)$/.test(a)) return "windows";
+  if (/\.(exe|msi|msix)$/.test(a) || /-windows\.zip$/.test(a)) return "windows";
   if (/\.(dmg|pkg)$/.test(a) || /mac.*\.zip$/.test(a)) {
     if (/arm64|aarch64|apple-?silicon/.test(a)) return "mac_arm64";
     if (/x64|x86_64|intel/.test(a)) return "mac_x64";
@@ -21,9 +21,11 @@ function downloadKey(asset) {
   return null;
 }
 
-function releaseUrls(releasesRepo, version) {
+/** Release page + file links. tag defaults to the plain v<version>; source-versioned apps pass their own (Kami Garden:
+ *  kami-garden-v<version>, Dec 21 2026). */
+function releaseUrls(releasesRepo, version, tag = `v${version}`) {
   const base = `https://github.com/${releasesRepo}/releases`;
-  return { page: `${base}/tag/v${version}`, file: (name) => `${base}/download/v${version}/${name}` };
+  return { page: `${base}/tag/${tag}`, file: (name) => `${base}/download/${tag}/${name}` };
 }
 
 /** Asset names from ASSET_NAME + EXTRA_ASSETS (comma or newline separated), {version} filled in, no repeats. */
@@ -41,10 +43,10 @@ function assetList(main, extra, version) {
  * @param {object} manifest   changed in place
  * @param {{releasesRepo:string, version:string, assets:string[], sums?:Object<string,{bytes:number, sha256:string}>}} o
  */
-function applyDownloads(manifest, { releasesRepo, version, assets, sums = {} }) {
+function applyDownloads(manifest, { releasesRepo, version, tag, assets, sums = {} }) {
   const changes = [];
   if (!releasesRepo) return changes;
-  const u = releaseUrls(releasesRepo, version);
+  const u = releaseUrls(releasesRepo, version, tag);
   if (manifest.downloads && typeof manifest.downloads === "object") {
     if ("release_page" in manifest.downloads && manifest.downloads.release_page !== u.page) {
       manifest.downloads.release_page = u.page;
@@ -71,10 +73,10 @@ function applyDownloads(manifest, { releasesRepo, version, assets, sums = {} }) 
 }
 
 /** Gate: the manifest's links (and checksum file names) must be this version's. Returns [{ok,label,detail}]. */
-function checkDownloads(manifest, { releasesRepo, version, assets }) {
+function checkDownloads(manifest, { releasesRepo, version, tag, assets }) {
   const out = [];
   if (!manifest || !releasesRepo) return out;
-  const u = releaseUrls(releasesRepo, version);
+  const u = releaseUrls(releasesRepo, version, tag);
   const d = manifest.downloads;
   if (d && typeof d === "object") {
     if ("release_page" in d) out.push({ ok: d.release_page === u.page, label: "manifest downloads.release_page", detail: `manifest=${d.release_page} expected=${u.page}` });

@@ -65,3 +65,35 @@ test("installersOf picks this version's files from a release that keeps older on
   assert.deepStrictEqual(i.map((x) => x.asset_name), ["Web-AI-Hub-{version}-win-x64.exe", "Web-AI-Hub-{version}-mac-arm64.dmg"]);
   assert.strictEqual(i[1].extra_assets, "");
 });
+
+// Kami Garden 1.2.3554 (Dec 21 2026): source-versioned app. The merge train bumps manifest.version (1.2.3556) before
+// the build is public; public tags are kami-garden-v<version>; builds are -windows.zip / -mac.zip.
+test("decide: source-versioned (kami-garden-v tag, zips) registers from its registration record, not manifest.version", () => {
+  const kami = (extra = {}) => ({ version: "1.2.3556", public_repo: "arpeggi5150/Kami-Garden-Releases", release: { asset: "windows\\.zip$", tag_prefix: "kami-garden-v" }, ...extra });
+  const r = { ...rel("kami-garden-v1.2.3554", ["KamiGarden-1.2.3554-delta-from-1.2.3553.kgdelta", "KamiGarden-1.2.3554-mac.zip", "KamiGarden-1.2.3554-web.zip", "KamiGarden-1.2.3554-windows.zip", "version.json"]), published_at: "2026-12-21T00:30:20Z" };
+  const now = Date.parse("2026-12-21T03:00:00Z");
+  const d = decide(kami(), r, now);
+  assert.strictEqual(d.action, "register"); assert.strictEqual(d.version, "1.2.3554"); assert.strictEqual(d.tag, "kami-garden-v1.2.3554"); assert.strictEqual(d.source_versioned, true);
+  assert.deepStrictEqual(d.installers, [
+    { platform: "windows", asset_name: "KamiGarden-{version}-windows.zip", extra_assets: "" },
+    { platform: "macos", asset_name: "KamiGarden-{version}-mac.zip", extra_assets: "" },
+  ]);
+  // Registered already (registry entry wins over the manifest copy, which a merge-train merge may drop).
+  assert.strictEqual(decide(kami(), r, now, { registered: { version: "1.2.3554" } }).action, "verify");
+  assert.strictEqual(decide(kami(), r, now + 7 * 3600000, { registered: { version: "1.2.3554" } }).action, "current");
+  assert.strictEqual(decide(kami({ registered: { version: "1.2.3554" } }), r, now + 7 * 3600000).action, "current");
+  // Stale registration (1.2.3553) → register the newer release.
+  assert.strictEqual(decide(kami(), r, now, { registered: { version: "1.2.3553" } }).action, "register");
+  // Plain "v" prefixes keep the old path (manifest ahead = release still building).
+  assert.strictEqual(decide(m("0.9.5", { release: { tag_prefix: "v" } }), rel("v0.9.4", ["a-0.9.4-setup.exe"])).action, "current");
+  // Zips never count for plain apps.
+  assert.deepStrictEqual(installersOf(rel("v1.0.0", ["App-1.0.0-windows.zip"]).assets, "1.0.0"), []);
+});
+
+test("await-registration: source-versioned app counts its registration record and its prefixed tag", () => {
+  const { registeredIn } = require("../scripts/await-registration.js");
+  const app = (reg, tag) => ({ generated_at: "t", apps: [{ id: "kami-garden", public: true, manifest: { version: "1.2.3556", release: { tag_prefix: "kami-garden-v" }, registered: reg }, release: { tag_name: tag } }] });
+  assert.strictEqual(registeredIn(app({ version: "1.2.3554", tag: "kami-garden-v1.2.3554" }, "kami-garden-v1.2.3554"), "kami-garden", "1.2.3554").ok, true);
+  assert.match(registeredIn(app(undefined, "kami-garden-v1.2.3554"), "kami-garden", "1.2.3554").words, /registered nothing/);
+  assert.match(registeredIn(app({ version: "1.2.3554", tag: "kami-garden-v1.2.3554" }, "kami-garden-v1.2.3555"), "kami-garden", "1.2.3555").words, /waiting for 1.2.3555/);
+});

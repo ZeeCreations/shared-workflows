@@ -3,11 +3,13 @@
 // Notion Projects row + Notion Apps row must all reflect this version.
 // Read-only. Exits 1 with a clear message on the first failure set.
 // Env: APP_SLUG, PLATFORM, ASSET_NAME (may contain {version}), NOTION_TOKEN,
-//   VAULT_DIR (default "vault"), PROJECTS_DB_ID, APPS_DB_ID, EXTRA_ASSETS (more installers, manifest links only).
+//   VAULT_DIR (default "vault"), PROJECTS_DB_ID, APPS_DB_ID, EXTRA_ASSETS (more installers, manifest links only),
+//   TAG (release tag, default v<version>), SOURCE_VERSIONED ("true": the app's repo bumps manifest.version ahead of
+//   its builds, so the read-back checks manifest.registered + the registry's registered record instead; register.js).
 
 const fs = require("fs");
 const path = require("path");
-const { assetList, checkDownloads } = require("./manifest-downloads");
+const { assetList, checkDownloads, releaseUrls, downloadKey } = require("./manifest-downloads");
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -74,7 +76,9 @@ async function main() {
   const appName = host.appName || pkg.productName || pkg.name || slug;
   const releasesRepo = host.releasesRepo || "";
   const asset = assetPattern.replaceAll("{version}", version);
-  const downloadUrl = `https://github.com/${releasesRepo}/releases/download/v${version}/${asset}`;
+  const tag = env("TAG") || `v${version}`;
+  const sourceVersioned = process.env.SOURCE_VERSIONED === "true";
+  const downloadUrl = releaseUrls(releasesRepo, version, tag).file(asset);
   const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
   const failures = [];
   const check = (ok, label, detail) => {
@@ -97,10 +101,20 @@ async function main() {
     manifest = readJson(manifestPath);
   } catch { /* missing */ }
   check(!!manifest, "manifest exists", manifestPath);
-  if (manifest) check(manifest.version === version, "manifest version", `manifest=${manifest.version} expected=${version}`);
+  if (manifest && !sourceVersioned) check(manifest.version === version, "manifest version", `manifest=${manifest.version} expected=${version}`);
+  if (manifest && sourceVersioned) {
+    const r = manifest.registered || {};
+    check(r.version === version && r.tag === tag, "manifest registered", `manifest=${r.version || "(none)"} ${r.tag || ""} expected=${version} ${tag}`);
+    const k = downloadKey(asset);
+    if (k) check((r.downloads || {})[k] === downloadUrl, `manifest registered.downloads.${k}`, `manifest=${(r.downloads || {})[k] || "(empty)"} expected=${downloadUrl}`);
+    const mv = String(manifest.version || "").split(".").map(Number), rv = version.split(".").map(Number);
+    let cmp = 0; for (let i = 0; i < Math.max(mv.length, rv.length) && !cmp; i++) cmp = Math.sign((mv[i] || 0) - (rv[i] || 0));
+    check(cmp >= 0, "manifest version not behind the release", `manifest=${manifest.version} release=${version}`);
+    check(entry?.registered?.version === version && entry?.registered?.tag === tag, "registry registered", `registry=${entry?.registered?.version || "(none)"} expected=${version}`);
+  }
   if (manifest && releasesRepo) check(manifest.public_repo === releasesRepo, "manifest public_repo", `manifest=${manifest.public_repo} expected=${releasesRepo}`);
   // Download links + checksum file names must be this version's (a stale link = the old installer).
-  for (const r of checkDownloads(manifest, { releasesRepo, version, assets: assetList(assetPattern, process.env.EXTRA_ASSETS, version) })) check(r.ok, r.label, r.detail);
+  if (!sourceVersioned) for (const r of checkDownloads(manifest, { releasesRepo, version, tag, assets: assetList(assetPattern, process.env.EXTRA_ASSETS, version) })) check(r.ok, r.label, r.detail);
 
   // Projects row
   const projectRows = await queryDatabase(PROJECTS_DB, {
