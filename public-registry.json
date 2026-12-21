@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T03:32:32.371Z",
+ "generated_at": "2026-12-21T03:46:21.191Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -1227,52 +1227,15 @@
    },
    "release": {
     "repo": "arpeggi5150/Web-AI-Hub-Releases",
-    "tag_name": "v0.9.0",
-    "published_at": "2026-12-15T01:52:13Z",
-    "html_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/tag/v0.9.0",
-    "download_base": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/",
-    "assets": [
-     {
-      "name": "SHA256SUMS-mac.txt",
-      "size": 194,
-      "digest": "sha256:f461d258054fc2df51a71851362678704648df667acaad420dceb8f09b9a09f6",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/SHA256SUMS-mac.txt"
-     },
-     {
-      "name": "SHA256SUMS-win.txt",
-      "size": 96,
-      "digest": "sha256:e8457edc3a7f27a68d019f2c9d45b619c4f08889c26631bd8b04b62735425c0b",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/SHA256SUMS-win.txt"
-     },
-     {
-      "name": "update-manifest-darwin-arm64.json",
-      "size": 90587,
-      "digest": "sha256:9bcd12faceb1581e141bef792487404ca45e04a86a527b90ee876cad8917d02b",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/update-manifest-darwin-arm64.json"
-     },
-     {
-      "name": "update-manifest-win32-x64.json",
-      "size": 74502,
-      "digest": "sha256:f8782a813b0a8cf9cefb75a4668f45f5373c744c822e9360ac2a66aeb4506a07",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/update-manifest-win32-x64.json"
-     },
-     {
-      "name": "Web-AI-Hub-0.9.0-mac-arm64.dmg",
-      "size": 99662984,
-      "digest": "sha256:bfdc0d874d0581cf00fd04c36f07d4a7c47c3ff6acfff58fb42629e144fba2c4",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/Web-AI-Hub-0.9.0-mac-arm64.dmg"
-     },
-     {
-      "name": "Web-AI-Hub-0.9.0-win-x64.exe",
-      "size": 83046770,
-      "digest": "sha256:346b73c989913226fc57e1ce1cd2efb7228b4f5213dfa1dbe4576f9e51f24fc5",
-      "browser_download_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.0/Web-AI-Hub-0.9.0-win-x64.exe"
-     }
-    ],
-    "blob_count": 55
+    "tag_name": "v0.9.1",
+    "published_at": "2026-12-21T03:45:47Z",
+    "html_url": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/tag/v0.9.1",
+    "download_base": "https://github.com/arpeggi5150/Web-AI-Hub-Releases/releases/download/v0.9.1/",
+    "assets": [],
+    "blob_count": 0
    },
-   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/web-ai-hub.png?v=1b077e72551c",
-   "icon_source": "release"
+   "icon_source": "none",
+   "icon_note": "no icon inside its release v0.9.1"
   },
   {
    "id": "software-manager",

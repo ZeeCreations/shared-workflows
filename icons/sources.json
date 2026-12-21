@@ -14,10 +14,8 @@
   "from": "windows-CharacterBuilder.exe"
  },
  "web-ai-hub": {
-  "key": "arpeggi5150/Web-AI-Hub-Releases@v0.9.0#5",
-  "file": "web-ai-hub.png",
-  "v": "1b077e72551c",
-  "from": "Web-AI-Hub-0.9.0-win-x64.exe"
+  "key": "arpeggi5150/Web-AI-Hub-Releases@v0.9.1#5",
+  "note": "no icon inside its release v0.9.1"
  },
  "batcave-security-ai": {
   "key": "ZeeCreations/Batcave-Security-AI-Releases@v0.6.4#5",
