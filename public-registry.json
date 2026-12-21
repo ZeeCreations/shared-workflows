@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T04:51:46.339Z",
+ "generated_at": "2026-12-21T04:59:44.479Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -2513,7 +2513,8 @@
     ],
     "platforms": [
      "windows",
-     "macos"
+     "macos",
+     "web"
     ],
     "status": "Current",
     "protocol": "app-library/1.0",
