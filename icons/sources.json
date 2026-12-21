@@ -20,10 +20,10 @@
   "from": "Web-AI-Hub-0.9.0-win-x64.exe"
  },
  "batcave-security-ai": {
-  "key": "ZeeCreations/Batcave-Security-AI-Releases@v0.6.3#5",
+  "key": "ZeeCreations/Batcave-Security-AI-Releases@v0.6.4#5",
   "file": "batcave-security-ai.png",
   "v": "3c244b641dfd",
-  "from": "Batcave-Security-AI-0.6.3-Setup.exe"
+  "from": "Batcave-Security-AI-0.6.4-Setup.exe"
  },
  "kami-garden-items-editor": {
   "key": "ZeeCreations/Kami-Garden-Items-Editor-Releases@v0.1.0#5",
