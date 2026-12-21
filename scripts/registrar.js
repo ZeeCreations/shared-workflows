@@ -58,10 +58,12 @@ function sourcePrefix(manifest) {
   return p && p !== "v" && /^[A-Za-z0-9_.-]+$/.test(p) ? p : "";
 }
 /** The installers of a release, by platform, as register.js patterns ({version} in place of the version). Pure.
- *  zips: also count <App>-<version>-windows.zip / -mac.zip (portable builds of source-versioned apps).
+ *  zips: also count <App>-<version>-windows.zip / -mac[-arm64].zip when there is no .exe / .dmg (portable builds).
  *  → [{ platform, asset_name, extra_assets }] (windows first, then macos). */
 function installersOf(assets, version, { zips = false } = {}) {
-  const all = (assets || []).map((a) => a && a.name).filter(Boolean);
+  // <platform>-<file> assets (windows-CharacterBuilder.exe) are single files of a delta update, never the download:
+  // the audit backfill once pointed the Character Builder's Apps row at one (Dec 21 2026).
+  const all = (assets || []).map((a) => a && a.name).filter((n) => n && !/^(windows|macos|mac|linux)-/i.test(n));
   // Releases that keep every older installer (Web AI Hub's v0.6.0 also holds 0.1.0 … 0.7.0) must name this version's
   // file, never the first one listed: prefer names that carry the version, and only fall back when none do.
   const withVersion = all.filter((n) => n.includes(version));
@@ -74,7 +76,7 @@ function installersOf(assets, version, { zips = false } = {}) {
   const dmgs = names.filter((n) => /\.dmg$/i.test(n));
   const mac = dmgs.find((n) => /arm64|aarch64/i.test(n)) || dmgs.find((n) => !/x64|intel/i.test(n)) || dmgs[0];
   if (mac) out.push({ platform: "macos", asset_name: pat(mac), extra_assets: dmgs.filter((n) => n !== mac).map(pat).join(",") });
-  else if (zips) { const mz = names.find((n) => /-mac(os)?\.zip$/i.test(n)); if (mz) out.push({ platform: "macos", asset_name: pat(mz), extra_assets: "" }); }
+  else if (zips) { const mz = names.find((n) => /-mac(os)?(-arm64|-aarch64)?\.zip$/i.test(n)); if (mz) out.push({ platform: "macos", asset_name: pat(mz), extra_assets: "" }); }
   return out;
 }
 /** What to do with one app. Pure. → { action: "register"|"verify"|"current"|"skip", why, version, tag, installers,
@@ -115,12 +117,12 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     // (Web AI Hub publishes Windows and Mac from two workflows): each platform is read back, and one that does not read
     // back is registered then. Older releases are left to the daily drift audit (no Notion calls every 5 minutes).
     const age = now - Date.parse(release.published_at || "");
-    const installers = installersOf(release.assets, version);
+    const installers = installersOf(release.assets, version, { zips: true });
     if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers, ...tagged };
     return { action: "current", why: `manifest ${mv} = release ${version}` };
   }
-  const installers = installersOf(release.assets, version);
-  if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg)`, tag: release.tag_name };
+  const installers = installersOf(release.assets, version, { zips: true });
+  if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg / -windows.zip / -mac.zip)`, tag: release.tag_name };
   return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers, ...tagged };
 }
 

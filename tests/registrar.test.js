@@ -66,6 +66,17 @@ test("decide: prefixed tag of a Vault-versioned app (no release.tag_prefix) take
   assert.strictEqual(k.source_versioned, true); assert.strictEqual(k.prefixed, undefined);
 });
 
+test("installers: a portable -windows.zip, never a <platform>-<file> delta asset (Character Builder Apps row, Dec 21 2026)", () => {
+  const cb = ["CharacterBuilder-0.1.0-windows.zip", "manifest-windows.json", "windows-CharacterBuilder.exe", "windows-CharacterBuilder.pck"];
+  assert.deepStrictEqual(installersOf(rel("v0.1.0", cb).assets, "0.1.0", { zips: true }), [{ platform: "windows", asset_name: "CharacterBuilder-{version}-windows.zip", extra_assets: "" }]);
+  const d = decide(m("0.1.0"), { ...rel("v0.1.0", [...cb, "CharacterBuilder-0.1.0-mac-arm64.zip", "macos-CharacterBuilder.pck"]), published_at: new Date().toISOString() });
+  assert.strictEqual(d.action, "verify");
+  assert.deepStrictEqual(d.installers.map((i) => i.asset_name), ["CharacterBuilder-{version}-windows.zip", "CharacterBuilder-{version}-mac-arm64.zip"]);
+  // An exe still wins over the zip; a bare Godot exe stays the download when there is no zip.
+  assert.strictEqual(installersOf(rel("v1.0.0", ["App-1.0.0-setup.exe", "App-1.0.0-windows.zip"]).assets, "1.0.0", { zips: true })[0].asset_name, "App-{version}-setup.exe");
+  assert.strictEqual(installersOf(rel("v0.1.0", ["LevelDesigner.exe", "LevelDesigner.pck", "manifest.json"]).assets, "0.1.0", { zips: true })[0].asset_name, "LevelDesigner.exe");
+});
+
 test("await-registration: a Vault-versioned prefixed tag counts at the manifest version", () => {
   const { registeredIn } = require("../scripts/await-registration.js");
   const doc = { generated_at: "t", apps: [{ id: "song-sense", public: true, manifest: { version: "1.0.1" }, release: { tag_name: "song-sense-v1.0.1" } }] };
