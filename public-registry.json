@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T05:42:28.679Z",
+ "generated_at": "2026-12-21T06:29:21.517Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-20",
  "count": 87,
@@ -1739,39 +1739,39 @@
    },
    "release": {
     "repo": "ZeeCreations/Kami-Garden-Items-Editor-Releases",
-    "tag_name": "v0.1.0",
-    "published_at": "2026-12-09T13:53:47Z",
-    "html_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/tag/v0.1.0",
-    "download_base": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.1.0/",
+    "tag_name": "v0.2.0",
+    "published_at": "2026-12-21T06:21:17Z",
+    "html_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/tag/v0.2.0",
+    "download_base": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.2.0/",
     "assets": [
      {
       "name": "ItemsEditor.exe",
-      "size": 109145088,
-      "digest": "sha256:a06bf14d44eccfcad1f9838fdd149bcdca4d45077bb306777e6ba2dc49a2a430",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.1.0/ItemsEditor.exe"
+      "size": 109175808,
+      "digest": "sha256:61f04054bfa95cc2db17373ecc3e4312d5c697b846df29f5447dfae54affa51a",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.2.0/ItemsEditor.exe"
      },
      {
       "name": "ItemsEditor.pck",
-      "size": 63405168,
-      "digest": "sha256:617c5cc43c0de4af50a306f13021f0fd6a0760602d65b64beebae6b8a558b83e",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.1.0/ItemsEditor.pck"
+      "size": 123391436,
+      "digest": "sha256:e121a1ffaaf5bda956b20051fca9267c092a8a9abf4b89c840d0879681525e0d",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.2.0/ItemsEditor.pck"
      },
      {
       "name": "manifest.json",
       "size": 216,
-      "digest": "sha256:eacdfa89d5bfc12486646225eec576bb22cea64eb3e5b7bdd4e6b7ea6ebf95de",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.1.0/manifest.json"
+      "digest": "sha256:865a8a2d0c6e9e1a895bfef258d37d2b2c25b428bc18b97180384190272c3fc5",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.2.0/manifest.json"
      },
      {
       "name": "SHA256SUMS-win.txt",
       "size": 166,
-      "digest": "sha256:d259486569446b0bbc7cf345c876273f3d8034ebda3879d81690ed1418e9f8b2",
-      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+      "digest": "sha256:790ffba1f8168d736c53d665c0288ce03a0f5a1b696990f943932cd917618c80",
+      "browser_download_url": "https://github.com/ZeeCreations/Kami-Garden-Items-Editor-Releases/releases/download/v0.2.0/SHA256SUMS-win.txt"
      }
     ],
     "blob_count": 0
    },
-   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kami-garden-items-editor.png?v=5760c4dbb344",
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kami-garden-items-editor.png?v=5d7cc1911b50",
    "icon_source": "release"
   },
   {
