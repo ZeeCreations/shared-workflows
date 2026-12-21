@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-21T07:17:46.486Z",
+ "generated_at": "2026-12-21T07:49:42.581Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-21",
- "count": 87,
+ "count": 88,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -234,64 +234,64 @@
     ],
     "exception": null,
     "registered": {
-     "version": "1.2.3556",
-     "tag": "kami-garden-v1.2.3556",
-     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3556",
+     "version": "1.2.3557",
+     "tag": "kami-garden-v1.2.3557",
+     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3557",
      "downloads": {
-      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-windows.zip",
-      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-mac.zip"
+      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-windows.zip",
+      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-mac.zip"
      },
-     "at": "2026-12-20"
+     "at": "2026-12-21"
     }
    },
    "release": {
     "repo": "arpeggi5150/Kami-Garden-Releases",
-    "tag_name": "kami-garden-v1.2.3556",
-    "published_at": "2026-12-21T05:24:11Z",
-    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3556",
-    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/",
+    "tag_name": "kami-garden-v1.2.3557",
+    "published_at": "2026-12-21T07:43:02Z",
+    "html_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3557",
+    "download_base": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/",
     "assets": [
      {
-      "name": "KamiGarden-1.2.3556-delta-from-1.2.3553.kgdelta",
-      "size": 2752446,
-      "digest": "sha256:f20c4210e1f699d3cab6d24c1c8517e8edb85798ab500eff6b826bcc40af9119",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-delta-from-1.2.3553.kgdelta"
+      "name": "KamiGarden-1.2.3557-delta-from-1.2.3554.kgdelta",
+      "size": 1494873,
+      "digest": "sha256:e0f2e9ae94868ceeaf588ff3055eacbf30bcb002e4d811ab2cb10c41af8edb24",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-delta-from-1.2.3554.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3556-delta-from-1.2.3554.kgdelta",
-      "size": 1135879,
-      "digest": "sha256:692d211b0d2fd50ba49104cf32b76d0408d192dde08b21cde8e9ccc786eb966d",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-delta-from-1.2.3554.kgdelta"
+      "name": "KamiGarden-1.2.3557-delta-from-1.2.3555.kgdelta",
+      "size": 1305886,
+      "digest": "sha256:2f4731d4d50c3e69c9f852de35b8e36236c92221acfcaacbc8e34b066f41a1d8",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-delta-from-1.2.3555.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3556-delta-from-1.2.3555.kgdelta",
-      "size": 946062,
-      "digest": "sha256:608ce7c15615129548294f3c76454746bc817228117cda2e7a14d2381f8ffb90",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-delta-from-1.2.3555.kgdelta"
+      "name": "KamiGarden-1.2.3557-delta-from-1.2.3556.kgdelta",
+      "size": 1230614,
+      "digest": "sha256:0431a409278c0e4f1e486ccc57c21b04743f4c3cc0f2ea871d3dab917da43926",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-delta-from-1.2.3556.kgdelta"
      },
      {
-      "name": "KamiGarden-1.2.3556-mac.zip",
-      "size": 167524554,
-      "digest": "sha256:11b268c34db204c8658e01abfae584d04c45584692da5e00cb3c75151cbacb02",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-mac.zip"
+      "name": "KamiGarden-1.2.3557-mac.zip",
+      "size": 167571925,
+      "digest": "sha256:958642e1cc012a410d7b5092c80def5ad1e839452f57c268eedd4833e52bb087",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-mac.zip"
      },
      {
-      "name": "KamiGarden-1.2.3556-web.zip",
-      "size": 116903015,
-      "digest": "sha256:da3972d3eafddebdf8b83c5f475e37e5c6a446fe1721afe40b9f111fc5dd3923",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-web.zip"
+      "name": "KamiGarden-1.2.3557-web.zip",
+      "size": 116950407,
+      "digest": "sha256:0bbc4dfa2707ea70ee70ee9fff485ee9491f97af575c23a7d93bea46184af20d",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-web.zip"
      },
      {
-      "name": "KamiGarden-1.2.3556-windows.zip",
-      "size": 144674159,
-      "digest": "sha256:7787ca4cd2040355e893f5b2be57bdeea7ad18e9f094f7e30f0ba63f87548f22",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/KamiGarden-1.2.3556-windows.zip"
+      "name": "KamiGarden-1.2.3557-windows.zip",
+      "size": 144720013,
+      "digest": "sha256:2f17763681a6de192841170a3b9f8cd550604ec9a0c128e8c4fa379a54d87373",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/KamiGarden-1.2.3557-windows.zip"
      },
      {
       "name": "version.json",
-      "size": 752,
-      "digest": "sha256:c203a4a43ab5a54bbf257752bfb7f3bcbacdd232017fc1855081e1ccdda29ed8",
-      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3556/version.json"
+      "size": 669,
+      "digest": "sha256:3b8b4c61912163b6f37ebaa0434866111ab0fa57255bf795fbaf31c1ae25bde6",
+      "browser_download_url": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3557/version.json"
      }
     ],
     "blob_count": 0
@@ -7045,6 +7045,40 @@
    },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/syncperfect.png?v=820f4606ee04",
    "icon_source": "release"
+  },
+  {
+   "id": "peopledex",
+   "public": true,
+   "manifest_path": "programs/peopledex/app-manifest.json",
+   "vault_path": "programs/peopledex/",
+   "manifest": {
+    "id": "peopledex",
+    "name": "PeopleDex",
+    "kind": "desktop-web-app",
+    "version": "0.0.0",
+    "description": "Contacts dex across Bigin (work), Google Contacts (personal), and Notion mirror. Work to Bigin, personal to Google, both to both; dex-style people cards with relationship context, dedupe sync verified by read-back, no duplicate truth.",
+    "tags": [
+     "crm",
+     "contacts",
+     "dex"
+    ],
+    "platforms": [
+     "windows",
+     "macos",
+     "web"
+    ],
+    "status": "setup",
+    "public_repo": "ZeeCreations/PeopleDex-Releases",
+    "install": "Download the Windows or Mac build from ZeeCreations/PeopleDex-Releases, or open the web version",
+    "launch": "PeopleDex (real name in Task Manager, window title, and exe metadata)",
+    "entry": "PeopleDex desktop app (Windows/Mac) and full web version, same core and data layer",
+    "update": "One-touch Update button in the top menu; separate updater process, delta updates, never self-overwrite",
+    "downloads": {},
+    "checksums": {}
+   },
+   "release": null,
+   "icon_source": "none",
+   "icon_note": "no icon in the manifest and no public release to read one from"
   }
  ]
 }
