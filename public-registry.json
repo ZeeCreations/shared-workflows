@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-22T09:02:21.401Z",
+ "generated_at": "2026-12-22T10:41:02.152Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-22",
  "count": 89,
@@ -5935,13 +5935,19 @@
      "~/Library/Application Support/KiD.17"
     ],
     "downloads": {
-     "windows": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-win-x64.exe"
+     "windows": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-win-x64.exe",
+     "mac_arm64": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-mac-arm64.dmg"
     },
     "checksums": {
      "windows": {
       "bytes": 84335744,
       "sha256": "2d696dea8811117eb4ffe7bf74d8f3fb6d46bd3697a0bc5bd2d8486d6bc35c89",
       "file": "KiD17-0.2.0-win-x64.exe"
+     },
+     "mac_arm64": {
+      "bytes": 100769672,
+      "sha256": "648e534cc366c94f45f073509a2a4782b9260b775b23bdf12143958945d078b3",
+      "file": "KiD17-0.2.0-mac-arm64.dmg"
      }
     },
     "theme": {
@@ -5961,10 +5967,28 @@
     "download_base": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/",
     "assets": [
      {
+      "name": "KiD17-0.2.0-mac-arm64.dmg",
+      "size": 100769672,
+      "digest": "sha256:648e534cc366c94f45f073509a2a4782b9260b775b23bdf12143958945d078b3",
+      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-mac-arm64.dmg"
+     },
+     {
+      "name": "KiD17-0.2.0-mac-arm64.zip",
+      "size": 97052014,
+      "digest": "sha256:cd5277061ff71e6ac955fa6eff44d03d36416050a02d1262a805c7e3aa735dfa",
+      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-mac-arm64.zip"
+     },
+     {
       "name": "KiD17-0.2.0-win-x64.exe",
       "size": 84335744,
       "digest": "sha256:2d696dea8811117eb4ffe7bf74d8f3fb6d46bd3697a0bc5bd2d8486d6bc35c89",
       "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-win-x64.exe"
+     },
+     {
+      "name": "SHA256SUMS-mac.txt",
+      "size": 184,
+      "digest": "sha256:07490adba6a11fddc793d67c2e924c64dfe9fbb71caf9bfb9e11cbaa0ac41290",
+      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/SHA256SUMS-mac.txt"
      },
      {
       "name": "SHA256SUMS-win.txt",
@@ -5973,13 +5997,19 @@
       "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/SHA256SUMS-win.txt"
      },
      {
+      "name": "update-manifest-darwin-arm64.json",
+      "size": 73828,
+      "digest": "sha256:4efe98a97670dfbbd39cab17883a28ed94080e2f49d721ffb11606ecd46ea993",
+      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/update-manifest-darwin-arm64.json"
+     },
+     {
       "name": "update-manifest-win32-x64.json",
       "size": 57769,
       "digest": "sha256:a6adb0d11ceca664571b794821986a24c124400dbd85a5705d09a0dd6f8280c3",
       "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/update-manifest-win32-x64.json"
      }
     ],
-    "blob_count": 33
+    "blob_count": 246
    },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kid17.png?v=c44ab57aead6",
    "icon_source": "manifest"
