@@ -1,0 +1,10 @@
+{
+ "app": "software-manager",
+ "tag": "v0.9.12",
+ "version": "0.9.12",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/50949599673",
+ "at": "2026-12-22T02:00:09.194Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
