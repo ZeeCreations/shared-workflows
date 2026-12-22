@@ -1,0 +1,20 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert");
+const { newestStaged } = require("../scripts/publisher.js");
+const it = (tag, pub) => ({ rel: { tag_name: tag }, ready: pub ? { public_tag: pub } : {} });
+
+test("PatchPerfect Dec 21: only the newest staged draft is published; the older one is superseded", () => {
+  const r = newestStaged([it("v0.2.1"), it("v0.2.0")]);
+  assert.deepStrictEqual(r.publish.map((x) => x.rel.tag_name), ["v0.2.1"]);
+  assert.deepStrictEqual(r.superseded.map((x) => [x.rel.tag_name, x.by]), [["v0.2.0", "v0.2.1"]]);
+  assert.deepStrictEqual(newestStaged([it("v0.2.0"), it("v0.10.0")]).publish.map((x) => x.rel.tag_name), ["v0.10.0"]);
+});
+
+test("one draft, prefixed tags, unreadable versions and equal versions are unchanged", () => {
+  assert.strictEqual(newestStaged([it("v1.0.0")]).superseded.length, 0);
+  assert.deepStrictEqual(newestStaged([it("x", "song-sense-v1.0.1"), it("y", "song-sense-v1.0.0")]).publish.map((x) => x.rel.tag_name), ["x"]);
+  assert.strictEqual(newestStaged([it("nightly"), it("v1.0.0")]).publish.length, 2);
+  assert.strictEqual(newestStaged([it("v0.3.6-test.154"), it("v0.3.6-test.155")]).publish.length, 2);
+  assert.deepStrictEqual(newestStaged([]), { publish: [], superseded: [] });
+});
