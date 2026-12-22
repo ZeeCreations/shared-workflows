@@ -241,6 +241,10 @@ async function main() {
         if (a && a.state === "uploaded") rels.push({ ...x, ready: a });
       }
     } catch (err) { report.failed.push({ id, step: "list staged drafts", error: err.message }); console.log(`::error::${id}: ${err.message}`); continue; }
+    // Read every staged draft of this app first, so a superseded older draft is never published after a newer one
+    // (Dec 21 2026, PatchPerfect: v0.2.0 and v0.2.1 both staged; publishing v0.2.0 second would have redeployed its
+    // older web build over v0.2.1 and taken GitHub's "Latest").
+    const staged = [];
     for (const rel of rels) {
       try {
         const a = rel.ready;
@@ -248,6 +252,16 @@ async function main() {
         if (r.status !== 200) throw new Error(`could not read ${READY} (HTTP ${r.status})`);
         const ready = JSON.parse(r.buf.toString("utf8"));
         if (!belongs(ready, id, shared)) continue; // another app's draft in a shared stage repo
+        staged.push({ rel, ready });
+      } catch (err) { report.failed.push({ id, tag: rel.tag_name, error: err.message }); console.log(`::error::${id} ${rel.tag_name}: ${err.message}`); }
+    }
+    const { publish: toPublish, superseded } = newestStaged(staged);
+    for (const x of superseded) {
+      console.log(`::warning::${id} ${x.rel.tag_name}: superseded by the newer staged ${x.by}; not published. Delete this draft in ${stageRepo} (and in ${publicRepo} if it is there) when it is no longer wanted.`);
+      (report.superseded = report.superseded || []).push({ id, tag: x.rel.tag_name, by: x.by });
+    }
+    for (const { rel, ready } of toPublish) {
+      try {
         report.staged++;
         console.log(`\n== ${id} ${rel.tag_name}: staged in ${stageRepo}, ${ready.files?.length || 0} files -> ${publicRepo} ${ready.public_tag || rel.tag_name}`);
         let web = null;
@@ -266,5 +280,22 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { checkStage, planCopy, publishOne, signFeeds, stageRepoOf, belongs, READY };
+/** Of one app's staged drafts, publish only the newest version; older ones are superseded. Drafts whose version can't
+ *  be read are all kept (nothing to compare). Pure. → { publish: [{rel, ready}], superseded: [{rel, ready, by}] } */
+function newestStaged(items) {
+  const num = (t) => { const m = /v?(\d+(?:\.\d+)*)/.exec(String(t || "").replace(/^.*?(?=v?\d)/, "")); return m ? m[1].split(".").map(Number) : null; };
+  const cmp = (x, y) => { for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d; } return 0; };
+  const tagOf = (it) => String(it.ready?.public_tag || it.rel?.tag_name || "");
+  const withV = items.map((it) => ({ ...it, v: num(tagOf(it)) }));
+  if (withV.length < 2 || withV.some((it) => !it.v)) return { publish: items, superseded: [] };
+  const top = withV.reduce((a, b) => (cmp(b.v, a.v) > 0 ? b : a));
+  const publish = [], superseded = [];
+  for (const it of withV) {
+    const { v, ...orig } = it;
+    if (cmp(v, top.v) < 0) superseded.push({ ...orig, by: tagOf(top) }); else publish.push(orig);
+  }
+  return { publish, superseded };
+}
+
+module.exports = { checkStage, planCopy, publishOne, signFeeds, stageRepoOf, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
