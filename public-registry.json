@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-22T08:36:42.899Z",
+ "generated_at": "2026-12-22T09:02:21.401Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-22",
  "count": 89,
@@ -234,14 +234,14 @@
     ],
     "exception": null,
     "registered": {
-     "version": "1.2.3558",
-     "tag": "kami-garden-v1.2.3558",
-     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3558",
+     "version": "1.2.3559",
+     "tag": "kami-garden-v1.2.3559",
+     "release_page": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/tag/kami-garden-v1.2.3559",
      "downloads": {
-      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3558/KamiGarden-1.2.3558-windows.zip",
-      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3558/KamiGarden-1.2.3558-mac.zip"
+      "windows": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3559/KamiGarden-1.2.3559-windows.zip",
+      "mac": "https://github.com/arpeggi5150/Kami-Garden-Releases/releases/download/kami-garden-v1.2.3559/KamiGarden-1.2.3559-mac.zip"
      },
-     "at": "2026-12-21"
+     "at": "2026-12-22"
     }
    },
    "release": {

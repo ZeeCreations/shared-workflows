@@ -1,0 +1,10 @@
+{
+ "app": "kami-garden",
+ "tag": "kami-garden-v1.2.3559",
+ "version": "1.2.3559",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51017009024",
+ "at": "2026-12-22T09:02:21.464Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
