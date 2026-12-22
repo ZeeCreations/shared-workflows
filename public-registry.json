@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-22T05:56:49.306Z",
+ "generated_at": "2026-12-22T07:57:32.294Z",
  "protocol": "app-library/1.0",
- "updated": "2026-12-21",
- "count": 88,
+ "updated": "2026-12-22",
+ "count": 89,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -194,7 +194,7 @@
     "id": "kami-garden",
     "name": "Kami Garden",
     "kind": "godot",
-    "version": "1.2.3558",
+    "version": "1.2.3559",
     "description": "Kami Garden, Zee's own garden game (the Project CHAO.S remake; built with Godot 4, listed under the protocol's game kind, unity-game, until a Godot kind is approved). Command Center's My Games finds it here, installs its Windows build from its release and starts it.",
     "genre": "Simulation",
     "tags": [
@@ -563,7 +563,7 @@
     "id": "command-center",
     "name": "Command Center",
     "kind": "electron",
-    "version": "0.3.6-test.155",
+    "version": "0.3.6-test.156",
     "description": "Local-first modular command center — modules, app drawer, media, system tray. Built by Claude in the Build Command Center Phase 1 thread; public Windows builds in Command-Center-Releases.",
     "genre": "Utilities",
     "tags": [
@@ -598,6 +598,60 @@
    "release": null,
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/command-center.png?v=71825d37c525",
    "icon_source": "manifest"
+  },
+  {
+   "id": "command-center-dock",
+   "public": true,
+   "manifest_path": "programs/utilities/command-center-dock/app-manifest.json",
+   "vault_path": "programs/utilities/command-center-dock/",
+   "manifest": {
+    "id": "command-center-dock",
+    "name": "Command Center Dock",
+    "kind": "electron",
+    "version": "0.3.6-test.156",
+    "description": "The dock on its own: pinned apps and every open window, stacked by app, with previews (close and full screen on each), along the edge and on the displays you choose. Its own install, setup window (first start) that is also its settings, tray menu (show/hide, on/off, settings, updates, quit), Windows-key choice (Shift+Win always Windows Start), start with Windows, one-touch delta updates through a separate updater, and a clean uninstall that leaves Command Center alone. Works without Command Center; beside it, Command Center's own dock steps aside and the two share the Windows key.",
+    "genre": "Utilities",
+    "tags": [
+     "electron",
+     "dock",
+     "taskbar",
+     "windows"
+    ],
+    "platforms": [
+     "windows"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "arpeggi5150/Command-Center-Releases",
+    "install": {
+     "method": "installer",
+     "note": "CommandCenterDock-<version>-setup.exe from the Command-Center-Releases release of the same version. Installs for the current user only (no admin prompt)."
+    },
+    "launch": {
+     "command": "Command Center Dock.exe"
+    },
+    "entry": {
+     "file": "Command Center Dock.exe"
+    },
+    "update": {
+     "method": "installer",
+     "check": "release-tag",
+     "note": "Also updates itself in the app (Dock settings → Update): CommandCenterDock-<v>-windows.zip or its delta from the same release, swapped by the separate swapper after the dock closes."
+    },
+    "requires": [],
+    "release": {
+     "tag_prefix": "command-center-v",
+     "asset": "CommandCenterDock-.*-setup\\.exe$",
+     "update_asset": "CommandCenterDock-.*-windows\\.zip$"
+    },
+    "data_dirs": [
+     "%APPDATA%/Command Center Dock/dock-settings.json"
+    ],
+    "exception": null
+   },
+   "release": null,
+   "icon_source": "none",
+   "icon_note": "no icon in the manifest and no public release to read one from"
   },
   {
    "id": "solara",
@@ -1029,7 +1083,7 @@
     "id": "brain-garden",
     "name": "Brain Garden",
     "kind": "electron",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "ADHD superpower app: brain dump, triage and gamify tasks, goals with pace, Top 3 a day. Electron, offline, no AI in core. Mac arm64 + x64 and Windows builds.",
     "genre": "Productivity",
     "platforms": [
@@ -1066,34 +1120,40 @@
    },
    "release": {
     "repo": "arpeggi5150/Brain-Garden-Releases",
-    "tag_name": "v0.1.0",
-    "published_at": "2026-11-20T01:08:11Z",
-    "html_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/tag/v0.1.0",
-    "download_base": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.0/",
+    "tag_name": "v0.1.1",
+    "published_at": "2026-12-22T06:30:35Z",
+    "html_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/tag/v0.1.1",
+    "download_base": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.1/",
     "assets": [
      {
-      "name": "Brain-Garden-0.1.0-mac-arm64.dmg",
-      "size": 109040197,
-      "digest": "sha256:bffae221be3ef225562fb70df3385c03dc343af14e7f498a49ac831b70fb991c",
-      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.0/Brain-Garden-0.1.0-mac-arm64.dmg"
+      "name": "Brain-Garden-0.1.1-mac-arm64.dmg",
+      "size": 112735146,
+      "digest": "sha256:bfd9ed359bb51c2ed56c7c65e79b269c115c96c9da6e15c7e254677b2cea1ff1",
+      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.1/Brain-Garden-0.1.1-mac-arm64.dmg"
      },
      {
-      "name": "Brain-Garden-0.1.0-mac-x64.dmg",
-      "size": 116519553,
-      "digest": "sha256:e0d43ff98f7f3edf62dda228ac54eb6136a14006befc8c84b2b0a7ab1c69d7ee",
-      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.0/Brain-Garden-0.1.0-mac-x64.dmg"
+      "name": "Brain-Garden-0.1.1-mac-x64.dmg",
+      "size": 120261731,
+      "digest": "sha256:d9e367cebb648623f1b79dd8d6bff1e1688922745717953e79058aed41462e9e",
+      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.1/Brain-Garden-0.1.1-mac-x64.dmg"
      },
      {
-      "name": "Brain-Garden-0.1.0-win-x64.exe",
-      "size": 100409683,
-      "digest": "sha256:9681211fbb2ba422de3ad3e65eb3bb9089feddfd18dd7f0d967a9559a125ea3a",
-      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.0/Brain-Garden-0.1.0-win-x64.exe"
+      "name": "Brain-Garden-0.1.1-win-x64.exe",
+      "size": 100662691,
+      "digest": "sha256:fa9c657fa8d48e1116399b82f4b83fb31b52e2f860b6fdafeb2b2b264d02a12c",
+      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.1/Brain-Garden-0.1.1-win-x64.exe"
      },
      {
       "name": "SHA256SUMS-mac.txt",
       "size": 196,
-      "digest": "sha256:1f47176b80784fb262bf0d33a3a537664b8cce4da4f4025997b2f902e4f6ceca",
-      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.0/SHA256SUMS-mac.txt"
+      "digest": "sha256:c7cde780cca51765ad38330cedd72dbcf8cd1813d0a8cca86b861a0dccd9656d",
+      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.1/SHA256SUMS-mac.txt"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 98,
+      "digest": "sha256:d7e9e8090ff11d07720a453730bf6a0e427c05cd5306ce036902d494ce8a0f81",
+      "browser_download_url": "https://github.com/arpeggi5150/Brain-Garden-Releases/releases/download/v0.1.1/SHA256SUMS-win.txt"
      }
     ],
     "blob_count": 0
