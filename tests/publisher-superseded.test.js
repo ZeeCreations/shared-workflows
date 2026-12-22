@@ -18,3 +18,13 @@ test("one draft, prefixed tags, unreadable versions and equal versions are uncha
   assert.strictEqual(newestStaged([it("v0.3.6-test.154"), it("v0.3.6-test.155")]).publish.length, 2);
   assert.deepStrictEqual(newestStaged([]), { publish: [], superseded: [] });
 });
+
+test("PatchPerfect Dec 21 (run 50939279013): a leftover draft at or below the newest PUBLIC release is never published", () => {
+  const r = newestStaged([it("v0.2.0")], "v0.2.1");
+  assert.deepStrictEqual(r.publish, []);
+  assert.deepStrictEqual(r.superseded.map((x) => [x.rel.tag_name, x.by]), [["v0.2.0", "v0.2.1 (public)"]]);
+  assert.strictEqual(newestStaged([it("v0.2.1")], "v0.2.1").publish.length, 1, "its own tag already public: idempotent re-run goes on");
+  assert.strictEqual(newestStaged([it("v0.2.2")], "v0.2.1").publish.length, 1);
+  assert.strictEqual(newestStaged([it("v0.2.0"), it("v0.2.2")], "v0.2.1").publish.map((x) => x.rel.tag_name).join(), "v0.2.2");
+  assert.strictEqual(newestStaged([it("v1.0.0")], "").publish.length, 1, "no public release yet");
+});

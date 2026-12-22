@@ -29,6 +29,7 @@ const path = require("path");
 const { client, sha256 } = require("./gh-api");
 const { signer: makeSigner, checkFeed } = require("./feed-sign");
 const webDeploy = require("./web-deploy");
+const { newestPublicRelease } = require("./public-registry");
 
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const READY = "stage-ready.json";
@@ -255,9 +256,18 @@ async function main() {
         staged.push({ rel, ready });
       } catch (err) { report.failed.push({ id, tag: rel.tag_name, error: err.message }); console.log(`::error::${id} ${rel.tag_name}: ${err.message}`); }
     }
-    const { publish: toPublish, superseded } = newestStaged(staged);
+    // Never publish a staged draft at or below the newest PUBLIC release (Dec 21 2026, PatchPerfect: once v0.2.1 was
+    // public, the leftover v0.2.0 draft was the only one staged and was published after it, redeploying the older web
+    // build and taking GitHub's "Latest"). A draft whose own tag is already public goes on (publishOne is idempotent).
+    let pubNewest = null;
+    if (staged.length) {
+      const pr = await gh.all(`/repos/${publicRepo}/releases`, 2);
+      if (pr.status === 200) pubNewest = newestPublicRelease(pr.items, publicRepo);
+      else if (pr.status !== 404) { report.failed.push({ id, step: "list public releases", error: `HTTP ${pr.status}` }); console.log(`::error::${id}: could not list ${publicRepo} releases (HTTP ${pr.status}); nothing published`); continue; }
+    }
+    const { publish: toPublish, superseded } = newestStaged(staged, pubNewest ? pubNewest.tag_name : "");
     for (const x of superseded) {
-      console.log(`::warning::${id} ${x.rel.tag_name}: superseded by the newer staged ${x.by}; not published. Delete this draft in ${stageRepo} (and in ${publicRepo} if it is there) when it is no longer wanted.`);
+      console.log(`::warning::${id} ${x.rel.tag_name}: superseded by ${x.by}; not published. Delete this draft in ${stageRepo} (and in ${publicRepo} if it is there) when it is no longer wanted.`);
       (report.superseded = report.superseded || []).push({ id, tag: x.rel.tag_name, by: x.by });
     }
     for (const { rel, ready } of toPublish) {
@@ -282,10 +292,15 @@ async function main() {
 
 /** Of one app's staged drafts, publish only the newest version; older ones are superseded. Drafts whose version can't
  *  be read are all kept (nothing to compare). Pure. → { publish: [{rel, ready}], superseded: [{rel, ready, by}] } */
-function newestStaged(items) {
+function newestStaged(items, publicTag = "") {
   const num = (t) => { const m = /v?(\d+(?:\.\d+)*)/.exec(String(t || "").replace(/^.*?(?=v?\d)/, "")); return m ? m[1].split(".").map(Number) : null; };
   const cmp = (x, y) => { for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d; } return 0; };
   const tagOf = (it) => String(it.ready?.public_tag || it.rel?.tag_name || "");
+  // Below or equal to the newest public release (and not that release itself): superseded, never published.
+  const pv = publicTag ? num(publicTag) : null;
+  const old = [], rest = [];
+  for (const it of items) { const v = num(tagOf(it)); if (pv && v && tagOf(it) !== publicTag && cmp(v, pv) <= 0) old.push({ ...it, by: `${publicTag} (public)` }); else rest.push(it); }
+  if (old.length) { const r = newestStaged(rest); return { publish: r.publish, superseded: [...old, ...r.superseded] }; }
   const withV = items.map((it) => ({ ...it, v: num(tagOf(it)) }));
   if (withV.length < 2 || withV.some((it) => !it.v)) return { publish: items, superseded: [] };
   const top = withV.reduce((a, b) => (cmp(b.v, a.v) > 0 ? b : a));
