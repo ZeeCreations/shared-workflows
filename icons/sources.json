@@ -18,10 +18,10 @@
   "note": "no icon inside its release v0.9.1"
  },
  "batcave-security-ai": {
-  "key": "ZeeCreations/Batcave-Security-AI-Releases@v0.6.6#5",
+  "key": "ZeeCreations/Batcave-Security-AI-Releases@v0.6.7#5",
   "file": "batcave-security-ai.png",
   "v": "3c244b641dfd",
-  "from": "Batcave-Security-AI-0.6.6-Setup.exe"
+  "from": "Batcave-Security-AI-0.6.7-Setup.exe"
  },
  "kami-garden-items-editor": {
   "key": "ZeeCreations/Kami-Garden-Items-Editor-Releases@v0.2.0#5",
