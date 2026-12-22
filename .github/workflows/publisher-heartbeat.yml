@@ -12,6 +12,7 @@ name: Publisher heartbeat
 on:
   schedule:
     - cron: "23 14 * * *"   # 07:23 Phoenix, after the 05:41 safety net
+    - cron: "47 19 * * *"   # 12:47 Phoenix, second chance (GitHub drops schedules here)
   workflow_dispatch:
 permissions:
   actions: write
@@ -34,8 +35,9 @@ jobs:
             const runs = data.workflow_runs;
             core.info("Last Registrar runs (trigger, created, result):");
             for (const r of runs.slice(0, 10)) core.info(`  ${r.created_at}  ${r.event.padEnd(19)} ${r.status}/${r.conclusion || "-"}  ${r.html_url}`);
-            // The safety net: the scheduled run, or a run by hand. Pushes (repository_dispatch, one app) do not count.
-            const net = runs.find((r) => r.event === "schedule" || r.event === "workflow_dispatch");
+            // The safety net: the scheduled run, or the full run this watchdog starts when the schedule misses (Dec 22
+            // 2026: GitHub did not fire the 05:41 schedule). Runs by hand and pushes are scoped or ad hoc: they do not count.
+            const net = runs.find((r) => r.event === "schedule" || (r.event === "workflow_dispatch" && r.triggering_actor?.login === "github-actions[bot]"));
             const ageH = net ? (Date.now() - Date.parse(net.created_at)) / 3600000 : Infinity;
             const live = runs.filter((r) => ["queued", "in_progress", "waiting", "pending", "requested"].includes(r.status));
             core.info(`Last safety-net run started ${net ? net.created_at + " (" + ageH.toFixed(1) + " h ago, " + (net.conclusion || net.status) + ")" : "never"}; ${live.length} queued or running.`);
