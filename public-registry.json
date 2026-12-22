@@ -1,6 +1,6 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-22T08:15:37.453Z",
+ "generated_at": "2026-12-22T08:36:42.899Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-22",
  "count": 89,
@@ -5889,7 +5889,7 @@
     "id": "kid17",
     "name": "KiD.17",
     "kind": "electron",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "KiD.17: android of Zee, his future self on the line. Talk by text or mic; he answers in one voice and checks the overseer (Web AI Hub queue + budget), Armada (machines), SyncPerfect (files), SOLNet (crew) and Muse. Persona-only when everything is offline. Desktop (Windows + Mac) + web/phone (PWA).",
     "genre": "AI & voice",
     "platforms": [
@@ -5935,13 +5935,13 @@
      "~/Library/Application Support/KiD.17"
     ],
     "downloads": {
-     "windows": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.1.0/KiD17-0.1.0-win-x64.exe"
+     "windows": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-win-x64.exe"
     },
     "checksums": {
      "windows": {
-      "bytes": 84290786,
-      "sha256": "7f10f700fb46e715aab6f2446ecc78cca97f63faca343f82fc032a9e1bcd100d",
-      "file": "KiD17-0.1.0-win-x64.exe"
+      "bytes": 84335744,
+      "sha256": "2d696dea8811117eb4ffe7bf74d8f3fb6d46bd3697a0bc5bd2d8486d6bc35c89",
+      "file": "KiD17-0.2.0-win-x64.exe"
      }
     },
     "theme": {
@@ -5955,31 +5955,31 @@
    },
    "release": {
     "repo": "ZeeCreations/KiD17-Releases",
-    "tag_name": "v0.1.0",
-    "published_at": "2026-12-20T10:29:12Z",
-    "html_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/tag/v0.1.0",
-    "download_base": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.1.0/",
+    "tag_name": "v0.2.0",
+    "published_at": "2026-12-22T08:27:06Z",
+    "html_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/tag/v0.2.0",
+    "download_base": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/",
     "assets": [
      {
-      "name": "KiD17-0.1.0-win-x64.exe",
-      "size": 84290786,
-      "digest": "sha256:7f10f700fb46e715aab6f2446ecc78cca97f63faca343f82fc032a9e1bcd100d",
-      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.1.0/KiD17-0.1.0-win-x64.exe"
+      "name": "KiD17-0.2.0-win-x64.exe",
+      "size": 84335744,
+      "digest": "sha256:2d696dea8811117eb4ffe7bf74d8f3fb6d46bd3697a0bc5bd2d8486d6bc35c89",
+      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/KiD17-0.2.0-win-x64.exe"
      },
      {
       "name": "SHA256SUMS-win.txt",
       "size": 91,
-      "digest": "sha256:79ffe00bfe8b23576397a641266c92bb45ab6fb6624bc9f617c8219737610a04",
-      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+      "digest": "sha256:0c3e1b9995dcb94c0e81e9d0dd1daaa35d137c77af7dfab635993b78eec769b4",
+      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/SHA256SUMS-win.txt"
      },
      {
       "name": "update-manifest-win32-x64.json",
-      "size": 53273,
-      "digest": "sha256:82afeace94701f99ec86088ac47dcb2a7554e01314e995bd5ee95aadc238c52e",
-      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.1.0/update-manifest-win32-x64.json"
+      "size": 57769,
+      "digest": "sha256:a6adb0d11ceca664571b794821986a24c124400dbd85a5705d09a0dd6f8280c3",
+      "browser_download_url": "https://github.com/ZeeCreations/KiD17-Releases/releases/download/v0.2.0/update-manifest-win32-x64.json"
      }
     ],
-    "blob_count": 176
+    "blob_count": 33
    },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/kid17.png?v=c44ab57aead6",
    "icon_source": "manifest"
