@@ -87,3 +87,24 @@ test("an already-registered ack carries the manifest's version", () => {
   assert.strictEqual(ev.manifestVersion(v, "a"), "0.2.0");
   assert.strictEqual(ev.manifestVersion(v, "b"), "");
 });
+
+test("a failed run always has a reason: set-up steps are named, an unknown step is still not an empty list", () => {
+  const f = ev.collectFailures({ publisher: null, registrar: null, steps: { Publisher: "skipped", "Clone AI-Vault": "failure" }, failed: true });
+  assert.deepStrictEqual(f.map((x) => x.step), ["Clone AI-Vault"]);
+  assert.strictEqual(ev.collectFailures({ steps: { Publisher: "success" }, failed: true }).length, 1);
+  assert.strictEqual(ev.collectFailures({ steps: { Publisher: "success" } }).length, 0);
+});
+
+test("a pushed release that was not registered is a failure with its reason, not already-registered", () => {
+  const { pushedProblem } = require("../scripts/registrar.js");
+  const base = { app: "a", tag: "v1.0.0", checked: 1, tags: ["v1.0.0", "v0.9.0"], repo: "o/a-Releases" };
+  assert.strictEqual(pushedProblem(base), "");
+  assert.strictEqual(pushedProblem({ ...base, tag: "v0.9.0" }), "", "an older public release is fine");
+  assert.match(pushedProblem({ ...base, checked: 0 }), /not in the App Library registry/);
+  assert.match(pushedProblem({ ...base, tag: "v1.1.0" }), /v1\.1\.0 is not public in o\/a-Releases/);
+  assert.match(pushedProblem({ ...base, skipped: "release v1.0.0 has no installer" }), /no installer/);
+  const failures = ev.collectFailures({ registrar: { failed: [{ id: "a", tag: "v1.0.0", step: "pushed release", error: "release v1.0.0 has no installer" }] } });
+  const ack = ev.buildAck({ app: "a", tag: "v1.0.0", run: "r", at: "t", source: "s", registrar: { registered: [] }, failures });
+  assert.strictEqual(ack.result, "failed"); assert.match(ack.failures[0].reason, /no installer/);
+  assert.strictEqual(ev.ackDecision(ack, "a", "v1.0.0").done, false, "a later push tries again");
+});

@@ -16,7 +16,12 @@ without all four read-backs is not complete.
   back). Repos that keep their own tokens (AI-Vault): `register.yml` + `check-registration.yml` (now also waits for
   Software Manager visibility). Kami-style apps whose own repo bumps the version (`release.tag_prefix` not `v`) use
   `await-registration.yml` with their version: see "Source-versioned apps".
-- **Every registrar run** (`public-registry.yml`, ~5 min): registers new public releases, reads back with `gate.js`
+- **Every release pushes itself to the Registrar** (Zee Dec 21 2026; no polling). The app's public `-Releases` repo has
+  `.github/workflows/notify-registrar.yml` (on `release: published`, calls `notify-registrar.yml@main` here with its app
+  id; copy it from `ZeeCreations/Software-Manager-Releases`). The Registrar runs once for that release and writes
+  `acks/<app>/<tag>.json` on the `registry` branch. A pushed release that can't be registered fails with its reason and
+  is alerted once. Missed pushes are caught by the daily run (05:41 Phoenix).
+- **Every registrar run** (`public-registry.yml`): registers new public releases, reads back with `gate.js`
   (manifest, registry, Projects row, Apps row), then the **read-back gate** checks each one in the raw
   `public-registry.json` Software Manager reads. Any miss fails the run and opens "Registrar failed".
 - **Daily registration audit** (same workflow: started by the run chain once per UTC day after 12:00 UTC, i.e. 05:00 Phoenix, tracked by `last-audit.txt` on the registry branch; cron 05:41 Phoenix as backup; or Run workflow with "audit"): every program with a
@@ -31,7 +36,7 @@ without all four read-backs is not complete.
 ZeeCreations is on GitHub Free, where **organization secrets never reach private repos**. So app repos hold no Vault or
 Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secrets**, used only by this public repo:
 
-- **Registrar + public registry** (`public-registry.yml`, every 5 minutes, GitHub-hosted): `scripts/registrar.js`
+- **Registrar + public registry** (`public-registry.yml`, on a release push + once a day, GitHub-hosted): `scripts/registrar.js`
   registers every app whose newest public release (`v<version>` or `<name>-v<version>` tag) is newer than its manifest, with the same
   `register.js`, then **reads it back** with the same `gate.js`; Vault changes are pushed and the pushed commit is checked.
   Then it rebuilds the public registry. Any failure opens/updates the issue **"Registrar failed"** (assigned to Zee);

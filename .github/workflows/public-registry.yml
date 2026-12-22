@@ -100,6 +100,7 @@ jobs:
         with:
           node-version: "22"
       - name: Check out the registry branch
+        id: registry-branch
         run: |
           if git ls-remote --exit-code --heads origin registry >/dev/null; then
             git clone --depth 1 --single-branch --branch registry "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out
@@ -132,6 +133,7 @@ jobs:
           owner: arpeggi5150
           repositories: AI-Vault
       - name: Org secrets present
+        id: org-secrets
         env:
           VAULT_TOKEN: ${{ steps.vault-token.outputs.token || secrets.VAULT_TOKEN }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
@@ -140,6 +142,7 @@ jobs:
           miss=""; [ -z "$VAULT_TOKEN" ] && miss="$miss VAULT_TOKEN"; [ -z "$NOTION_TOKEN" ] && miss="$miss NOTION_TOKEN"
           if [ -n "$miss" ]; then echo "::error::Not available to ZeeCreations/shared-workflows:$miss. Set them once as ZeeCreations org secrets (Settings → Secrets and variables → Actions → New organization secret, Repository access: public repositories or this repo)."; exit 1; fi
       - name: Sparse clone of AI-Vault programs/
+        id: vault-clone
         env:
           VAULT_TOKEN: ${{ steps.vault-token.outputs.token || secrets.VAULT_TOKEN }}
         run: |
@@ -236,7 +239,7 @@ jobs:
           OUT_DIR: out
           VAULT_DIR: vault
           EVENT_SOURCE: ${{ github.event.client_payload.source || github.event_name }}
-          STEPS_JSON: ${{ format('{{"Publisher":"{0}","Registrar":"{1}","Push Vault changes":"{2}","Build public-registry.json":"{3}"}}', steps.publisher.outcome, steps.registrar.outcome, steps.push-vault.outcome, steps.build-registry.outcome) }}
+          STEPS_JSON: ${{ format('{{"Publisher":"{0}","Registrar":"{1}","Push Vault changes":"{2}","Build public-registry.json":"{3}","Check out the registry branch":"{4}","App private key":"{5}","GitHub App token for ZeeCreations":"{6}","Org secrets present":"{7}","Clone AI-Vault":"{8}"}}', steps.publisher.outcome, steps.registrar.outcome, steps.push-vault.outcome, steps.build-registry.outcome, steps.registry-branch.outcome, steps.app-key.outcome, steps.org-token.outcome, steps.org-secrets.outcome, steps.vault-clone.outcome) }}
         run: node scripts/registrar-event.js ack
       - name: Commit if changed
         if: ${{ always() }}
@@ -341,7 +344,7 @@ jobs:
       - name: Name every failure (step, app, release, reason) and its fingerprint
         if: ${{ failure() && github.event_name != 'push' }}
         env:
-          STEPS_JSON: ${{ format('{{"Publisher":"{0}","Registrar":"{1}","Push Vault changes":"{2}","Build public-registry.json":"{3}","Read-back gate (Software Manager view)":"{4}"}}', steps.publisher.outcome, steps.registrar.outcome, steps.push-vault.outcome, steps.build-registry.outcome, steps.sm-gate.outcome) }}
+          STEPS_JSON: ${{ format('{{"Publisher":"{0}","Registrar":"{1}","Push Vault changes":"{2}","Build public-registry.json":"{3}","Read-back gate (Software Manager view)":"{4}","Check out the registry branch":"{5}","App private key":"{6}","GitHub App token for ZeeCreations":"{7}","Org secrets present":"{8}","Clone AI-Vault":"{9}"}}', steps.publisher.outcome, steps.registrar.outcome, steps.push-vault.outcome, steps.build-registry.outcome, steps.sm-gate.outcome, steps.registry-branch.outcome, steps.app-key.outcome, steps.org-token.outcome, steps.org-secrets.outcome, steps.vault-clone.outcome) }}
         run: node scripts/registrar-event.js alert
       - name: Alert once (open or comment on "Registrar failed" only for a failure not already posted)
         if: ${{ failure() && github.event_name != 'push' }}
