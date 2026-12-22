@@ -1,9 +1,9 @@
 {
  "schema": "zee-public-registry/1",
- "generated_at": "2026-12-22T10:45:16.649Z",
+ "generated_at": "2026-12-22T14:22:58.281Z",
  "protocol": "app-library/1.0",
  "updated": "2026-12-22",
- "count": 89,
+ "count": 90,
  "apps": [
   {
    "id": "homebrew-search-catalog",
@@ -7358,6 +7358,131 @@
     "blob_count": 63
    },
    "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/peopledex.png?v=d47efeeb5a03",
+   "icon_source": "release"
+  },
+  {
+   "id": "burstshot",
+   "public": true,
+   "manifest_path": "programs/burstshot/app-manifest.json",
+   "vault_path": "programs/burstshot/",
+   "manifest": {
+    "id": "burstshot",
+    "name": "BurstShot",
+    "kind": "electron",
+    "version": "0.1.0",
+    "description": "BurstShot: short low-frame-rate screen bursts for feeding AIs. Records a screen, window or area at 0.25 to 15 frames a second into JPEG frames, a real-time MP4, contact sheets and a text file. Windows tray, Mac menu bar and a web page.",
+    "genre": "Utilities",
+    "tags": [
+     "electron",
+     "screen-capture",
+     "contact-sheet",
+     "ai",
+     "tray",
+     "web"
+    ],
+    "platforms": [
+     "windows",
+     "macos",
+     "web"
+    ],
+    "status": "Current",
+    "protocol": "app-library/1.0",
+    "public_repo": "ZeeCreations/BurstShot-Releases",
+    "install": {
+     "method": "installer",
+     "note": "Windows BurstShot-<version>-win-x64.exe, Mac BurstShot-<version>-mac-arm64.dmg from ZeeCreations/BurstShot-Releases. Per user, no administrator prompt.",
+     "silentArgs": "/S"
+    },
+    "launch": {
+     "command": "BurstShot.exe",
+     "launch_note": "BurstShot.exe (Windows) / BurstShot.app (Mac). Starts quietly in the tray or menu bar. No build is public yet."
+    },
+    "entry": {
+     "file": "BurstShot.exe"
+    },
+    "update": {
+     "check": "release-manifest",
+     "method": "in-app-delta",
+     "note": "Only when Update is pressed. Separate updater from ZeeCreations/BurstShot-Releases; never self-overwrites."
+    },
+    "requires": [],
+    "data_dirs": [
+     "%APPDATA%/BurstShot",
+     "~/Library/Application Support/BurstShot"
+    ],
+    "exception": null
+   },
+   "release": {
+    "repo": "ZeeCreations/BurstShot-Releases",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-12-22T14:22:04Z",
+    "html_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/tag/v0.1.0",
+    "download_base": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/",
+    "assets": [
+     {
+      "name": "BurstShot-0.1.0-mac-arm64.dmg",
+      "size": 119333437,
+      "digest": "sha256:18a4ee33f63d3cdb269d8ed1b7310316ac783a8347af5b670f361d47b7b4713d",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/BurstShot-0.1.0-mac-arm64.dmg"
+     },
+     {
+      "name": "BurstShot-0.1.0-web.zip",
+      "size": 148188,
+      "digest": "sha256:78e1aeece040db5cc7e52b683923754094cb85fcee8e6060785b65a829d9921c",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/BurstShot-0.1.0-web.zip"
+     },
+     {
+      "name": "BurstShot-0.1.0-win-x64.exe",
+      "size": 104150504,
+      "digest": "sha256:a2b767ff5267d875994ff46d1b5277b62b5fc2e18721f9372dc02ed10efc23ca",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/BurstShot-0.1.0-win-x64.exe"
+     },
+     {
+      "name": "ffmpeg-8.1.2-build.sh",
+      "size": 6321,
+      "digest": "sha256:673b2dcf8c37413a46caa8d4867fbe4c83615503a8b754441cc83e33aaeae7f5",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/ffmpeg-8.1.2-build.sh"
+     },
+     {
+      "name": "ffmpeg-8.1.2-source.tar.xz",
+      "size": 11710924,
+      "digest": "sha256:464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/ffmpeg-8.1.2-source.tar.xz"
+     },
+     {
+      "name": "openh264-sys2-0.9.10-source.tar.gz",
+      "size": 881200,
+      "digest": "sha256:b8de206369120cab1be98e587adad1389e2ec00b63c62cdb3c13238000c1290a",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/openh264-sys2-0.9.10-source.tar.gz"
+     },
+     {
+      "name": "SHA256SUMS-mac.txt",
+      "size": 290,
+      "digest": "sha256:23acda8060d500dd0c72524a6a661b26f5dcfe983626db9e5c36f1c05352784b",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/SHA256SUMS-mac.txt"
+     },
+     {
+      "name": "SHA256SUMS-win.txt",
+      "size": 192,
+      "digest": "sha256:f92aff5965a913b2e45e21fa7c759606d519d824e05b0fda7741dd786986d827",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/SHA256SUMS-win.txt"
+     },
+     {
+      "name": "update-manifest-darwin-arm64.json",
+      "size": 31117,
+      "digest": "sha256:024e7a12e22d91bf4ec2422fbc9e6dc646781ff5b1b0e57068acba84e9e0c790",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/update-manifest-darwin-arm64.json"
+     },
+     {
+      "name": "update-manifest-win32-x64.json",
+      "size": 17671,
+      "digest": "sha256:5a8f96e38df64c848b02c371162326e8511a8006b2608ae6b32c959529da4d0a",
+      "browser_download_url": "https://github.com/ZeeCreations/BurstShot-Releases/releases/download/v0.1.0/update-manifest-win32-x64.json"
+     }
+    ],
+    "blob_count": 104
+   },
+   "icon_url": "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/icons/burstshot.png?v=54445ce89102",
    "icon_source": "release"
   }
  ]

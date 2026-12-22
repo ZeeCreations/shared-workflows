@@ -158,5 +158,11 @@
   "file": "peopledex.png",
   "v": "d47efeeb5a03",
   "from": "PeopleDex-0.1.0-win-x64.exe"
+ },
+ "burstshot": {
+  "key": "ZeeCreations/BurstShot-Releases@v0.1.0#5",
+  "file": "burstshot.png",
+  "v": "54445ce89102",
+  "from": "BurstShot-0.1.0-win-x64.exe"
  }
 }
