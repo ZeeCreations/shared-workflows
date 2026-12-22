@@ -126,6 +126,15 @@ function decide(manifest, release, now = Date.now(), entry = null) {
   return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers, ...tagged };
 }
 
+/** A pushed release (app + tag) that this run could not register must say so. Without this, a push whose release was
+ *  skipped, not public yet, or whose app is not in the registry was acknowledged as "already-registered" (Dec 22 2026).
+ *  seen: { checked, skipped: why | "", tags: [public release tags] | null }. → the reason, or "" when all is well. Pure. */
+function pushedProblem({ app, tag, checked, skipped = "", tags = null, repo = "" }) {
+  if (!checked) return `${app} is not in the App Library registry with a public -Releases repo, so there is nothing to register it to`;
+  if (tags && !tags.includes(tag)) return `release ${tag} is not public in ${repo || "the app's -Releases repo"}`;
+  return skipped;
+}
+
 /** The live web address a release proves, or "". The central publisher deploys a staged web zip and reads every file
  *  back live BEFORE it publishes the release, so a public release that carries <App>-<version>-web.zip means the web
  *  face at the manifest's web.url is live with this version. Pure. */
@@ -150,6 +159,8 @@ async function main() {
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const audit = process.env.AUDIT === "true";
+  const pushedTag = only ? (process.env.EVENT_TAG || "").trim() : "";
+  const pushed = { checked: 0, skipped: "", tags: null, repo: "" };
   const report = { at: new Date().toISOString(), dry, audit, checked: 0, registered: [], skipped: [], failed: [], audit_results: [] };
   for (const e of registry.apps || []) {
     const id = String(e?.id || "");
@@ -158,10 +169,14 @@ async function main() {
     try { m = JSON.parse(fs.readFileSync(path.join(vault, String(e.manifest_path || "")), "utf8")); } catch { continue; }
     if (!REPO_RE.test(String(m.public_repo || ""))) continue;
     report.checked++;
+    if (pushedTag) { pushed.checked++; pushed.repo = m.public_repo; }
     let rel = null;
     try {
       const res = await fetch(`https://api.github.com/repos/${m.public_repo}/releases?per_page=30`, { headers });
-      if (res.status !== 404) { if (!res.ok) throw new Error(`GitHub ${res.status}`); rel = newestPublicRelease(await res.json(), m.public_repo, m.release?.tag_prefix ? String(m.release.tag_prefix) : ""); }
+      if (res.status !== 404 && !res.ok) throw new Error(`GitHub ${res.status}`);
+      const list = res.status === 404 ? [] : await res.json();
+      if (pushedTag) pushed.tags = list.filter((r) => !r.draft).map((r) => String(r.tag_name));
+      if (res.status !== 404) { rel = newestPublicRelease(list, m.public_repo, m.release?.tag_prefix ? String(m.release.tag_prefix) : ""); }
     } catch (err) { report.failed.push({ id, step: "read releases", error: err.message }); console.log(`::error::${id}: could not read ${m.public_repo} releases (${err.message})`); continue; }
     let d = decide(m, rel, Date.now(), e);
     if (audit && d.action === "current" && rel) {
@@ -171,7 +186,7 @@ async function main() {
       else report.audit_results.push({ id, result: "not checked", why: d.why });
     }
     if (d.action === "current") continue;
-    if (d.action === "skip") { if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } if (audit) report.audit_results.push({ id, result: "gap", why: d.why }); continue; }
+    if (d.action === "skip") { if (pushedTag) pushed.skipped = d.why; if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } if (audit) report.audit_results.push({ id, result: "gap", why: d.why }); continue; }
     console.log(`\n== ${id}: ${d.why} (${d.installers.map((i) => i.platform).join(" + ")})`);
     if (d.action === "verify" && !process.env.NOTION_TOKEN) continue;
     if (dry) { if (d.action === "register") report.registered.push({ id, version: d.version, tag: d.tag, dry: true, installers: d.installers }); continue; }
@@ -208,6 +223,12 @@ async function main() {
     else { report.failed.push({ id, version: d.version, step }); console.log(`::error::${id} v${d.version}: ${step} failed`); }
     if (audit) report.audit_results.push({ id, version: d.version, result: ok ? (d.action === "verify" ? "fixed (backfilled)" : "registered") : "gap", why: ok ? "" : step });
   }
+  // The release that was pushed must end registered. Anything else is a failure with its reason (one alert), not a
+  // silent "already registered". A failure already reported for the app keeps its own reason.
+  if (pushedTag && !report.failed.length) {
+    const why = pushedProblem({ app: only, tag: pushedTag, ...pushed });
+    if (why) { report.failed.push({ id: only, tag: pushedTag, step: "pushed release", error: why }); console.log(`::error::${only} ${pushedTag}: ${why}`); }
+  }
   // Registry guard: register.js rebuilds software-registry.json from the manifests it can see, so an entry whose
   // manifest was not checked out (Dec 13: games/ was outside the sparse clone, kami-garden + chase-bands dropped)
   // would vanish. The registrar only ever adds or updates: put any lost entry back and raise the alert.
@@ -226,5 +247,5 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { decide, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
+module.exports = { decide, pushedProblem, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });

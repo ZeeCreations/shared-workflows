@@ -81,13 +81,15 @@ function normalizeReason(s) {
 }
 
 /** Every failure of a run, named by step + app + tag + reason. Never empty when the run failed. Pure. */
-function collectFailures({ publisher, registrar, steps = {} }) {
+function collectFailures({ publisher, registrar, steps = {}, failed = false }) {
   const out = [];
   for (const f of publisher?.failed || []) out.push({ step: `Publisher${f.step ? `: ${f.step}` : ""}`, app: f.id || "", tag: f.tag || "", reason: String(f.error || f.step || "failed") });
   for (const f of registrar?.failed || []) out.push({ step: `Registrar${f.step ? `: ${f.step}` : ""}`, app: f.id || "", tag: f.tag || (f.version ? `v${f.version}` : ""), reason: String(f.error || f.step || "failed") });
   // A step that failed without writing a report line (a crash, a push, the read-back gate) is named by the step.
   const named = new Set(out.map((f) => f.step.split(":")[0]));
   for (const [name, outcome] of Object.entries(steps)) if (outcome === "failure" && !named.has(name)) out.push({ step: name, app: "", tag: "", reason: `step "${name}" failed: see its log` });
+  // Nothing named at all (a step this file does not know): still never an empty list.
+  if (!out.length && failed) out.push({ step: "Registrar run", app: "", tag: "", reason: "a step outside the publisher and registrar failed: see the run's log" });
   return out;
 }
 
@@ -158,7 +160,7 @@ function main() {
   }
   if (cmd === "alert") {
     const steps = JSON.parse(process.env.STEPS_JSON || "{}");
-    const failures = collectFailures({ publisher: readJson("publisher-report.json"), registrar: readJson("registrar-report.json"), steps });
+    const failures = collectFailures({ publisher: readJson("publisher-report.json"), registrar: readJson("registrar-report.json"), steps, failed: true });
     const fp = fingerprint(failures);
     const scope = process.env.EVENT_APP ? `push for ${process.env.EVENT_APP} ${process.env.EVENT_TAG || ""}`.trim() : `${process.env.GITHUB_EVENT_NAME || "run"} (all apps)`;
     fs.writeFileSync("alert.json", JSON.stringify({ failures, fingerprint: fp, body: alertBody({ failures, fp, run: process.env.RUN_URL, scope }) }, null, 1));
