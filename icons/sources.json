@@ -190,10 +190,10 @@
   "from": "PhotoShelf-0.0.2-win-x64.exe"
  },
  "mediashelf": {
-  "key": "ZeeCreations/MediaShelf-Releases@v0.0.6#5",
+  "key": "ZeeCreations/MediaShelf-Releases@v0.0.7#5",
   "file": "mediashelf.png",
   "v": "7af95f25a9f0",
-  "from": "MediaShelf-0.0.6-win-x64.exe"
+  "from": "MediaShelf-0.0.7-win-x64.exe"
  },
  "notenest": {
   "key": "ZeeCreations/NoteNest-Releases@v0.1.0#5",
