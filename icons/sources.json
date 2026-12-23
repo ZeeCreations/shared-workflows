@@ -182,5 +182,11 @@
   "file": "controlperfect.png",
   "v": "7d8ba2b408b5",
   "from": "ControlPerfect-0.1.0-win-x64-setup.exe"
+ },
+ "mediashelf": {
+  "key": "ZeeCreations/MediaShelf-Releases@v0.0.1#5",
+  "file": "mediashelf.png",
+  "v": "7af95f25a9f0",
+  "from": "MediaShelf-0.0.1-win-x64.exe"
  }
 }
