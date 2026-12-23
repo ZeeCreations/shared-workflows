@@ -262,7 +262,8 @@ async function main() {
     let pubNewest = null;
     if (staged.length) {
       const pr = await gh.all(`/repos/${publicRepo}/releases`, 2);
-      if (pr.status === 200) pubNewest = newestPublicRelease(pr.items, publicRepo);
+      // An app with its own release.tag_prefix shares its public repo: only its own releases can supersede its draft.
+      if (pr.status === 200) pubNewest = newestPublicRelease(pr.items, publicRepo, String(m.release?.tag_prefix || ""));
       else if (pr.status !== 404) { report.failed.push({ id, step: "list public releases", error: `HTTP ${pr.status}` }); console.log(`::error::${id}: could not list ${publicRepo} releases (HTTP ${pr.status}); nothing published`); continue; }
     }
     const { publish: toPublish, superseded } = newestStaged(staged, pubNewest ? pubNewest.tag_name : "");

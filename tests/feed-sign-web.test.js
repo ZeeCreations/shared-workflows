@@ -47,6 +47,14 @@ test("checkFeed: only this app, this version, this public folder, and blobs stag
   assert.doesNotThrow(() => checkFeed(link.feed.buf, ctx(link)));
 });
 
+test("checkFeed: two apps in one public repo tag <own id>-v<version>; another app's tag is refused", () => {
+  const at = (tag) => { const r = feedRelease({ base: `https://github.com/Z/App-Releases/releases/download/${tag}/` }); return () => checkFeed(r.feed.buf, { id: "app", tag, publicRepo: "Z/App-Releases", files: [...r.blobs, r.feed].map(meta) }); };
+  assert.doesNotThrow(at("app-v1.0.0"));
+  assert.throws(at("other-v1.0.0"), /not this release/);
+  assert.throws(at("app-v1.0.1"), /not this release/);
+  assert.throws(at("app-1.0.0"), /not this release/);
+});
+
 /** In-memory GitHub, same shape as tests/publisher.test.js. */
 function fakeGitHub() {
   let next = 100;
