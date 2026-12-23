@@ -194,5 +194,11 @@
   "file": "mediashelf.png",
   "v": "7af95f25a9f0",
   "from": "MediaShelf-0.0.2-win-x64.exe"
+ },
+ "business-manager": {
+  "key": "ZeeCreations/Business-Manager-Releases@v0.1.0#5",
+  "file": "business-manager.png",
+  "v": "726def2ebe61",
+  "from": "Business-Manager-0.1.0-win-x64.exe"
  }
 }
