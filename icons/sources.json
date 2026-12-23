@@ -183,6 +183,10 @@
   "v": "7d8ba2b408b5",
   "from": "ControlPerfect-0.1.0-win-x64-setup.exe"
  },
+ "omnishelf": {
+  "key": "ZeeCreations/OmniShelf-Releases@v0.0.1#5",
+  "note": "its release v0.0.1 carries only the NSIS installer's default icon (OmniShelf-0.0.1-win-x64.exe), not an icon of its own"
+ },
  "photoshelf": {
   "key": "ZeeCreations/PhotoShelf-Releases@v0.1.1#5",
   "file": "photoshelf.png",
