@@ -1,0 +1,69 @@
+# Guarded web redeploy (Zee Dec 23 2026): put a public release's own web build back on its app's Hosting site, when an
+# older build was deployed over it (PatchPerfect v0.2.0 over v0.2.1, Dec 22). Run by hand. scripts/web-redeploy.js
+# refuses anything but the newest public release that the Vault manifest is registered at, checks the web zip file by
+# file against the release's web-manifest.json and SHA256SUMS-web.txt, deploys with the release's own headers, and
+# reads every file back live. Uses the org secret FIREBASE_SERVICE_ACCOUNT, the same one the publisher deploys with.
+name: Web redeploy (guarded)
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Vault app id (e.g. patchperfect)"
+        type: string
+        required: true
+      tag:
+        description: "Public release tag to put back on the site (e.g. v0.2.1); must be the newest public release"
+        type: string
+        required: true
+      dry_run:
+        description: "Check every guard and the live site, deploy nothing"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: web-redeploy-${{ inputs.app }}
+  cancel-in-progress: false
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HAS_APP: ${{ secrets.RELEASE_APP_ID != '' && secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        if: ${{ env.HAS_APP == 'true' }}
+        env:
+          RAW_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: bash scripts/app-key.sh
+      - name: GitHub App token for AI-Vault (arpeggi5150)
+        id: vault-token
+        if: ${{ env.HAS_APP == 'true' }}
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: arpeggi5150
+          repositories: AI-Vault
+      - name: Sparse clone of AI-Vault programs/
+        env:
+          VAULT_TOKEN: ${{ steps.vault-token.outputs.token || secrets.VAULT_TOKEN }}
+        run: |
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${VAULT_TOKEN}@github.com/arpeggi5150/AI-Vault.git" vault
+          git -C vault sparse-checkout set --no-cone '/programs/' '/games/**/app-manifest.json'
+          git -C vault checkout
+      - name: Guarded redeploy and live read-back
+        env:
+          APP: ${{ inputs.app }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          VAULT_DIR: vault
+          GH_TOKEN: ${{ github.token }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/web-redeploy.js
