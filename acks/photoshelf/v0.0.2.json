@@ -1,0 +1,12 @@
+{
+ "app": "photoshelf",
+ "tag": "v0.0.2",
+ "version": "0.0.2",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51317419646",
+ "at": "2026-12-23T11:14:33.407Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "v0.0.2"
+ ]
+}

@@ -184,10 +184,10 @@
   "from": "ControlPerfect-0.1.0-win-x64-setup.exe"
  },
  "photoshelf": {
-  "key": "ZeeCreations/PhotoShelf-Releases@v0.0.1#5",
+  "key": "ZeeCreations/PhotoShelf-Releases@v0.0.2#5",
   "file": "photoshelf.png",
   "v": "3460079ba752",
-  "from": "PhotoShelf-0.0.1-win-x64.exe"
+  "from": "PhotoShelf-0.0.2-win-x64.exe"
  },
  "mediashelf": {
   "key": "ZeeCreations/MediaShelf-Releases@v0.0.2#5",
