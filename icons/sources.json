@@ -195,6 +195,12 @@
   "v": "7af95f25a9f0",
   "from": "MediaShelf-0.0.2-win-x64.exe"
  },
+ "notenest": {
+  "key": "ZeeCreations/NoteNest-Releases@v0.1.0#5",
+  "file": "notenest.png",
+  "v": "c67606804fa8",
+  "from": "NoteNest-0.1.0-win-x64.exe"
+ },
  "business-manager": {
   "key": "ZeeCreations/Business-Manager-Releases@v0.1.0#5",
   "file": "business-manager.png",
