@@ -9,10 +9,25 @@ const fs = require("fs");
 const URL_DEFAULT = "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json";
 
 /** Is this app registered at this version in the public registry? Pure. → { ok, words } */
+/** What the baked record (schema 1.1+) lacks, or "" when it is complete. Pure. */
+function recordGap(doc, a) {
+  if (!doc?.genres) return ""; // a schema 1.0 file has no baked records yet
+  const all = [...(doc.genres.game || []), ...(doc.genres.app || [])];
+  if (!a.genre) return "no genre in its baked registry record (set genre in its app-manifest.json)";
+  if (!all.includes(a.genre)) return `genre "${a.genre}" is not on the closed genre list`;
+  const miss = ["name", "kind", "version"].filter((k) => !a[k]);
+  if (a.public && !(a.downloads && Object.keys(a.downloads).length) && !a.web_url) miss.push("downloads or web_url");
+  return miss.length ? `its baked registry record lacks ${miss.join(", ")}` : "";
+}
+
 function registeredIn(doc, id, version) {
   const a = (doc?.apps || []).find((x) => x.id === id);
   if (!a) return { ok: false, words: `${id} is not in the public registry yet` };
   if (!a.public) return { ok: false, words: `${id} is listed but its builds are not public (no public_repo in its manifest)` };
+  // Registry redesign (issue #55): the baked record must be complete, with a genre on the closed list, or the
+  // registration is not done (missing or off-list genre fails like a missing manifest).
+  const gap = recordGap(doc, a);
+  if (gap) return { ok: false, words: `${id}: ${gap}` };
   const mv = String(a.manifest?.version || ""), tag = String(a.release?.tag_name || "");
   const reg = a.manifest?.registered;
   const sp = String(a.manifest?.release?.tag_prefix || "");
@@ -62,5 +77,5 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn, callerVersion };
+module.exports = { registeredIn, recordGap, callerVersion };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

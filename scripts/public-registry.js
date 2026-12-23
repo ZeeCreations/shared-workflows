@@ -25,6 +25,64 @@ const fs = require("fs");
 const path = require("path");
 
 const SCHEMA = "zee-public-registry/1";
+// Registry redesign (issue #55, Zee lock Dec 22 2026, "100x rule"): this ONE file holds everything every reader needs,
+// so no reader ever opens a manifest or calls the GitHub API per app. Schema stays major 1 (old readers keep working:
+// every new field is additive); SCHEMA_VERSION says which fields exist. Readers refuse an unknown MAJOR.
+const SCHEMA_VERSION = "1.1.0";
+// Card fields baked for apps whose builds are NOT public (no description, install details or repo names).
+const PRIVATE_CARD = ["name", "kind", "version", "genre", "platforms", "status"];
+const crypto = require("crypto");
+
+/** The closed genre lists (data/genres.json) → { game, app, all }. Pure. */
+function genreLists(data = {}) {
+  const clean = (a) => (Array.isArray(a) ? a.map((g) => String(g).trim()).filter(Boolean) : []);
+  const game = clean(data.game), app = clean(data.app);
+  return { game, app, all: [...new Set([...game, ...app])] };
+}
+function loadGenres(file = path.join(__dirname, "..", "data", "genres.json")) { return genreLists(JSON.parse(fs.readFileSync(file, "utf8"))); }
+/** One manifest's genre against the closed lists → { genre, ok, problem }. Pure. */
+function checkGenre(m, lists) {
+  const g = typeof m?.genre === "string" ? m.genre.trim() : "";
+  if (!g) return { genre: null, ok: false, problem: "no genre" };
+  if (!lists.all.includes(g)) return { genre: g, ok: false, problem: `genre "${g}" is not on the closed list` };
+  return { genre: g, ok: true, problem: null };
+}
+/** Direct download link per platform from the release (the same choice the Registrar makes). Pure. */
+function downloadsOf(release, version) {
+  if (!release?.assets?.length) return {};
+  const names = release.assets.map((a) => a.name);
+  const url = (n) => release.assets.find((a) => a.name === n)?.browser_download_url || null;
+  const v = String(version || "");
+  const pick = (re, prefer) => { const c = names.filter((n) => re.test(n) && !/blockmap|^(windows|macos|mac|linux)-/i.test(n)); return (v && c.find((n) => n.includes(v) && (!prefer || prefer.test(n)))) || (prefer && c.find((n) => prefer.test(n))) || c[0] || null; };
+  const out = {};
+  const win = pick(/\.(exe|msi)$/i, /setup/i) || pick(/-windows\.zip$/i);
+  const mac = pick(/\.dmg$/i, /arm64|aarch64/i) || pick(/-mac(os)?(-arm64|-aarch64)?\.zip$/i);
+  const lin = pick(/\.(AppImage|deb)$/i);
+  const web = pick(/-web\.zip$/i);
+  if (win) out.windows = url(win);
+  if (mac) out.macos = url(mac);
+  if (lin) out.linux = url(lin);
+  if (web) out.web_zip = url(web);
+  return out;
+}
+/** The flat, complete record every reader uses (issue #55 §1). Pure. */
+function cardOf(entry, m, lists) {
+  const g = checkGenre(m, lists);
+  const c = { name: String(m?.name || entry.id), genre: g.genre, genre_ok: g.ok, kind: m?.kind ?? null, version: m?.version ?? null,
+    platforms: Array.isArray(m?.platforms) ? m.platforms : [], status: m?.status ?? null };
+  if (entry.public) {
+    c.description = String(m?.description || "");
+    c.downloads = downloadsOf(entry.release, String(entry.release?.tag_name || "").replace(/^.*?v(?=\d)/, ""));
+    c.web_url = /^https:\/\//.test(String(m?.web?.url || "")) ? String(m.web.url) : null;
+  }
+  if (!g.ok) c.genre_problem = g.problem;
+  return c;
+}
+/** Content fingerprint: sha256 of the document minus generated_at/fingerprint (same content → same fingerprint). Pure. */
+function fingerprintOf(doc) {
+  const body = JSON.stringify({ ...doc, generated_at: undefined, fingerprint: undefined });
+  return crypto.createHash("sha256").update(body).digest("hex");
+}
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const ID_RE = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
 const PUBLIC_FIELDS = ["id", "name", "kind", "version", "description", "genre", "tags", "platforms", "status", "protocol", "public_repo",
@@ -63,7 +121,8 @@ function newestPublicRelease(list, repo, tagPrefix = "") {
  * releases(repo) → GitHub's release list (array) | null when the repo has none, iconUrl(id, manifest, release) → url | { url, source } | { note } (async ok), now }.
  * → { doc, problems: [words] }
  */
-async function build({ registry, readManifest, releases, iconUrl = () => null, now = () => new Date() }) {
+async function build({ registry, readManifest, releases, iconUrl = () => null, now = () => new Date(), genres = { game: [], app: [] } }) {
+  const lists = genreLists(genres);
   const list = Array.isArray(registry) ? registry : Array.isArray(registry?.apps) ? registry.apps : [];
   const apps = [], problems = [];
   for (const e of list) {
@@ -75,7 +134,12 @@ async function build({ registry, readManifest, releases, iconUrl = () => null, n
     try { m = readManifest(String(e.manifest_path || "")); }
     catch (err) { problems.push(`${id}: manifest unreadable (${err.message})`); apps.push({ id, public: false, ...where, problem: "manifest unreadable" }); continue; }
     const pub = String(m?.public_repo || "").trim();
-    if (!REPO_RE.test(pub)) { apps.push({ id, public: false, ...where }); continue; }
+    if (!REPO_RE.test(pub)) {
+      const card = cardOf({ id, public: false }, m, lists);
+      for (const k of Object.keys(card)) if (!PRIVATE_CARD.includes(k) && !k.startsWith("genre")) delete card[k];
+      apps.push({ id, public: false, ...where, ...card });
+      continue;
+    }
     const entry = { id, public: true, ...where, manifest: publicManifest({ ...m, id }), release: null };
     try {
       const rl = await releases(pub);
@@ -88,9 +152,12 @@ async function build({ registry, readManifest, releases, iconUrl = () => null, n
     if (typeof icon === "string") icon = { url: icon, source: "manifest" };
     if (icon?.url) { entry.icon_url = icon.url; entry.icon_source = icon.source || "manifest"; }
     else { entry.icon_source = "none"; entry.icon_note = icon?.note || "no icon in the manifest and none in a public release"; }
+    Object.assign(entry, cardOf(entry, m, lists));
     apps.push(entry);
   }
-  const doc = { schema: SCHEMA, generated_at: now().toISOString(), protocol: String(registry?.protocol || ""), updated: String(registry?.updated || ""), count: apps.length, apps };
+  const doc = { schema: SCHEMA, schema_version: SCHEMA_VERSION, generated_at: now().toISOString(), protocol: String(registry?.protocol || ""), updated: String(registry?.updated || ""), count: apps.length,
+    genres: { game: lists.game, app: lists.app }, genre_gaps: apps.filter((a) => a.genre_problem).map((a) => ({ id: a.id, problem: a.genre_problem })), apps };
+  doc.fingerprint = { sha256: fingerprintOf(doc), schema: SCHEMA, schema_version: SCHEMA_VERSION };
   return { doc, problems };
 }
 
@@ -159,7 +226,10 @@ function defaultGitShow(vault, p) {
 }
 
 /** The same document minus generated_at, for "did anything change?" Pure. */
-const stable = (doc) => JSON.stringify({ ...doc, generated_at: undefined });
+const stable = (doc) => JSON.stringify({ ...doc, generated_at: undefined, fingerprint: doc.fingerprint ? { ...doc.fingerprint, generated_at: undefined } : undefined });
+/** The tiny no-change file beside the registry (public-registry.fp.json): a reader that only wants "changed?" reads
+ *  this (well under 1 KB) instead of the catalog. Pure. */
+const fpFile = (doc) => ({ schema: doc.schema, schema_version: doc.schema_version, sha256: doc.fingerprint?.sha256, generated_at: doc.generated_at, count: doc.count });
 
 async function main() {
   const vault = process.env.VAULT_DIR || "vault", out = process.env.OUT_DIR || "public-registry-out";
@@ -175,18 +245,24 @@ async function main() {
   };
   fs.mkdirSync(path.join(out, "icons"), { recursive: true });
   const icons = iconSource({ vault, out, repo, branch });
-  const { doc, problems } = await build({ registry, readManifest: (p) => { if (!/^[\w ./-]+\.json$/.test(p) || p.includes("..")) throw new Error("bad manifest_path"); return JSON.parse(fs.readFileSync(path.join(vault, p), "utf8")); }, releases, iconUrl: icons.url });
+  const { doc, problems } = await build({ registry, readManifest: (p) => { if (!/^[\w ./-]+\.json$/.test(p) || p.includes("..")) throw new Error("bad manifest_path"); return JSON.parse(fs.readFileSync(path.join(vault, p), "utf8")); }, releases, iconUrl: icons.url, genres: JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "genres.json"), "utf8")) });
   const prev = path.join(out, "public-registry.json");
   let old = null; try { old = JSON.parse(fs.readFileSync(prev, "utf8")); } catch { /* first run */ }
   if (old && stable(old) === stable(doc)) doc.generated_at = old.generated_at; // unchanged: no new commit
-  fs.writeFileSync(prev, JSON.stringify(doc, null, 1) + "\n");
+  doc.fingerprint.generated_at = doc.generated_at;
+  // Compact (no indent): the file is read by programs, and at 9,000 apps every byte is paid 9,000 times.
+  fs.writeFileSync(prev, JSON.stringify(doc) + "\n");
+  fs.writeFileSync(path.join(out, "public-registry.fp.json"), JSON.stringify(fpFile(doc)) + "\n");
   icons.save(doc);
   const pubN = doc.apps.filter((a) => a.public).length, relN = doc.apps.filter((a) => a.release).length;
   console.log(`public-registry.json: ${doc.count} apps, ${pubN} public, ${relN} with a release${problems.length ? `; ${problems.length} problem(s)` : ""}`);
   for (const p of problems) console.log(`::warning::${p}`);
+  // Issue #55: every app's genre is baked here and checked against the closed lists (data/genres.json).
+  console.log(`genres: ${doc.count - doc.genre_gaps.length} of ${doc.count} on the closed list`);
+  for (const g of doc.genre_gaps) console.log(`::warning::genre: ${g.id}: ${g.problem}`);
   // A registry that lost most of its apps is never published (a half-read Vault must not empty Software Manager).
   if (!doc.count || (old?.count && doc.count < old.count * 0.8)) { console.log(`::error::Refusing to publish ${doc.count} apps (was ${old?.count ?? 0}).`); process.exit(1); }
 }
 
-module.exports = { build, publicManifest, newestPublicRelease, stable, iconSource, PUBLIC_FIELDS, SCHEMA };
+module.exports = { build, publicManifest, newestPublicRelease, stable, iconSource, PUBLIC_FIELDS, SCHEMA, SCHEMA_VERSION, genreLists, loadGenres, checkGenre, downloadsOf, cardOf, fingerprintOf, fpFile };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
