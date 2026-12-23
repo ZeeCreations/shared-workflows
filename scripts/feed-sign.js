@@ -40,7 +40,9 @@ function checkFeed(buf, { id, tag, publicRepo, files }) {
   let feed;
   try { feed = JSON.parse(buf.toString("utf8")); } catch { throw new Error("feed is not JSON"); }
   if (!feed || feed.app !== id) throw new Error(`feed names app ${feed?.app}, not ${id}`);
-  if (`v${feed.version}` !== tag) throw new Error(`feed version ${feed.version} is not this release (${tag})`);
+  // Several apps in one public repo (SolTone Convert + SolTone Ringtones, Dec 22 2026) tag <app id>-v<version>. The prefix
+  // must be this app's own id, so one app's stage can never get a feed signed under another app's tag.
+  if (`v${feed.version}` !== tag && `${id}-v${feed.version}` !== tag) throw new Error(`feed version ${feed.version} is not this release (${tag})`);
   const base = `https://github.com/${publicRepo}/releases/download/${tag}/`;
   if (feed.base !== base) throw new Error(`feed base ${feed.base} is not ${base}`);
   if (!Array.isArray(feed.files) || !feed.files.length) throw new Error("feed lists no files");

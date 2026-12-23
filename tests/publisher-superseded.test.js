@@ -28,3 +28,12 @@ test("PatchPerfect Dec 21 (run 50939279013): a leftover draft at or below the ne
   assert.strictEqual(newestStaged([it("v0.2.0"), it("v0.2.2")], "v0.2.1").publish.map((x) => x.rel.tag_name).join(), "v0.2.2");
   assert.strictEqual(newestStaged([it("v1.0.0")], "").publish.length, 1, "no public release yet");
 });
+
+test("SolTone Dec 22: two apps in one public repo; a sibling's release at the same version never supersedes a draft", () => {
+  const { newestPublicRelease } = require("../scripts/public-registry.js");
+  const pub = [{ tag_name: "soltone-convert-v0.1.0", assets: [] }];
+  const newest = newestPublicRelease(pub, "Z/SolTone-Releases", "soltone-ringtones-v");
+  assert.strictEqual(newest, null);
+  assert.strictEqual(newestStaged([it("soltone-ringtones-v0.1.0")], newest ? newest.tag_name : "").publish.length, 1);
+  assert.strictEqual(newestStaged([it("soltone-convert-v0.0.9")], newestPublicRelease(pub, "Z/SolTone-Releases", "soltone-convert-v").tag_name).publish.length, 0);
+});

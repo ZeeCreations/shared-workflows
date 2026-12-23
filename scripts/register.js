@@ -181,6 +181,9 @@ async function main() {
     const downloads = prev.version === version && prev.tag === tag && prev.downloads ? { ...prev.downloads } : {};
     for (const a of assets) { const k = downloadKey(a); if (k) downloads[k] = u.file(a); }
     manifest.registered = { version, tag, release_page: u.page, downloads, at: today };
+    // The web face, recorded here as for every other app (WEB_URL is set only when the manifest already names web.url).
+    if (webUrl) manifest.web = { ...(manifest.web || {}), url: webUrl, status: "live",
+      verified: `${today}: ${version} deployed and read back live by the central publisher before ${tag} went public (release carries the web zip)` };
     if (cmpVersion(manifest.version, version) < 0) { console.log(`  manifest version ${manifest.version} -> ${version} (was behind the release)`); manifest.version = version; }
     else if (manifest.version !== version) console.log(`  manifest version ${manifest.version} kept (source is ahead; registered ${version})`);
     if (!dryRun) fs.writeFileSync(manifestPath, JSON.stringify(manifest) + "\n");
