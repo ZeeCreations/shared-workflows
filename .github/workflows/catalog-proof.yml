@@ -1,0 +1,41 @@
+# Catalog read proof (registry redesign, issue #55): the one-fetch reader against the live registry, every day.
+#   1. One read of the primary (raw.githubusercontent.com): request count, bytes, fingerprint, schema.
+#   2. The same read again with the last ETag: must be a 304 with no body (the no-change reply).
+#   3. Primary blocked (a path that does not exist): the reader must be served by the mirror (jsDelivr) and say so,
+#      and the mirror's copy must match the primary's fingerprint (a stale mirror is reported, not hidden).
+#   4. The category sweep from that one read: zero missing, zero off-list genres.
+name: Catalog read proof
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "11 15 * * *"   # 08:11 Phoenix, after the 05:41 Registrar safety net
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: One read, the no-change read, the mirror fallback
+        run: |
+          node -e '
+            const { readCatalog, SOURCES } = require("./scripts/registry-reader.js");
+            (async () => {
+              const a = await readCatalog();
+              console.log(`1. one read: ${a.requests} request, ${a.bytes} bytes, ${a.doc.count} apps from ${a.source}, schema ${a.doc.schema} ${a.doc.schema_version}, fingerprint ${a.fingerprint}`);
+              const b = await readCatalog({ last: a });
+              console.log(`2. no-change read: HTTP ${b.status}, ${b.bytes} body bytes, ${b.requests} request, changed=${b.changed}`);
+              const blocked = SOURCES[0].replace("public-registry.json", "blocked-for-test/public-registry.json");
+              const m = await readCatalog({ sources: [blocked, ...SOURCES.slice(1)] });
+              console.log(`3. primary blocked: served by ${m.source} after ${m.tried.map((t) => `${t.source} (${t.error})`).join("; ")}; ${m.doc.count} apps, fingerprint ${m.fingerprint} (${m.fingerprint === a.fingerprint ? "same as primary" : "STALE: differs from primary"})`);
+              if (a.requests !== 1 || b.status !== 304 || m.source === blocked || !m.tried.length) process.exit(1);
+              if (m.fingerprint !== a.fingerprint) console.log("::warning::The mirror serves an older copy than the primary (jsDelivr caches the branch for up to 12 h unless purged).");
+            })().catch((e) => { console.log(`::error::${e.message}`); process.exit(1); });'
+      - name: Category sweep from one read
+        run: node scripts/category-sweep.js
