@@ -164,5 +164,17 @@
   "file": "burstshot.png",
   "v": "54445ce89102",
   "from": "BurstShot-0.1.0-win-x64.exe"
+ },
+ "soltone-convert": {
+  "key": "ZeeCreations/SolTone-Releases@soltone-convert-v0.1.0#5",
+  "file": "soltone-convert.png",
+  "v": "633e1103d4d7",
+  "from": "SolTone-Convert-0.1.0-win-x64.exe"
+ },
+ "soltone-ringtones": {
+  "key": "ZeeCreations/SolTone-Releases@soltone-ringtones-v0.1.0#5",
+  "file": "soltone-ringtones.png",
+  "v": "3f025773d7aa",
+  "from": "SolTone-Ringtones-0.1.0-win-x64.exe"
  }
 }
