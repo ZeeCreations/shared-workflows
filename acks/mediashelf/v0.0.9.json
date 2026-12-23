@@ -1,0 +1,12 @@
+{
+ "app": "mediashelf",
+ "tag": "v0.0.9",
+ "version": "0.0.9",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51419588491",
+ "at": "2026-12-23T19:37:21.312Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "v0.0.9"
+ ]
+}
