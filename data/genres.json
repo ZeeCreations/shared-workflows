@@ -1,0 +1,5 @@
+{
+  "_note": "The closed genre lists (Software Manager brief v0.5 §3.2; registry redesign issue #55, Dec 22 2026: + Media, Downloads, Games). The Registrar bakes these lists into public-registry.json and refuses a registration whose genre is missing or not on them. Software Manager data/genres.json carries the same lists.",
+  "game": ["Simulation", "Action", "Adventure", "RPG", "Puzzle", "Music", "Platformer", "Strategy"],
+  "app": ["Music & audio", "Finance", "Productivity", "Utilities", "Content & research", "Backup & sync", "Home & automation", "Game tools", "AI & web", "Visual", "Lifestyle", "Gaming", "Media", "Downloads", "Games"]
+}

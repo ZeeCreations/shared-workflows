@@ -50,7 +50,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: [scripts/publisher.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
+    paths: [data/genres.json, scripts/registry-reader.js, scripts/publisher.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
 permissions:
   contents: write
   issues: write
@@ -268,7 +268,12 @@ jobs:
         if: ${{ always() }}
         run: |
           sleep 5
-          curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/registry/public-registry.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);console.log(`raw (no auth): ${d.count} apps, generated ${d.generated_at}`);if(!d.count)process.exit(1)})'
+          # Issue #55: the mirror (jsDelivr) caches the registry branch; ask it to drop that copy so it serves this one.
+          for f in public-registry.json public-registry.fp.json; do curl -fsS -m 20 "https://purge.jsdelivr.net/gh/${{ github.repository }}@registry/$f" >/dev/null && echo "mirror purge asked: $f" || echo "::warning::jsDelivr purge of $f did not answer (the mirror catches up within 12 h)"; done
+          # The same one-fetch reader every reader uses (scripts/registry-reader.js), then the genre of every app from it.
+          node scripts/registry-reader.js --source "https://raw.githubusercontent.com/${{ github.repository }}/registry/public-registry.json"
+          node scripts/category-sweep.js --source "https://raw.githubusercontent.com/${{ github.repository }}/registry/public-registry.json" > sweep.txt || echo "::warning::Some apps have no genre or one off the closed list (issue #55)."
+          grep -v '^ok ' sweep.txt || true
       # Read-back gate, Software Manager's view (Dec 21 2026, Kami 1.2.3554 blocker): every app this run registered
       # must show at its new version and release in the raw public-registry.json Software Manager reads (no sign-in).
       # A registration that is missing or stale there fails the run (and opens "Registrar failed").
