@@ -7,6 +7,30 @@
   "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@v2.0.0#5",
   "note": "its release v2.0.0 carries only the NSIS installer's default icon (Kami.Garden.Content.Editor.Setup.2.0.0.exe), not an icon of its own"
  },
+ "command-center-dock": {
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.158#5",
+  "file": "command-center-dock.png",
+  "v": "85e8016c3b69",
+  "from": "CommandCenter-0.3.6-test.158-setup.exe"
+ },
+ "save-manager": {
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.158#5",
+  "file": "save-manager.png",
+  "v": "85e8016c3b69",
+  "from": "CommandCenter-0.3.6-test.158-setup.exe"
+ },
+ "screensavers": {
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.158#5",
+  "file": "screensavers.png",
+  "v": "85e8016c3b69",
+  "from": "CommandCenter-0.3.6-test.158-setup.exe"
+ },
+ "tone-generator": {
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.158#5",
+  "file": "tone-generator.png",
+  "v": "85e8016c3b69",
+  "from": "CommandCenter-0.3.6-test.158-setup.exe"
+ },
  "kami-garden-character-builder": {
   "key": "ZeeCreations/Kami-Garden-Character-Builder-Releases@v0.1.0#5",
   "file": "kami-garden-character-builder.png",
