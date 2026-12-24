@@ -96,16 +96,20 @@ function publicManifest(m) {
   return out;
 }
 
-/** The newest non-draft, non-prerelease release (tag prefix honoured), cut to what an installer/updater needs. Pure. */
-function newestPublicRelease(list, repo, tagPrefix = "") {
-  const ok = (Array.isArray(list) ? list : []).filter((r) => r && !r.draft && !r.prerelease && (!tagPrefix || String(r.tag_name || "").startsWith(tagPrefix)));
+/** The newest non-draft, non-prerelease release (tag prefix honoured), cut to what an installer/updater needs. Pure.
+ *  opts.tests (Zee, Dec 24 2026: Software Manager shows pre-releases, marked "test"): when an app has no full release,
+ *  its newest pre-release is given instead, with prerelease: true so Software Manager can mark it. A full release always wins. */
+function newestPublicRelease(list, repo, tagPrefix = "", opts = {}) {
+  const usable = (Array.isArray(list) ? list : []).filter((r) => r && !r.draft && (!tagPrefix || String(r.tag_name || "").startsWith(tagPrefix)));
+  let ok = usable.filter((r) => !r.prerelease);
+  if (!ok.length && opts.tests) ok = usable.filter((r) => r.prerelease);
   if (!ok.length) return null;
   const num = (t) => String(t || "").replace(/^.*?v(?=\d)/, "").split(/[.+-]/).map((x) => (/^\d+$/.test(x) ? Number(x) : -1));
   const cmp = (a, b) => { const x = num(a.tag_name), y = num(b.tag_name); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (y[i] ?? 0) - (x[i] ?? 0); if (d) return d; } return String(b.published_at || "").localeCompare(String(a.published_at || "")); };
   const r = ok.sort(cmp)[0];
   const tag = String(r.tag_name);
   return {
-    repo, tag_name: tag, published_at: r.published_at || r.created_at || null,
+    repo, tag_name: tag, published_at: r.published_at || r.created_at || null, ...(r.prerelease ? { prerelease: true } : {}),
     html_url: r.html_url || `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`,
     download_base: `https://github.com/${repo}/releases/download/${encodeURIComponent(tag)}/`,
     assets: (r.assets || []).filter((a) => a && a.name && !SKIP_ASSET.test(a.name)).map((a) => ({
@@ -144,7 +148,7 @@ async function build({ registry, readManifest, releases, iconUrl = () => null, n
     try {
       const rl = await releases(pub);
       const prefix = m.release?.tag_prefix ? String(m.release.tag_prefix) : "";
-      entry.release = newestPublicRelease(rl || [], pub, prefix);
+      entry.release = newestPublicRelease(rl || [], pub, prefix, { tests: true }); // pre-release (marked) only when no full release
     } catch (err) { problems.push(`${id}: releases of ${pub} unreadable (${err.message})`); entry.release_error = String(err.message).slice(0, 200); }
     // The app's own icon: the manifest's file, else the one inside its public release (see the top of this file).
     let icon = null;
