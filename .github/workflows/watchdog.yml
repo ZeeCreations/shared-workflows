@@ -1,23 +1,26 @@
 # Watchdog for test machines (Zee Dec 24 2026): every 10 minutes, on GitHub's own machine, so a dead runner can't stop it.
-# Flags a step far past its usual time and a job no runner takes. GitHub may start a schedule late or skip it; the
-# guarded-step action flags its own step from inside, without waiting for this.
+# Flags a step far past its usual time and a job no runner takes, and lists what each test machine is doing.
+# GitHub did not start a */10 schedule once in its first two hours (Dec 24 2026), which breaks "within 20 minutes". So one
+# run looks every 10 minutes for 40 minutes (its token lasts an hour) and then starts the next; the schedule only starts it again if that chain
+# ever breaks. One run at a time. To stop it: Actions, Watchdog, Disable workflow. Public repo: these minutes are free.
 name: Watchdog
 on:
   schedule:
-    - cron: "3-59/10 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
-      dry: { description: "Only show, open no issue", type: boolean, default: false }
+      dry: { description: "Look once and only show, open no issue", type: boolean, default: false }
 permissions:
   contents: read
   issues: write
+  actions: write # starts its own next run, nothing else
 concurrency:
   group: watchdog
   cancel-in-progress: false
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
@@ -36,9 +39,15 @@ jobs:
           owner: ZeeCreations
           permission-actions: read
           permission-metadata: read
-      - name: Look for stuck steps and waiting jobs
+      - name: Look for stuck steps and waiting jobs, every 10 minutes
         env:
           WATCH_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ github.token }}
           DRY: ${{ inputs.dry == true }}
+          ROUNDS: ${{ inputs.dry == true && '1' || '5' }}
         run: node scripts/watchdog.js
+      # Only after a good run: a broken one must not start itself again and again. The hourly schedule tries later.
+      - name: Start the next run
+        if: success() && inputs.dry != true
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run watchdog.yml --repo "$GITHUB_REPOSITORY" --ref main
