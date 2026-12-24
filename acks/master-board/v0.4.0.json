@@ -1,0 +1,12 @@
+{
+ "app": "master-board",
+ "tag": "v0.4.0",
+ "version": "0.4.0",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51669449367",
+ "at": "2026-12-24T21:26:18.856Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "v0.4.0"
+ ]
+}
