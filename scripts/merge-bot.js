@@ -418,11 +418,11 @@ function boardEvent(out, { runId = "local", now = () => new Date().toISOString()
 
 /** Push to the board; a failure warns and retries, and never blocks a merge (the audit ledger is what blocks). */
 async function boardPush(ev, { url, token, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log, tries = 3 }) {
-  if (!url || !token) { log("::warning::Master Board push skipped: board.target or MASTER_BOARD_PUSH_TOKEN not set."); return { ok: false, why: "not configured" }; }
+  if (!url || !token) { log("::warning::Master Board push skipped: board.target or MASTER_BOARD_TOKEN not set."); return { ok: false, why: "not configured" }; }
   for (let a = 1; a <= tries; a++) {
     try {
       const r = await fetchFn(new URL("/api/v1/push", url).toString(), { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(ev), signal: AbortSignal.timeout(10000) });
-      if (r.status === 200 || r.status === 201) return { ok: true, status: r.status };
+      if (r.status === 200 || r.status === 201) { log(`Master Board push landed: HTTP ${r.status}, card ${ev?.target?.project_id || "?"} (event ${ev?.event_id || "?"}).`); return { ok: true, status: r.status }; }
       if (r.status === 401 || r.status === 403) { log(`::warning::Master Board refused the push (HTTP ${r.status}): check the push token.`); return { ok: false, why: `HTTP ${r.status}` }; }
       log(`Master Board push HTTP ${r.status} (try ${a} of ${tries})`);
     } catch (e) { log(`Master Board push failed: ${e.message} (try ${a} of ${tries})`); }
@@ -451,7 +451,7 @@ async function main(argv) {
   const s = summary(out);
   console.log(s); console.log(gh.rateLine());
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${s}\n${gh.rateLine()}\n`);
-  await boardPush(boardEvent(out, { runId: process.env.GITHUB_RUN_ID }), { url: cfg.board?.target, token: process.env.MASTER_BOARD_PUSH_TOKEN });
+  await boardPush(boardEvent(out, { runId: process.env.GITHUB_RUN_ID }), { url: cfg.board?.target, token: process.env.MASTER_BOARD_TOKEN });
   const failed = out.results.find((r) => r.decision === "merge-failed");
   if (failed && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `trip=${repo}#${failed.pr} at ${failed.head_sha}: ${String(failed.reason).replace(/[\r\n]/g, " ")}\n`);
   if (out.results.some((r) => ["merge-failed", "stopped"].includes(r.decision))) process.exitCode = 1;

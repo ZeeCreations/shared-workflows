@@ -98,7 +98,7 @@ jobs:
           BOT_TOKEN: ${{ steps.bot.outputs.token }}
           AUDIT_TOKEN: ${{ steps.audit-token.outputs.token }}
           CONTROL_TOKEN: ${{ github.token }}
-          MASTER_BOARD_PUSH_TOKEN: ${{ secrets.MASTER_BOARD_PUSH_TOKEN }}
+          MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
           REPO: ${{ matrix.repo }}
         run: node scripts/merge-bot.js run "$REPO"
       # Circuit breaker: an unexpected merge result trips the kill switch for every repo until Zee or Claude closes it.

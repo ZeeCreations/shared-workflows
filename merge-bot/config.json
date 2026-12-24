@@ -16,7 +16,7 @@
     "store": null
   },
   "board": {
-    "target": null
+    "target": "https://master-board.warthog-quail.ts.net:8443"
   },
   "repos": {
     "ZeeCreations/Brain-Garden": {

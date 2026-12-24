@@ -28,7 +28,7 @@ doubt it does not merge, and it says why.
 | `queue_actors` | GitHub logins whose `merge-queue` label counts. `arpeggi5150` is the account Zee and Claude both act as. |
 | `rate.reserve` | The bot stops when the App installation has fewer calls left than this, so the publisher always has room. |
 | `audit.store` | `{ "type": "github-contents", "repo": "ZeeCreations/merge-bot-audit", "path": "ledger" }`: one create-only file per decision. Must be set before `live`. Open blocker: on GitHub Free a private repo can't forbid force-push or ref deletion, so the ledger is not yet tamper-proof against the App token. |
-| `board.target` | Master Board public push address (Funnel, `https://<host>.ts.net:8443`); token in the `MASTER_BOARD_PUSH_TOKEN` secret. One card per repo, schema 1.0. A failed push warns and retries; it never blocks a merge. |
+| `board.target` | Master Board public push address (Funnel, `https://<host>.ts.net:8443`); token in the `MASTER_BOARD_TOKEN` secret. One card per repo, schema 1.0. A failed push warns and retries; it never blocks a merge. |
 | `repos` | The only repos the bot touches. A repo not listed here is ignored. `shared-workflows` itself is always refused. |
 
 A repo entry:
