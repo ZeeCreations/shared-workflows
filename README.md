@@ -46,6 +46,10 @@ never retried.
   With one runner of a kind (the Mac), use `retry: here` with a `cleanup`.
 - **Apps and screens:** `scripts/test-machine.js` has `waitReady` (waits for the app itself, with a generous ceiling) and
   `screenWatch` (a screen that changes in the middle of a test is named as the cause).
+- **Learning gate:** `learning-gate.yml` says whether a pull request labelled `learning-auto` (a small fix from BurstShot's
+  Learning Loop) may merge without a person's yes. Whoever wants to merge it starts the workflow with the repo and the
+  number, and merges only when it is green for the newest commit. An app takes part only with a `learning-paths.json`
+  on its main branch: `{ "app": "<id>", "paths": ["src/screens/"] }`. Rules: `scripts/learning-gate.js`.
 - **Watchdog:** `watchdog.yml` looks at every repo every 10 minutes from GitHub's own machine. A step past twice its usual
   time, or a job no runner takes for 20 minutes, goes into one issue here with the step and the runner. It also
   lists what each test machine is doing. Each run starts the next one, because GitHub skips frequent schedules; the hourly
