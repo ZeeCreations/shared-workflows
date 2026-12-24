@@ -22,6 +22,17 @@ test("newest release: semver order, drafts/prereleases skipped, blobs left out b
   assert.ok(r.assets[1].browser_download_url.endsWith("/v0.10.0/update-manifest-win-x64.json"));
 });
 
+test("pre-releases: only with tests on, only when there is no full release, and marked", () => {
+  const pre = [rel("command-center-v0.3.6-test.157", { prerelease: true }), rel("command-center-v0.3.6-test.158", { prerelease: true }), rel("command-center-v0.3.6-test.159", { draft: true, prerelease: true })];
+  assert.strictEqual(newestPublicRelease(pre, "O/R", "command-center-v"), null); // default unchanged (registrar, publisher)
+  const r = newestPublicRelease(pre, "O/R", "command-center-v", { tests: true });
+  assert.strictEqual(r.tag_name, "command-center-v0.3.6-test.158"); // drafts still skipped
+  assert.strictEqual(r.prerelease, true);
+  const full = newestPublicRelease([...pre, rel("command-center-v0.3.5")], "O/R", "command-center-v", { tests: true });
+  assert.strictEqual(full.tag_name, "command-center-v0.3.5"); // a full release always wins
+  assert.strictEqual(full.prerelease, undefined);
+});
+
 test("tag prefix honoured", () => {
   const r = newestPublicRelease([rel("song-v1.0.0"), rel("other-v9.0.0")], "O/R", "song-v");
   assert.strictEqual(r.tag_name, "song-v1.0.0");
