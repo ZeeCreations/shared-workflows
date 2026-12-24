@@ -1,18 +1,12 @@
 {
  "app": "burstshot",
  "tag": "v0.4.0",
- "version": "0.3.2",
- "result": "failed",
- "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51613068232",
- "at": "2026-12-24T15:18:42.858Z",
+ "version": "0.4.0",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51633491788",
+ "at": "2026-12-24T17:25:37.663Z",
  "source": "workflow_dispatch",
- "failures": [
-  {
-   "step": "Registrar: pushed release",
-   "app": "burstshot",
-   "tag": "v0.4.0",
-   "reason": "release v0.4.0 is not public in ZeeCreations/BurstShot-Releases"
-  }
- ],
- "published": []
+ "published": [
+  "v0.4.0"
+ ]
 }
