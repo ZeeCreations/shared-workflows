@@ -220,9 +220,9 @@
   "from": "NoteNest-0.1.0-win-x64.exe"
  },
  "business-manager": {
-  "key": "ZeeCreations/Business-Manager-Releases@v0.1.0#5",
+  "key": "ZeeCreations/Business-Manager-Releases@v0.3.0#5",
   "file": "business-manager.png",
   "v": "726def2ebe61",
-  "from": "Business-Manager-0.1.0-win-x64.exe"
+  "from": "Business-Manager-0.3.0-win-x64.exe"
  }
 }
