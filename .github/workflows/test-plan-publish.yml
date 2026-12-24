@@ -18,7 +18,7 @@ jobs:
     needs: [windows, mac]
     runs-on: [self-hosted, Windows]
     steps:
-      - shell: powershell
+      - shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         run: |
           $w = "${{ needs.windows.outputs.publish }}|${{ needs.windows.outputs.version }}|${{ needs.windows.outputs.reason }}"
           $m = "${{ needs.mac.outputs.publish }}|${{ needs.mac.outputs.version }}|${{ needs.mac.outputs.reason }}"
