@@ -1,0 +1,49 @@
+# May a small fix from the Learning Loop merge without a person's yes? Started by hand or by the Claude session that wants to
+# merge a pull request labelled learning-auto: gh workflow run learning-gate.yml -f repo=<name> -f pr=<number>
+# Green for the pull request's newest commit = it may merge. Anything else = a person decides. Rules: scripts/learning-gate.js.
+# It only reads. No repo needs a secret or a workflow of its own. This repo is public: the log names rules, never content.
+name: Learning gate
+on:
+  workflow_dispatch:
+    inputs:
+      repo: { description: "Repo name in ZeeCreations", required: true, type: string }
+      pr: { description: "Pull request number", required: true, type: string }
+permissions:
+  contents: read
+jobs:
+  learning-gate:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
+        run: bash scripts/app-key.sh
+      - name: Token that can only read this one repo
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: ${{ inputs.repo }}
+          permission-contents: read
+          permission-pull-requests: read
+          permission-checks: read
+      - name: Token that can only read AI-Vault
+        id: vault
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: arpeggi5150
+          repositories: AI-Vault
+          permission-contents: read
+      - name: Check every rule
+        env: { APP_TOKEN: "${{ steps.app.outputs.token }}", VAULT_TOKEN: "${{ steps.vault.outputs.token }}", REPO: "${{ inputs.repo }}", PR: "${{ inputs.pr }}" }
+        run: node scripts/learning-gate.js "ZeeCreations/$REPO" "$PR"

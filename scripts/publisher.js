@@ -27,7 +27,7 @@
 const fs = require("fs");
 const path = require("path");
 const { client, sha256 } = require("./gh-api");
-const { signer: makeSigner, checkFeed } = require("./feed-sign");
+const { signer: makeSigner, checkFeed, earlierTags } = require("./feed-sign");
 const webDeploy = require("./web-deploy");
 const { newestPublicRelease } = require("./public-registry");
 
@@ -83,7 +83,7 @@ function belongs(ready, id, shared) {
  * Central signing (stage-ready.json `sign: [feed names]`): each feed is checked (checkFeed) and signed with the org
  * key; `<feed>.sig` joins the release just before its feed. → the stage plan with the signatures added + their bytes.
  */
-async function signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log }) {
+async function signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf = async () => [] }) {
   const made = new Map();
   if (!Array.isArray(ready.sign) || !ready.sign.length) return { plan: ready, made };
   if (!signer) throw new Error("the stage asks for a signed update feed, but UPDATE_SIGNING_KEY is not available to the publisher (set it once as a ZeeCreations org secret)");
@@ -93,7 +93,8 @@ async function signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log })
     if (!f || !/\.json$/.test(n)) throw new Error(`sign: ${n} is not a staged .json feed`);
     if (files.some((x) => x.name === `${n}.sig`)) throw new Error(`${n}.sig is staged; only the publisher makes signatures`);
     const buf = await stagedBuf(f);
-    checkFeed(buf, { id, tag, publicRepo, files: ready.files });
+    const earlier = new Map(); for (const t of earlierTags(buf, { tag, publicRepo })) earlier.set(t, await assetsOf(t));
+    checkFeed(buf, { id, tag, publicRepo, files: ready.files, earlier });
     const sig = Buffer.from(signer.sign(buf));
     const sf = { name: `${n}.sig`, size: sig.length, sha256: sha256(sig) };
     files.splice(files.indexOf(f), 0, sf); // the signature is public before its feed
@@ -135,7 +136,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     log(`${id} ${tag}: already public with the same files.`);
   } else {
     if (dry) { log(`${id} ${tag}: would copy ${ready.files.length} files to ${publicRepo}${ready.sign?.length ? `, sign ${ready.sign.join(", ")}` : ""}${ready.web ? ", deploy the web face" : ""} and publish.`); return { id, tag, dry: true }; }
-    const signed = await signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log });
+    const signed = await signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
     plan = signed.plan;
     if (!pub) {
       const r = await gh.request("POST", `/repos/${publicRepo}/releases`, { body: { tag_name: tag, name: rel.name || tag, body: ready.body || rel.body || "", draft: true } });
