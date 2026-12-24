@@ -38,7 +38,7 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
     steps:
       - name: Check the org secrets reach this repo (names only)
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         env:
           HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
           HAS_RT: ${{ secrets.RELEASES_TOKEN != '' }}
@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
 
       - name: Tests first
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         working-directory: helper
         run: |
           node scripts/check-apps.js; if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -65,7 +65,7 @@ jobs:
 
       - name: Deploy the worker
         id: deploy
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         working-directory: helper
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -80,7 +80,7 @@ jobs:
           [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "url=$($m.Value)`n")
 
       - name: Make the state signing key once (random, never printed)
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         working-directory: helper
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -95,7 +95,7 @@ jobs:
           Write-Output "STATE_KEY created."
 
       - name: Check the helper answers and refuses strangers
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         run: |
           $u = "${{ steps.deploy.outputs.url }}"
           Start-Sleep -Seconds 5
