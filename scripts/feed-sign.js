@@ -8,7 +8,9 @@
 // What gets signed is checked first, so a key that signs anything handed to it cannot be abused through a stage:
 //   - the feed parses and names this app (`app` = the registry id) and this version (`v<version>` = the public tag),
 //   - its `base` is exactly this app's public download folder for this tag,
-//   - every file it lists is a blob staged in this same release (`f-<sha256>`, same SHA-256), with a safe relative path.
+//   - every file it lists is a blob staged in this same release (`f-<sha256>`, same SHA-256), or one that an earlier public
+//     release of the same public repo already holds (`url`, same SHA-256 and size as GitHub reports), or empty; with a safe
+//     relative path.
 // Signature: Ed25519 over the feed's exact bytes, base64, no newline (what the PeopleDex updater verifies against the
 // public key compiled into it). The public key is printed in the publisher log every run (it is public).
 // Key: UPDATE_SIGNING_KEY = base64 of a 32-byte Ed25519 seed. Make it once with `openssl rand -base64 32`.
@@ -35,8 +37,14 @@ function verify(buf, sigB64, publicKeyB64) {
 
 const SAFE_PATH = /^(?!\/)(?!.*(^|\/)\.\.(\/|$))[^\\:\0]+$/;
 
-/** Check a staged feed before it is signed. Throws with the reason. Pure. → the parsed feed */
-function checkFeed(buf, { id, tag, publicRepo, files }) {
+const EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+/** The release tag in a link to a blob of this public repo, or null for any other link. Pure. */
+function earlierTag(url, sha, publicRepo) { const m = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/releases\/download\/([\w.-]+)\/f-([0-9a-f]{64})$/.exec(String(url || "")); return m && m[1] === publicRepo && m[3] === sha ? m[2] : null; }
+/** Every earlier release a feed points at. Pure. */
+function earlierTags(buf, { tag, publicRepo }) { let l; try { l = JSON.parse(buf.toString("utf8")).files; } catch { return []; } return [...new Set((Array.isArray(l) ? l : []).map((f) => f && earlierTag(f.url, f.sha256, publicRepo)).filter((t) => t && t !== tag))]; }
+
+/** Check a staged feed before it is signed. Throws with the reason. earlier: tag → the assets of that public release. Pure. → the parsed feed */
+function checkFeed(buf, { id, tag, publicRepo, files, earlier = new Map() }) {
   let feed;
   try { feed = JSON.parse(buf.toString("utf8")); } catch { throw new Error("feed is not JSON"); }
   if (!feed || feed.app !== id) throw new Error(`feed names app ${feed?.app}, not ${id}`);
@@ -51,6 +59,14 @@ function checkFeed(buf, { id, tag, publicRepo, files }) {
     if (!f || typeof f.path !== "string" || !SAFE_PATH.test(f.path)) throw new Error(`unsafe path in feed: ${f?.path}`);
     if (f.link !== undefined) continue; // a symlink entry (macOS frameworks); the updater checks its target stays inside
     if (!/^[0-9a-f]{64}$/.test(String(f.sha256))) throw new Error(`${f.path}: no SHA-256`);
+    if (f.sha256 === EMPTY && f.size === 0) continue; // GitHub takes no empty files; the updater makes them itself
+    const old = f.url === undefined ? null : earlierTag(f.url, f.sha256, publicRepo);
+    if (f.url !== undefined && !old) throw new Error(`${f.path}: its link is not a blob of ${publicRepo}`);
+    if (old && old !== tag) {
+      const a = (earlier.get(old) || []).find((x) => x.name === `f-${f.sha256}`);
+      if (!a || a.state !== "uploaded" || a.digest !== `sha256:${f.sha256}` || a.size !== f.size) throw new Error(`${f.path}: blob f-${f.sha256.slice(0, 12)}… is not in the public release ${old}`);
+      continue;
+    }
     const blob = staged.get(`f-${f.sha256}`);
     if (!blob || blob.sha256 !== f.sha256) throw new Error(`${f.path}: blob f-${f.sha256.slice(0, 12)}… is not staged in this release`);
     if (f.size !== undefined && f.size !== blob.size) throw new Error(`${f.path}: size ${f.size} does not match its blob (${blob.size})`);
@@ -58,4 +74,4 @@ function checkFeed(buf, { id, tag, publicRepo, files }) {
   return feed;
 }
 
-module.exports = { signer, verify, checkFeed };
+module.exports = { signer, verify, checkFeed, earlierTags };

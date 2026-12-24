@@ -115,7 +115,8 @@ app's `stage-ready.json`, and both run BEFORE the release is made public (a fail
 
 - **Signed update feeds** — `sign: ["<app>-feed-<platform>.json", ...]`. The app stages its delta feed unsigned. The
   publisher checks it (`scripts/feed-sign.js` `checkFeed`: names this app and version, `base` is exactly this app's
-  public download folder for this tag, every file is an `f-<sha256>` blob staged in this release, safe paths), signs
+  public download folder for this tag, every file is an `f-<sha256>` blob staged in this release, or one that an earlier public release of the same repo holds
+  with the same SHA-256 and size (the entry then has its `url`), or empty; safe paths), signs
   the exact bytes with Ed25519, and publishes `<feed>.sig` (base64) just before the feed. A `.sig` in the stage is
   refused. Every publisher run prints the public key; apps compile it in. Org secret **`UPDATE_SIGNING_KEY`** =
   base64 of a 32-byte seed, made once with `openssl rand -base64 32` and never shown again.

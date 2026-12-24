@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
 const zlib = require("node:zlib");
-const { signer, verify, checkFeed } = require("../scripts/feed-sign.js");
+const { signer, verify, checkFeed, earlierTags } = require("../scripts/feed-sign.js");
 const { readZip, hostingConfig, target, deploy } = require("../scripts/web-deploy.js");
 const { publishOne } = require("../scripts/publisher.js");
 
@@ -45,6 +45,14 @@ test("checkFeed: only this app, this version, this public folder, and blobs stag
   bad({ files: [] }, /no files/);
   const link = feedRelease({ files: [{ path: "Frameworks/Current", link: "A" }, { path: "App.exe", sha256: sha("A"), size: 1 }] });
   assert.doesNotThrow(() => checkFeed(link.feed.buf, ctx(link)));
+});
+
+test("checkFeed: a file may stay in an earlier public release of the same repo, if GitHub reports it there with this SHA-256 and size", () => {
+  const at = (repo, tag, x) => `https://github.com/${repo}/releases/download/${tag}/f-${sha(x)}`; const old = { name: `f-${sha("OLD")}`, size: 3, digest: `sha256:${sha("OLD")}`, state: "uploaded" };
+  const go = (entry, earlier = new Map([["v0.9.0", [old]]])) => { const r = feedRelease({ files: [{ path: "App.exe", sha256: sha("A"), size: 1, url: at("Z/App-Releases", "v1.0.0", "A") }, { path: "lib.dll", sha256: sha("OLD"), size: 3, ...entry }] }); const c = { id: "app", tag: "v1.0.0", publicRepo: "Z/App-Releases", files: [...r.blobs, r.feed].map(meta), earlier }; assert.deepStrictEqual(earlierTags(r.feed.buf, c), entry.url === at("Z/App-Releases", "v0.9.0", "OLD") ? ["v0.9.0"] : []); return () => checkFeed(r.feed.buf, c); };
+  const url = at("Z/App-Releases", "v0.9.0", "OLD"); assert.doesNotThrow(go({ url })); assert.throws(go({ url }, new Map()), /not in the public release v0\.9\.0/); assert.throws(go({ url, size: 4 }), /not in the public release/); assert.throws(go({ url }, new Map([["v0.9.0", [{ ...old, digest: `sha256:${sha("X")}` }]]])), /not in the public release/);
+  for (const bad of [at("Z/Other", "v0.9.0", "OLD"), at("Z/App-Releases", "v0.9.0", "A"), "https://evil.example/f", "http://github.com/x"]) assert.throws(go({ url: bad }), /not a blob of/); assert.throws(go({}), /is not staged/);
+  assert.doesNotThrow(go({ sha256: sha(""), size: 0, url: "data:application/octet-stream;base64," })); assert.throws(go({ sha256: sha(""), size: 5 }), /is not staged/);
 });
 
 test("checkFeed: two apps in one public repo tag <own id>-v<version>; another app's tag is refused", () => {
