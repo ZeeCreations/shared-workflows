@@ -6,8 +6,12 @@ ROOT="${RUNNER_CACHE_ROOT:-$(cd "$RUNNER_WORKSPACE/.." && pwd)/runner-cache}"
 SAFE=$(printf '%s' "$KEY" | tr -c 'A-Za-z0-9._-' '_')
 D="$ROOT/$SAFE"
 mkdir -p "$ROOT"
+# An install that was stopped halfway (a cancelled run, a restart) must not be kept: every later run would get it back.
+# npm, pnpm and yarn each write a file of their own into node_modules when they are done, and only then.
+whole() { case "$1" in node_modules|*/node_modules) [ -e "$2/.package-lock.json" ] || [ -e "$2/.modules.yaml" ] || [ -e "$2/.yarn-integrity" ] || [ -e "$2/.yarn-state.yml" ] ;; esac; }
 case "$MODE" in
   restore)
+    if [ -d "$D/data" ] && ! whole "$TARGET" "$D/data"; then echo "runner-cache: what was kept for $KEY was never finished, so it is thrown away"; rm -rf "$D"; fi
     if [ -d "$D/data" ]; then
       rm -rf "$TARGET" && mkdir -p "$(dirname "$TARGET")" && mv "$D/data" "$TARGET" && touch "$D"
       echo "hit=true" >> "$GITHUB_OUTPUT"
@@ -20,6 +24,7 @@ case "$MODE" in
     fi ;;
   save)
     if [ ! -d "$TARGET" ]; then echo "runner-cache: nothing to save ($TARGET is not there)"; exit 0; fi
+    if ! whole "$TARGET" "$TARGET"; then echo "::notice title=runner-cache save::$TARGET was not finished, so it is not kept"; exit 0; fi
     if [ -d "$D/data" ]; then echo "runner-cache: $KEY is already on this runner; left as it is"; exit 0; fi
     mkdir -p "$D" && mv "$TARGET" "$D/data" && touch "$D" || { echo "::warning title=runner-cache save::could not keep $TARGET (next run installs it again)"; exit 0; }
     # Prune: unused for AGE days, then at most KEEP entries (newest kept).

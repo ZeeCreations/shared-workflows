@@ -19,4 +19,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - run: node --test tests/merge-bot.test.js tests/registrar-event.test.js tests/registrar.test.js tests/publisher.test.js tests/await-version.test.js tests/publisher-superseded.test.js tests/public-registry.test.js tests/registry-reader.test.js tests/step-guard.test.js
+      - run: node --test tests/merge-bot.test.js tests/registrar-event.test.js tests/registrar.test.js tests/publisher.test.js tests/await-version.test.js tests/publisher-superseded.test.js tests/public-registry.test.js tests/registry-reader.test.js tests/step-guard.test.js tests/runner-cache.test.js
