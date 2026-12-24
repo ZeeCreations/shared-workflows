@@ -52,4 +52,7 @@ jobs:
           APP_SLUG: ${{ inputs.app_slug }}
           VERSION: ${{ inputs.version }}
           TIMEOUT_MIN: ${{ inputs.timeout_minutes }}
-        run: node pipeline/scripts/await-registration.js
+        # Run by node itself: the usual shell writes a .ps1 file, which some of our Windows runners refuse.
+        shell: node {0}
+        run: |
+          require(require("path").resolve("pipeline/scripts/await-registration.js")).main().catch((e) => { console.error(e.message); process.exit(1); });
