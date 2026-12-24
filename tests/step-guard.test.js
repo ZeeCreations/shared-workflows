@@ -96,3 +96,7 @@ test("watchdog: a private program's change title never reaches the public report
   for (const repo of [{ private: true }, {}]) { const t = await said(repo); assert.doesNotMatch(t, /Secret plan/); assert.match(t, /ci\.yml/); assert.match(t, /Tests/); assert.match(t, /R7/); }
   assert.match(await said({ private: false }), /Secret plan/);
 });
+test("Windows refusing to start a program that was just made is the machine's fault; other spawn errors are not", () => {
+  const as = (l) => classify({ end: "exit", signatures, lines: [l] }).kind;
+  assert.equal(as("  ⨯ spawn UNKNOWN   failedTask=build stackTrace=Error: spawn UNKNOWN"), "machine"); assert.equal(as("Error: spawn makensis ENOENT"), "product");
+});

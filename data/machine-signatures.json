@@ -3,6 +3,7 @@
   "signatures": [
     { "pattern": "ENOSPC|no space left on device|There is not enough space on the disk", "reason": "the machine's drive is full", "seen": "BurstShot Mac runs, Dec 23 and 24 2026" },
     { "pattern": "running scripts is disabled on this system|PSSecurityException", "reason": "this runner refuses PowerShell scripts", "seen": "LuisV-PC and DESKTOP-ILE9VD2, Dec 24 2026" },
-    { "pattern": "The runner has received a shutdown signal|lost communication with the server", "reason": "the runner went away", "seen": "Web AI Hub Mac publish, Dec 1 2026" }
+    { "pattern": "The runner has received a shutdown signal|lost communication with the server", "reason": "the runner went away", "seen": "Web AI Hub Mac publish, Dec 1 2026" },
+    { "pattern": "spawn UNKNOWN", "reason": "Windows on this runner would not start a program that was just made", "seen": "LuisV-PC, starting the installer's helper, Dec 24 2026" }
   ]
 }
