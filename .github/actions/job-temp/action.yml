@@ -1,0 +1,28 @@
+# job-temp: a job's temp files go in the runner's own job folder, which the runner empties before every job.
+#
+# Why (Zee Dec 24 2026): tests make folders in the system temp folder and a stopped or failed run leaves them. On R7
+# that was 16,623 leftovers, 106.8 GB, and it filled the disk under a Kami Garden release. Nothing to clean up now:
+# TEMP, TMP and TMPDIR point at the job's folder for every later step. No bash and no .ps1 file, so it also works on
+# runners without Git Bash or that refuse PowerShell scripts.
+#
+#   - uses: ZeeCreations/shared-workflows/.github/actions/job-temp@main      # right after checkout
+name: job-temp
+description: Temp files in the runner's own job folder, emptied before every job
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Windows'
+      shell: cmd
+      run: |
+        @echo off
+        if not exist "%RUNNER_TEMP%\t" mkdir "%RUNNER_TEMP%\t"
+        (echo TEMP=%RUNNER_TEMP%\t)>>"%GITHUB_ENV%"
+        (echo TMP=%RUNNER_TEMP%\t)>>"%GITHUB_ENV%"
+        (echo TMPDIR=%RUNNER_TEMP%\t)>>"%GITHUB_ENV%"
+        echo Temp files of this job: %RUNNER_TEMP%\t
+    - if: runner.os != 'Windows'
+      shell: sh
+      run: |
+        mkdir -p "$RUNNER_TEMP/t"
+        for v in TEMP TMP TMPDIR; do echo "$v=$RUNNER_TEMP/t" >> "$GITHUB_ENV"; done
+        echo "Temp files of this job: $RUNNER_TEMP/t"

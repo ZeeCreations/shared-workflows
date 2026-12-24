@@ -174,6 +174,9 @@ Two shared actions, used the same way by every app (`uses: ZeeCreations/shared-w
   Replaces `actions/cache`, which uploaded ~190-206 MB from the runner to GitHub on every miss (5-7 minutes at
   0.0-0.2 MB/s in the v0.9.0 release run, Dec 8). Call `mode: restore` after checkout and `mode: save` with
   `if: always()` at the end of the job (see `.github/actions/runner-cache/action.yml`).
+- **`job-temp`** — a job's temp files go in the runner's own job folder, emptied before every job, so a stopped test
+  leaves nothing behind (Dec 24 2026: 106.8 GB of leftovers had filled R7's disk). One line right after checkout. On the
+  Mac use it only where the tests open no sockets in the temp folder (socket paths there have a 104-letter limit).
 - **`release-upload`** — `scripts/release-upload.js`: a build's files into its draft release, 4 at a time, biggest
   first, every attempt time-limited by size, slow or failed attempts retried with backoff (10/20/40/80 s). The Dec 7
   rule stands: `f-<sha256>` files go up only when the draft lacks them and never with `--clobber`; named files keep
