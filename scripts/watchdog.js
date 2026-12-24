@@ -11,6 +11,9 @@ const MIN = 60000; const TITLE = "Test machines: a step is stuck";
 const middle = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const limitFor = (usual) => (usual == null ? 20 * MIN : Math.max(usual * 2, usual + 5 * MIN));
 
+/** This repo is public, and a run's name can be the title of a private program's change. Such a run is named by its workflow file only. */
+const publicName = (repo, run) => (repo.private === false ? run.name : String(run.path || "a workflow").split("@")[0].split("/").pop());
+
 /** jobs of one run → what is wrong. usual(job, step) → ms or null. */
 function look({ repo, run, jobs, now, usual }) {
   const out = [];
@@ -30,7 +33,7 @@ function history(jobs) {
   for (const j of jobs) for (const s of j.steps || []) { if (s.conclusion !== "success" || !s.started_at || !s.completed_at) continue; const k = `${j.name}\n${s.name}`; if (!m.has(k)) m.set(k, []); m.get(k).push(Date.parse(s.completed_at) - Date.parse(s.started_at)); }
   return (job, step) => middle(m.get(`${job}\n${step}`) || []);
 }
-const mins = (ms) => `${Math.round(ms / MIN)} min`;
+const mins = (ms) => `${Math.max(0, Math.round(ms / MIN))} min`;
 const line = (f) => (f.kind === "waiting"
   ? `- **${f.repo}**, ${f.run}, job \`${f.job}\`: no runner has taken it for ${mins(f.ms)}. It waits for \`${f.runner}\`. ${f.url}`
   : `- **${f.repo}**, ${f.run}, step **${f.step}** on \`${f.runner}\`: ${mins(f.ms)} so far, ${f.usual == null ? "no usual time known yet" : `usually ${mins(f.usual)}`}. ${f.url}`);
@@ -45,7 +48,7 @@ async function scan({ gh, now = Date.now(), log = console.log }) {
     const name = repo.full_name; const runs = [];
     for (const st of ["in_progress", "queued"]) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
     const past = new Map();
-    for (const run of new Map(runs.map((r) => [r.id, r])).values()) {
+    for (const run of new Map(runs.map((r) => [r.id, { ...r, name: publicName(repo, r) }])).values()) {
       live++; const jr = await gh.request("GET", `/repos/${name}/actions/runs/${run.id}/jobs?per_page=100`); if (jr.status !== 200) { blind.push(`${name} run ${run.id}`); continue; }
       if (!past.has(run.workflow_id) && jr.json.jobs.some((j) => j.status === "in_progress")) {
         const good = await gh.request("GET", `/repos/${name}/actions/workflows/${run.workflow_id}/runs?status=success&per_page=5`); const jobs = [];
