@@ -1,0 +1,8 @@
+{
+  "about": "Failures caused by the test machine, not the program. step-guard.js tries a step once more when one of these is in the end of its output. Keep each pattern narrow: a wide one hides real bugs. Every entry names where it was seen.",
+  "signatures": [
+    { "pattern": "ENOSPC|no space left on device|There is not enough space on the disk", "reason": "the machine's drive is full", "seen": "BurstShot Mac runs, Dec 23 and 24 2026" },
+    { "pattern": "running scripts is disabled on this system|PSSecurityException", "reason": "this runner refuses PowerShell scripts", "seen": "LuisV-PC and DESKTOP-ILE9VD2, Dec 24 2026" },
+    { "pattern": "The runner has received a shutdown signal|lost communication with the server", "reason": "the runner went away", "seen": "Web AI Hub Mac publish, Dec 1 2026" }
+  ]
+}

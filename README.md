@@ -31,6 +31,24 @@ without all four read-backs is not complete.
   clean audit closes it. `scripts/registration-audit.js`.
 - Secrets stay in GitHub Actions (org secrets, App tokens). Nobody pastes a token anywhere; nothing here prints one.
 
+## Test steps that can't hold a machine (Zee Dec 24 2026)
+
+Every test step in every program's workflow goes through **`.github/actions/guarded-step`**: a heartbeat each minute, a
+hard limit in minutes, a limit on silence, and at most one retry for what the machine caused. A product failure is
+never retried.
+
+- **Machine-caused** means: the step ran into a limit, a test printed `MACHINE-CAUSED: reason`, or the end of its output
+  matches `data/machine-signatures.json`. Keep those patterns narrow.
+- **Retry on another runner:** GitHub can't move one step, so `retry: job` hands it to a second job that runs only that
+  step, and **`.github/actions/checks-gate`** is the last job (`if: always()`). It shows every attempt and fails unless
+  the retry passed. Everything that publishes must need that gate. Example: `.github/workflows/guard-proof.yml`.
+  With one runner of a kind (the Mac), use `retry: here` with a `cleanup`.
+- **Apps and screens:** `scripts/test-machine.js` has `waitReady` (waits for the app itself, with a generous ceiling) and
+  `screenWatch` (a screen that changes in the middle of a test is named as the cause).
+- **Watchdog:** `watchdog.yml` looks at every repo every 10 minutes from GitHub's own machine. A step past twice its usual
+  time, or a job no runner takes for 20 minutes, goes into one issue here with the step and the runner. GitHub may start
+  a schedule late; the guard flags its own step from inside without waiting for it.
+
 ## Central registrar: no tokens in app repos (Zee Dec 13 2026)
 
 ZeeCreations is on GitHub Free, where **organization secrets never reach private repos**. So app repos hold no Vault or

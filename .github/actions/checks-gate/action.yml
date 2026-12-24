@@ -1,0 +1,13 @@
+# The last job of a run with guarded steps: needs every job, if: always(). Shows each attempt and fails unless every
+# step passed, or was machine-caused and passed on its retry. See scripts/checks-gate.js for the list's fields.
+name: checks-gate
+description: Merge gate that shows machine-caused retries
+inputs:
+  steps: { description: "JSON list of steps and results", required: true }
+runs:
+  using: composite
+  steps:
+    - shell: node {0}
+      env: { GATE: "${{ inputs.steps }}", GATE_JS: "${{ github.action_path }}/../../../scripts/checks-gate.js" }
+      run: |
+        const r = require('child_process').spawnSync(process.execPath, [require('path').resolve(process.env.GATE_JS)], { stdio: 'inherit' }); process.exit(r.status ?? 1);

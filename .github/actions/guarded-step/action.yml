@@ -1,0 +1,35 @@
+# One test step with a heartbeat, a hard time limit and at most one retry for what the machine caused (Zee Dec 24 2026).
+#   - uses: ZeeCreations/shared-workflows/.github/actions/guarded-step@main
+#     id: unit
+#     with: { name: Unit tests, run: npm test, minutes: 10, silent: 4, normal: 5, retry: here }
+# retry: here = once more on this machine; job = hand it to a retry job and let checks-gate decide; none.
+# Needs node on the runner; no bash and no .ps1 file, so it also works on runners that refuse PowerShell scripts.
+name: guarded-step
+description: A test step that can't hang in silence
+inputs:
+  name: { description: "The step's name in messages", required: true }
+  run: { description: "The command line", required: true }
+  minutes: { description: "Hard limit in minutes", required: true }
+  silent: { description: "Longest time without output, in minutes (0 = no limit)", required: false, default: "5" }
+  normal: { description: "Usual time in minutes; twice that is flagged while it runs", required: false, default: "0" }
+  retry: { description: "here, job or none", required: false, default: "none" }
+  cleanup: { description: "Command before a retry on this machine", required: false, default: "" }
+  attempt: { description: "2 in a retry job", required: false, default: "1" }
+  token: { description: "Token that may comment on the pull request (optional)", required: false, default: "" }
+outputs:
+  result: { description: "passed, failed or machine", value: "${{ steps.g.outputs.result }}" }
+  retried: { description: "true when this was not the first attempt", value: "${{ steps.g.outputs.retried }}" }
+  attempts: { description: "Every attempt as JSON", value: "${{ steps.g.outputs.attempts }}" }
+runs:
+  using: composite
+  steps:
+    - id: g
+      shell: node {0}
+      env:
+        GUARD_JS: ${{ github.action_path }}/../../../scripts/step-guard.js
+        GUARD_IN: ${{ toJSON(inputs) }}
+        GUARD_TOKEN: ${{ inputs.token }}
+      run: |
+        const i = JSON.parse(process.env.GUARD_IN); const { main } = require(require('path').resolve(process.env.GUARD_JS));
+        const a = ['name', 'minutes', 'silent', 'normal', 'retry', 'attempt', 'cleanup'].filter((k) => i[k] !== '').flatMap((k) => [`--${k}`, i[k]]);
+        main([...a, '--', i.run]).then((r) => process.exit(r.code), (e) => { console.error(e.message); process.exit(2); });
