@@ -77,5 +77,5 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn, recordGap, callerVersion };
+module.exports = { registeredIn, recordGap, callerVersion, main };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
