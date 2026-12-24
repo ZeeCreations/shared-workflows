@@ -83,3 +83,16 @@ test("watchdog: looks again every 10 minutes, survives one bad look, fails when 
   await watch({ e, wait, look1: async () => { if (++n === 2) throw new Error("HTTP 502"); } }); assert.equal(n, 3); assert.deepEqual(waits, [600000, 600000]);
   await assert.rejects(watch({ e, wait, look1: async () => { throw new Error("no access"); } }), /no access/);
 });
+test("watchdog: a private program's change title never reaches the public report", async () => {
+  const now = Date.parse("2026-12-24T12:00:00Z"); const at = "2026-12-24T11:00:00Z"; const step = { name: "Tests", status: "in_progress", started_at: at };
+  const answer = (repo) => async (m, url) => {
+    if (url.startsWith("/installation")) return { status: 200, json: { repositories: [{ full_name: "o/r", pushed_at: at, ...repo }] } };
+    if (url.includes("status=in_progress")) return { status: 200, json: { workflow_runs: [{ id: 1, workflow_id: 2, name: "Secret plan", path: ".github/workflows/ci.yml@main", created_at: at }] } };
+    if (url.includes("/runs?")) return { status: 200, json: { workflow_runs: [] } };
+    return { status: 200, json: { jobs: [{ name: "win", status: "in_progress", runner_name: "R7", labels: ["self-hosted"], started_at: at, html_url: "u", steps: [step] }] } };
+  };
+  const said = async (repo) => { const sent = []; const { found, busy } = await scan({ gh: { request: answer(repo) }, now, log: () => {} });
+    await report({ found, busy, repo: "o/s", run: "x", log: (t) => sent.push(t), here: { request: async (m, u, o) => { if (o) sent.push(JSON.stringify(o.body)); return { status: m === "POST" ? 201 : 200, json: [] }; } } }); return sent.join("\n"); };
+  for (const repo of [{ private: true }, {}]) { const t = await said(repo); assert.doesNotMatch(t, /Secret plan/); assert.match(t, /ci\.yml/); assert.match(t, /Tests/); assert.match(t, /R7/); }
+  assert.match(await said({ private: false }), /Secret plan/);
+});
