@@ -41,7 +41,8 @@ never retried.
   matches `data/machine-signatures.json`. Keep those patterns narrow.
 - **Retry on another runner:** GitHub can't move one step, so `retry: job` hands it to a second job that runs only that
   step, and **`.github/actions/checks-gate`** is the last job (`if: always()`). It shows every attempt and fails unless
-  the retry passed. Everything that publishes must need that gate. Example: `.github/workflows/guard-proof.yml`.
+  the retry passed. Everything that publishes must need that gate. The step also sets `GUARD_HANDED=true`: every later
+  step of that job asks `if: env.GUARD_HANDED != 'true'`, so nothing builds or stages on after it. Example: `.github/workflows/guard-proof.yml`.
   With one runner of a kind (the Mac), use `retry: here` with a `cleanup`.
 - **Apps and screens:** `scripts/test-machine.js` has `waitReady` (waits for the app itself, with a generous ceiling) and
   `screenWatch` (a screen that changes in the middle of a test is named as the cause).

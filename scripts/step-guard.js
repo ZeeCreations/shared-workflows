@@ -119,6 +119,7 @@ async function main(argv, { env = process.env, log = console.log, signatures = J
   const cell = (s) => String(s).replace(/\|/g, "\\|");
   append(env.GITHUB_STEP_SUMMARY, `\n**${o.name}:** ${{ passed: retried ? "passed on the retry" : "passed", machine: "machine-caused, handed to the retry job", failed: "failed" }[result]}\n\n| Attempt | Runner | Result | Time | Why |\n|---|---|---|---|---|\n${attempts.map((a) => `| ${a.attempt} | ${a.runner} | ${a.result} | ${span(a.seconds * 1000)} | ${cell(a.why || (a.late ? "slower than usual" : ""))} |`).join("\n")}\n`);
   append(env.GITHUB_OUTPUT, `result=${result}\nretried=${retried}\nattempts=${JSON.stringify(attempts.map(({ last, ...a }) => a))}\n`);
+  if (result === "machine") append(env.GITHUB_ENV, "GUARD_HANDED=true\n"); // later steps of the job ask for it: if: env.GUARD_HANDED != 'true'
   return { result, attempts, code: result === "failed" ? 1 : 0 };
 }
 

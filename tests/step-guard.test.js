@@ -5,9 +5,9 @@ const { waitReady, screenWatch } = require("../scripts/test-machine.js"); const 
 const signatures = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/machine-signatures.json"), "utf8")).signatures;
 const node = process.execPath; const hang = path.join(__dirname, "fixtures/hang.js");
 async function guard(args, cmd) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-")); const env = { RUNNER_NAME: "R-TEST", GITHUB_OUTPUT: path.join(dir, "out"), GITHUB_STEP_SUMMARY: path.join(dir, "sum") }; const said = [];
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guard-")); const env = { RUNNER_NAME: "R-TEST", GITHUB_OUTPUT: path.join(dir, "out"), GITHUB_STEP_SUMMARY: path.join(dir, "sum"), GITHUB_ENV: path.join(dir, "env") }; const said = [];
   const r = await main([...args, "--out", dir, "--", ...cmd], { env, log: (s) => said.push(s), signatures });
-  return { ...r, said: said.join("\n"), out: fs.readFileSync(env.GITHUB_OUTPUT, "utf8"), sum: fs.readFileSync(env.GITHUB_STEP_SUMMARY, "utf8"), dir };
+  return { ...r, said: said.join("\n"), out: fs.readFileSync(env.GITHUB_OUTPUT, "utf8"), sum: fs.readFileSync(env.GITHUB_STEP_SUMMARY, "utf8"), handed: fs.existsSync(env.GITHUB_ENV) && fs.readFileSync(env.GITHUB_ENV, "utf8") === "GUARD_HANDED=true\n", dir };
 }
 const gone = async (pid) => { for (let i = 0; i < 50; i++) { try { process.kill(pid, 0); } catch { return true; } await new Promise((r) => setTimeout(r, 100)); } return false; };
 
@@ -15,11 +15,11 @@ test("a hung step is ended fast, named with runner and last line, and its helper
   const t0 = Date.now(); const r = await guard(["--name", "Unit tests", "--minutes", "5", "--silent", "0.03", "--beat", "1", "--retry", "job"], [node, hang]);
   assert.ok(Date.now() - t0 < 20000); assert.equal(r.result, "machine"); assert.equal(r.code, 0);
   assert.match(r.said, /::warning title=Machine-caused, handed to the retry job::Unit tests on R-TEST, attempt 1: went silent.*opening the third window/); assert.match(r.said, /\[guard\] Unit tests: running 1 s, last output/);
-  assert.match(r.out, /result=machine/); assert.ok(await gone(Number(/helper (\d+)/.exec(r.said)[1])), "the helper process is gone");
+  assert.match(r.out, /result=machine/); assert.ok(r.handed, "later steps of the job can tell"); assert.ok(await gone(Number(/helper (\d+)/.exec(r.said)[1])), "the helper process is gone");
 });
 test("output does not save a step from its hard limit", async () => {
   const r = await guard(["--name", "Chatty", "--minutes", "0.03", "--silent", "1"], [node, "-e", "setInterval(() => console.log('still here'), 100)"]);
-  assert.equal(r.result, "failed"); assert.equal(r.code, 1); assert.match(r.said, /::error title=Chatty failed \(machine-caused\).*ran into its time limit/);
+  assert.equal(r.result, "failed"); assert.equal(r.code, 1); assert.ok(!r.handed); assert.match(r.said, /::error title=Chatty failed \(machine-caused\).*ran into its time limit/);
 });
 test("a product failure is never tried again", async () => {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "g-")), "n"); const r = await guard(["--name", "T", "--minutes", "1", "--retry", "here"], [node, "-e", `require('fs').appendFileSync(${JSON.stringify(f)}, 'x'); console.log('AssertionError 0 !== 2'); process.exit(1)`]);
