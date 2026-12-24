@@ -9,6 +9,7 @@
 # a folder RENAME: seconds, not minutes; nothing goes to GitHub). The key is yours (put the lockfile hash in it).
 # Restore moves the entry into place; save moves the folder back (call it with `if: always()` at the end of the job).
 # Entries not used for 14 days are pruned on save, and at most `keep` entries are kept, newest first.
+# A node_modules folder whose install was stopped halfway is never kept or given back.
 # Two jobs on the same runner never share a folder (one runner runs one job at a time; R7-WIN11-2 has its own work folder).
 #
 #   - id: nm
