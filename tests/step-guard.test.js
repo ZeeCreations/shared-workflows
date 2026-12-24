@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { main, classify, parse } = require("../scripts/step-guard.js"); const { gate } = require("../scripts/checks-gate.js");
-const { waitReady, screenWatch } = require("../scripts/test-machine.js"); const { look, history, scan, report, TITLE } = require("../scripts/watchdog.js");
+const { waitReady, screenWatch } = require("../scripts/test-machine.js"); const { main: watch, look, history, scan, report, TITLE } = require("../scripts/watchdog.js");
 const signatures = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/machine-signatures.json"), "utf8")).signatures;
 const node = process.execPath; const hang = path.join(__dirname, "fixtures/hang.js");
 async function guard(args, cmd) {
@@ -75,4 +75,11 @@ test("watchdog: one issue, no repeats, closed when clear; unreadable repos are n
   assert.equal(await report({ ...a, found: [f] }), "opened"); assert.equal(issues[0].title, TITLE); assert.equal(await report({ ...a, found: [f] }), "same"); assert.equal(await report({ ...a, found: [f, { ...f, step: "t" }] }), "added"); assert.equal(calls.filter((c) => /comments/.test(c)).length, 1);
   assert.equal(await report({ ...a, found: [] }), "clear"); assert.equal(issues[0].state, "closed");
   const gh = { async request(_m, u) { return /installation/.test(u) ? { status: 200, json: { repositories: [{ full_name: "o/p", pushed_at: new Date().toISOString() }] } } : { status: 403 }; } }; const s = await scan({ gh, log() {} }); assert.match(s.blind[0], /o\/p \(HTTP 403\)/);
+  const now = Date.now(); const ago = (m) => new Date(now - m * 60000).toISOString(); const on = { async request(_m, u) { const json = /installation/.test(u) ? { repositories: [{ full_name: "o/p", pushed_at: ago(1) }] } : /status=in_progress/.test(u) ? { workflow_runs: [{ id: 1, workflow_id: 2, name: "Mac build" }] } : /runs\/1\/jobs/.test(u) ? { jobs: [{ name: "mac", status: "in_progress", runner_name: "Mac-1", labels: ["self-hosted", "macOS"], started_at: ago(7), html_url: "u", steps: [{ name: "Unit", status: "in_progress", started_at: ago(2) }] }] } : { workflow_runs: [] }; return { status: 200, json }; } };
+  const b = await scan({ gh: on, now, log() {} }); assert.equal(b.found.length, 0); assert.deepEqual([b.busy[0].runner, b.busy[0].step, Math.round(b.busy[0].ms / 60000)], ["Mac-1", "Unit", 7]);
+});
+test("watchdog: looks again every 10 minutes, survives one bad look, fails when none worked", async () => {
+  const waits = []; let n = 0; const wait = async (ms) => { waits.push(ms); }; const e = { ROUNDS: "3" };
+  await watch({ e, wait, look1: async () => { if (++n === 2) throw new Error("HTTP 502"); } }); assert.equal(n, 3); assert.deepEqual(waits, [600000, 600000]);
+  await assert.rejects(watch({ e, wait, look1: async () => { throw new Error("no access"); } }), /no access/);
 });

@@ -46,8 +46,9 @@ never retried.
 - **Apps and screens:** `scripts/test-machine.js` has `waitReady` (waits for the app itself, with a generous ceiling) and
   `screenWatch` (a screen that changes in the middle of a test is named as the cause).
 - **Watchdog:** `watchdog.yml` looks at every repo every 10 minutes from GitHub's own machine. A step past twice its usual
-  time, or a job no runner takes for 20 minutes, goes into one issue here with the step and the runner. GitHub may start
-  a schedule late; the guard flags its own step from inside without waiting for it.
+  time, or a job no runner takes for 20 minutes, goes into one issue here with the step and the runner. It also
+  lists what each test machine is doing. Each run starts the next one, because GitHub skips frequent schedules; the hourly
+  schedule only restarts a broken chain. The guard flags its own step from inside without waiting for it.
 
 ## Central registrar: no tokens in app repos (Zee Dec 13 2026)
 

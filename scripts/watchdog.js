@@ -35,9 +35,12 @@ const line = (f) => (f.kind === "waiting"
   ? `- **${f.repo}**, ${f.run}, job \`${f.job}\`: no runner has taken it for ${mins(f.ms)}. It waits for \`${f.runner}\`. ${f.url}`
   : `- **${f.repo}**, ${f.run}, step **${f.step}** on \`${f.runner}\`: ${mins(f.ms)} so far, ${f.usual == null ? "no usual time known yet" : `usually ${mins(f.usual)}`}. ${f.url}`);
 
+/** What the own test machines are doing now, so a waiting job's cause can be seen. A machine that is missing here has no job: idle, or off. */
+const holds = (busy) => `**Busy now**\n${busy.map((b) => `- \`${b.runner}\`: ${b.repo}, ${b.run}, step ${b.step}, job running for ${mins(b.ms)}. ${b.url}`).join("\n") || "- no test machine has a job"}`;
+
 async function scan({ gh, now = Date.now(), log = console.log }) {
   const list = []; for (let p = 1; p < 10; p++) { const r = await gh.request("GET", `/installation/repositories?per_page=100&page=${p}`); if (r.status !== 200) throw new Error(`repositories: HTTP ${r.status}`); list.push(...r.json.repositories); if (r.json.repositories.length < 100) break; }
-  const found = []; const blind = []; let live = 0;
+  const found = []; const blind = []; const busy = []; let live = 0;
   for (const repo of list.filter((r) => !r.archived && !r.disabled && now - Date.parse(r.pushed_at) < 14 * 24 * 60 * MIN)) {
     const name = repo.full_name; const runs = [];
     for (const st of ["in_progress", "queued"]) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
@@ -49,17 +52,18 @@ async function scan({ gh, now = Date.now(), log = console.log }) {
         for (const g of good.status === 200 ? good.json.workflow_runs : []) { const x = await gh.request("GET", `/repos/${name}/actions/runs/${g.id}/jobs?per_page=100`); if (x.status === 200) jobs.push(...x.json.jobs); }
         past.set(run.workflow_id, history(jobs));
       }
+      for (const j of jr.json.jobs) if (j.status === "in_progress" && j.runner_name && (j.labels || []).includes("self-hosted")) { const s = (j.steps || []).find((x) => x.status === "in_progress"); busy.push({ runner: j.runner_name, repo: name, run: run.name, step: s ? s.name : j.name, ms: now - Date.parse(j.started_at), url: j.html_url }); }
       found.push(...look({ repo: name, run, jobs: jr.json.jobs, now, usual: past.get(run.workflow_id) || (() => null) }));
     }
   }
   log(`${list.length} repos, ${live} running or waiting, ${found.length} flagged${blind.length ? `; could not read: ${blind.join(", ")}` : ""}`);
-  return { found, blind, live };
+  return { found, blind, live, busy };
 }
 /** One issue, changed in place; a comment only when something new is stuck, so nobody is told twice. */
-async function report({ found, here, repo, run, log = console.log }) {
+async function report({ found, busy = [], here, repo, run, log = console.log }) {
   const open = (await here.request("GET", `/repos/${repo}/issues?state=open&labels=watchdog&per_page=20`)).json || []; const hit = open.find((i) => i.title === TITLE);
   const key = (f) => `${f.url}#${f.step || "waiting"}`; const marks = found.map((f) => `<!-- at ${key(f)} -->`).join("\n");
-  const body = `${found.map(line).join("\n")}\n\nLooked at by ${run}. This issue closes itself when nothing is stuck.\n${marks}`;
+  const body = `${found.map(line).join("\n")}\n\n${holds(busy)}\n\nLooked at by ${run}. This issue closes itself when nothing is stuck.\n${marks}`;
   if (!found.length) { if (hit) { await here.request("POST", `/repos/${repo}/issues/${hit.number}/comments`, { body: { body: `Nothing is stuck any more. ${run}` } }); await here.request("PATCH", `/repos/${repo}/issues/${hit.number}`, { body: { state: "closed" } }); } return "clear"; }
   for (const f of found) log(`::warning title=${f.step || "Waiting for a runner"}::${line(f).replace(/[*`]/g, "").slice(2)}`);
   if (!hit) { const r = await here.request("POST", `/repos/${repo}/issues`, { body: { title: TITLE, body, labels: ["watchdog"], assignees: ["arpeggi5150"] } }); if (r.status !== 201) throw new Error(`the issue could not be opened: HTTP ${r.status}`); return "opened"; }
@@ -67,11 +71,20 @@ async function report({ found, here, repo, run, log = console.log }) {
   if (fresh.length) await here.request("POST", `/repos/${repo}/issues/${hit.number}/comments`, { body: { body: `New:\n${fresh.map(line).join("\n")}` } });
   return fresh.length ? "added" : "same";
 }
-async function main() {
-  const { found, blind, live } = await scan({ gh: client(process.env.WATCH_TOKEN) });
+async function once(e) {
+  const { found, blind, live, busy } = await scan({ gh: client(e.WATCH_TOKEN) });
   if (blind.length && !live) throw new Error("the watchdog can't read any run: the App needs Actions: read");
-  const e = process.env; if (e.DRY === "true") { console.log(found.map(line).join("\n") || "nothing is stuck"); return; }
-  console.log(await report({ found, here: client(e.GITHUB_TOKEN), repo: e.GITHUB_REPOSITORY, run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` }));
+  if (e.DRY === "true") { console.log(`${found.map(line).join("\n") || "nothing is stuck"}\n${holds(busy)}`); return; }
+  console.log(await report({ found, busy, here: client(e.GITHUB_TOKEN), repo: e.GITHUB_REPOSITORY, run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` }));
+}
+/** ROUNDS looks, 10 minutes apart. One bad look is only logged; when none worked the run fails. */
+async function main({ e = process.env, look1 = once, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const rounds = Math.max(1, Number(e.ROUNDS) || 1); let good = 0; let last;
+  for (let n = 0; n < rounds; n++) {
+    if (n) await wait(10 * MIN); console.log(`${new Date().toISOString()} look ${n + 1} of ${rounds}`);
+    try { await look1(e); good++; } catch (x) { last = x; console.log(`::warning title=Watchdog::${x.message}`); }
+  }
+  if (!good) throw last;
 }
 if (require.main === module) main().catch((e) => { console.error(`watchdog: ${e.message}`); process.exit(1); });
-module.exports = { look, history, limitFor, scan, report, TITLE };
+module.exports = { main, look, history, limitFor, scan, report, TITLE };
