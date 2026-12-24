@@ -1,0 +1,44 @@
+# Watchdog for test machines (Zee Dec 24 2026): every 10 minutes, on GitHub's own machine, so a dead runner can't stop it.
+# Flags a step far past its usual time and a job no runner takes. GitHub may start a schedule late or skip it; the
+# guarded-step action flags its own step from inside, without waiting for this.
+name: Watchdog
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry: { description: "Only show, open no issue", type: boolean, default: false }
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
+        run: bash scripts/app-key.sh
+      - name: App token that can only read runs
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          permission-actions: read
+          permission-metadata: read
+      - name: Look for stuck steps and waiting jobs
+        env:
+          WATCH_TOKEN: ${{ steps.app.outputs.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY: ${{ inputs.dry == true }}
+        run: node scripts/watchdog.js

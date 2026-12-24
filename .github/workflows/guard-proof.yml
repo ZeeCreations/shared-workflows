@@ -1,0 +1,63 @@
+# Proof for the guarded steps (Zee Dec 24 2026), on GitHub's machines only. Runs when the guard changes.
+#   hung       a step that hangs after one line is ended within a minute, named, and handed to the retry job
+#   retry      the same step on a fresh machine, where it passes
+#   slow       an app that needs 40 s to be ready passes (a fixed 30 s would have failed)
+#   gate       shows both attempts and passes; the unit tests prove that it fails when the retry fails
+name: Guard proof
+on:
+  pull_request:
+    paths: [scripts/step-guard.js, scripts/test-machine.js, scripts/checks-gate.js, data/machine-signatures.json, .github/actions/guarded-step/**, .github/actions/checks-gate/**, .github/workflows/guard-proof.yml, tests/fixtures/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hung:
+    strategy: { matrix: { os: [ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    outputs: { result: "${{ steps.s.outputs.result }}", attempts: "${{ steps.s.outputs.attempts }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - id: s
+        uses: ./.github/actions/guarded-step
+        with: { name: Deliberately hung step, run: node tests/fixtures/hang.js, minutes: "2", silent: "0.3", retry: job }
+  retry:
+    needs: hung
+    if: needs.hung.outputs.result == 'machine'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { result: "${{ steps.s.outputs.result }}", attempts: "${{ steps.s.outputs.attempts }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - id: s
+        uses: ./.github/actions/guarded-step
+        with: { name: Deliberately hung step, run: node tests/fixtures/hang.js once, minutes: "2", silent: "0.3", attempt: "2" }
+  slow:
+    strategy: { matrix: { os: [ubuntu-latest, windows-latest, macos-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - uses: ./.github/actions/guarded-step
+        with: { name: Slow app start, run: node tests/fixtures/slow-app.js 40, minutes: "3", silent: "2" }
+      - uses: ./.github/actions/guarded-step
+        with: { name: Guard tests, run: node --test tests/step-guard.test.js, minutes: "3", silent: "1" }
+  gate:
+    needs: [hung, retry, slow]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/checks-gate
+        with:
+          steps: >-
+            [{"step":"Deliberately hung step","job":"${{ needs.hung.result }}","first":"${{ needs.hung.outputs.result }}","retry":"${{ needs.retry.outputs.result }}","retryJob":"${{ needs.retry.result }}",
+            "attempts":[${{ toJSON(needs.hung.outputs.attempts) }},${{ toJSON(needs.retry.outputs.attempts) }}]},
+            {"step":"Slow app start","job":"${{ needs.slow.result }}","first":"${{ needs.slow.result == 'success' && 'passed' || 'failed' }}"}]
