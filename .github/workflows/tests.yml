@@ -19,4 +19,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - run: node --test tests/merge-bot.test.js tests/registrar-event.test.js tests/registrar.test.js tests/registrar-gates.test.js tests/registration-audit.test.js tests/setup-check.test.js tests/setup-route.test.js tests/publisher.test.js tests/await-version.test.js tests/publisher-superseded.test.js tests/public-registry.test.js tests/registry-reader.test.js tests/step-guard.test.js tests/runner-cache.test.js tests/windows-tools.test.js tests/electron-signing-tools.test.js tests/machine-care.test.js tests/plugin-index.test.js tests/watchdog.test.js tests/await-late-platform.test.js tests/software-list.test.js tests/lane-times.test.js tests/manifest-downloads.test.js
+      - run: node --test tests/merge-bot.test.js tests/registrar-event.test.js tests/registrar.test.js tests/registrar-gates.test.js tests/registration-audit.test.js tests/setup-check.test.js tests/setup-route.test.js tests/publisher.test.js tests/await-version.test.js tests/publisher-superseded.test.js tests/public-registry.test.js tests/registry-reader.test.js tests/step-guard.test.js tests/runner-cache.test.js tests/windows-tools.test.js tests/electron-signing-tools.test.js tests/machine-care.test.js tests/fresh-results.test.js tests/plugin-index.test.js tests/watchdog.test.js tests/await-late-platform.test.js tests/software-list.test.js tests/lane-times.test.js tests/manifest-downloads.test.js
+
+  # fresh-results on Windows too: path rules differ there.
+  fresh-results-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: node --test tests/fresh-results.test.js
+      - uses: ./.github/actions/fresh-results

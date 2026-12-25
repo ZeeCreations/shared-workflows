@@ -9,7 +9,9 @@
 //   4. Program-held secrets: the app's workflows use none that the central pipeline already holds.
 //   5. Build disk: each job that checks code out on a build machine uses job-temp (or machine-care), so its test files
 //      can't fill that machine and nobody has to clear a disk.
-//   6. Build labels: every label set its jobs ask for (e.g. sm-build) is held by an online runner that serves the repo,
+//   6. Test results: a job that keeps its workspace between builds empties the old test results first (fresh-results,
+//      which job-temp also runs), so no test reads an earlier build's result as its own.
+//   7. Build labels: every label set its jobs ask for (e.g. sm-build) is held by an online runner that serves the repo,
 //      so no job waits for a label that somebody would have to add. Only when the caller could read the runner list.
 // Read-only. Never prints a token or a secret's value.
 "use strict";
@@ -61,6 +63,26 @@ function diskVerdict(files) {
   const bad = files.flatMap((f) => diskJobs(f.text).map((j) => `${j} (${f.name})`));
   if (bad.length) return { ok: false, why: `add ZeeCreations/shared-workflows/.github/actions/job-temp@main right after checkout in: ${bad.join(", ")}` };
   return { ok: true, why: files.length ? "every build machine job cleans up after itself" : "no workflows yet" };
+}
+
+/**
+ * Jobs of one workflow text that keep their workspace between builds (`clean: false`) and never empty test-results with
+ * fresh-results or job-temp. Their tests could read an earlier build's result (Web AI Hub, Dec 25 2026). A job without
+ * a test is named too: only its own code can tell. Pure.
+ */
+function keptJobs(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), at = code.search(/^jobs:\s*$/m);
+  if (at < 0) return [];
+  return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1)
+    .filter((j) => /self-hosted|^    runs-on:.*\$\{\{/m.test(j) && /uses:\s*actions\/checkout@/.test(j) && /\bclean:\s*["']?false\b/.test(j) && !/shared-workflows\/\.github\/actions\/(job-temp|fresh-results)@/.test(j))
+    .map((j) => j.match(/^  ([\w-]+):/)[1]);
+}
+
+/** Verdict on kept workspaces. Pure. */
+function keptVerdict(files) {
+  const bad = files.flatMap((f) => keptJobs(f.text).map((j) => `${j} (${f.name})`));
+  if (bad.length) return { ok: false, why: `the workspace is kept between builds, so a test could read an earlier build's result: add ZeeCreations/shared-workflows/.github/actions/fresh-results@main right after checkout in: ${bad.join(", ")}` };
+  return { ok: true, why: files.length ? "no job can read an earlier build's test results" : "no workflows yet" };
 }
 
 /**
@@ -179,10 +201,11 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
     const own = filesOf(files, { id: app, m, shared }), unread = { ok: false, why: `could not read ${miss}: unverified` };
     add("program-held secrets", miss ? unread : secretVerdict(own));
     add("build disk", miss ? unread : diskVerdict(own));
+    add("test results", miss ? unread : keptVerdict(own));
     add("Windows shell", miss ? unread : shellVerdict(own));
     if (runners) add("build labels", miss ? unread : labelVerdict(own, runners));
   }
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

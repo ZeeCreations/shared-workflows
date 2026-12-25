@@ -19,7 +19,7 @@ const run = async (o = {}, repo = "ZeeCreations/New-App") => Object.fromEntries(
 test("a program on the central route passes every row", async () => {
   const r = await run({ files: { "build.yml": "env:\n  T: ${{ secrets.GITHUB_TOKEN }}" } });
   assert.deepStrictEqual(Object.entries(r).filter(([, v]) => !v.ok), []);
-  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk", "Windows shell"]);
+  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk", "test results", "Windows shell"]);
 });
 test("not in the library: says so and stops", async () => {
   const r = await run({ listed: false });

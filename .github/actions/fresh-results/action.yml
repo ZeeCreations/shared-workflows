@@ -1,0 +1,23 @@
+# fresh-results: a build never reads the test results of the build before it.
+#
+# Why (Dec 25 2026): some programs keep their workspace between builds (checkout with `clean: false`) so node_modules
+# and other caches stay warm. Their test-results folder stays too. When the app under test exits at once and writes
+# nothing, a runner that reads its result file finds the last build's and reports that as this build's pass (Web AI Hub:
+# six of eight window suites said "all passed" with an app that only crashed).
+#
+# Empties only the named result folders, before any test. Caches (node_modules, release tools) are not touched, and files
+# that are committed in such a folder stay. When an old result can't be removed the job fails: it is never read.
+#
+# job-temp starts it, so a job that has job-temp right after checkout needs nothing else. A job that may not use job-temp
+# (Mac tests that open sockets in the temp folder) uses this line right after checkout:
+#
+#   - uses: ZeeCreations/shared-workflows/.github/actions/fresh-results@main
+#
+# A JavaScript action on purpose: the runner brings its own Node, so it needs no setup-node, Git Bash or PowerShell file.
+name: fresh-results
+description: Empties the test result folders that an earlier build left in a kept workspace
+inputs:
+  folders: { description: "Result folders inside the checkout, separated by spaces or lines", required: false, default: test-results }
+runs:
+  using: node24
+  main: index.js

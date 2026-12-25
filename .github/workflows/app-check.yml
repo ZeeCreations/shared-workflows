@@ -55,3 +55,10 @@ jobs:
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
           VAULT_DIR: vault
         run: node scripts/app-check.js
+      # Programs whose tests could read an earlier build's results. Names them, never fails.
+      - name: Kept workspaces
+        if: always()
+        env:
+          APP_TOKEN: ${{ steps.org-token.outputs.token }}
+          VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
+        run: node scripts/kept-workspaces.js
