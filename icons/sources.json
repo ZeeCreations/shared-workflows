@@ -151,6 +151,12 @@
   "v": "5d7cc1911b50",
   "from": "MenuEditor.exe"
  },
+ "kami-garden-monster-animal-viewer": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-monster-animal-viewer-v0.1.0#5",
+  "file": "kami-garden-monster-animal-viewer.png",
+  "v": "5d7cc1911b50",
+  "from": "MonsterAnimalViewer.exe"
+ },
  "kami-garden-music-editor": {
   "key": "ZeeCreations/Kami-Garden-Music-Editor-Releases@v0.2.0#5",
   "file": "kami-garden-music-editor.png",
