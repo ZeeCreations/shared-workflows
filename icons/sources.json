@@ -3,10 +3,6 @@
   "key": "arpeggi5150/Song-Sense-Releases@song-sense-v1.0.1#5",
   "note": "its release song-sense-v1.0.1 carries only a stock setup (download arrow) icon (Song.Sense.Setup.1.0.1.exe), not an icon of its own"
  },
- "kami-garden-content-editor": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@v2.0.0#5",
-  "note": "its release v2.0.0 carries only the NSIS installer's default icon (Kami.Garden.Content.Editor.Setup.2.0.0.exe), not an icon of its own"
- },
  "command-center-dock": {
   "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.159#5",
   "file": "command-center-dock.png",
