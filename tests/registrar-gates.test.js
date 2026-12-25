@@ -142,6 +142,15 @@ test("runner group access: a public repo is not served by a group that refuses p
   assert.strictEqual(orphan.ok, false); assert.match(orphan.why, /in no runner group/);
 });
 
+test("runner scope: a personal repo the pipeline can't read says to move it into the org", async () => {
+  const { personalHint } = require("../scripts/registrar-gates");
+  assert.strictEqual(personalHint("arpeggi5150/AI-Vault"), "");
+  assert.strictEqual(personalHint("ZeeCreations/Brain-Garden"), "");
+  assert.match(personalHint("arpeggi5150/Systems-Buddy"), /personal-account repo: .*move it and its -Releases repo into ZeeCreations/);
+  const r = await runnerScope({ private_repo: "arpeggi5150/Systems-Buddy" }, { fetchFn: async () => ({ ok: false, status: 404, json: async () => ({}) }), env: { VAULT_TOKEN: "t" } });
+  assert.strictEqual(r.ok, false); assert.match(r.why, /HTTP 404.*personal-account repo/);
+});
+
 test("repo visibility: GitHub's rate limit without a token does not fail the scope while the run's own token answers (run 51745966976)", async () => {
   const list = async () => res(200, { runners: [{ name: "R7-WIN11", status: "online", busy: false, runner_group_id: 1, labels: [{ name: "self-hosted" }, { name: "Windows" }] }] });
   const answer = (run) => async (u, o) => (/runner-groups\?/.test(u) ? res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: false }] }) : /repos\/[^/]+\/[^/]+$/.test(u) ? (o.headers.Authorization === "Bearer run" ? run : res(403, {})) : list());
