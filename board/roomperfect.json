@@ -1,9 +1,9 @@
 {
  "app": "roomperfect",
- "version": "0.1.1",
- "tag": "v0.1.1",
+ "version": "0.2.0",
+ "tag": "v0.2.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200)",
- "at": "2026-12-25T07:21:18.951Z",
- "run": "51746486562"
+ "at": "2026-12-25T23:52:55.926Z",
+ "run": "51866290581"
 }
