@@ -77,6 +77,10 @@
   "key": "ZeeCreations/Legal-Case-Manager-Releases@v0.1.3#5",
   "note": "its release v0.1.3 carries only the NSIS installer's default icon (Legal-Case-Manager-Setup-0.1.3.exe), not an icon of its own"
  },
+ "divination-suite": {
+  "key": "ZeeCreations/Arcana-Suite-Releases@v0.1.0#5",
+  "note": "no icon inside its release v0.1.0"
+ },
  "patchperfect": {
   "key": "ZeeCreations/PatchPerfect-Releases@v0.3.0#5",
   "file": "patchperfect.png",
