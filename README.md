@@ -149,7 +149,8 @@ Both org secrets need Repository access that includes this repo (public reposito
 hand), makes the seed on the runner, writes it straight into Actions secrets with the release App's token (org secret
 for this repo, else a repo secret here), reads the name back and prints only the public key. It never replaces an
 existing key (installed apps trust it). `FIREBASE_SERVICE_ACCOUNT` cannot be made here: no Google credential exists in
-the pipeline, so a person enters the service-account JSON directly in the org-secrets UI (never in chat).
+the pipeline. It is set already; if it ever has to be replaced, Muse stores it from the key file with the GitHub CLI
+(never in chat, never a step for Zee).
 Tests: `node --test tests/feed-sign-web.test.js`.
 
 ## What it does
@@ -243,27 +244,33 @@ so they always load as CommonJS.
 
 ## Secrets
 
-Org secrets do NOT work for private repos on the free plan, so each secret
-lives per repo (Team $4/mo would unlock org secrets). Every app repo needs
-all three; this repo needs all three too (for the scheduled runs).
+**App repos hold none of these.** They live here (this repo or org secrets that reach it) and are set once, for every
+program. The Setup check fails a program whose workflows ask for one of them.
 
-| Secret | What it is | Scope |
-| --- | --- | --- |
-| `VAULT_TOKEN` | Fine-grained PAT "Shared-Pipeline-VAULT" | Contents: Read and write on `arpeggi5150/AI-Vault` only. Expires Dec 1, 2027. |
-| `NOTION_TOKEN` | Notion API token connection "Shared Pipeline" | Read/Update/Insert content; granted the Projects and Apps databases. No expiry. |
-| `RUNNERS_TOKEN` | Fine-grained PAT "Shared-Pipeline-RUNNERS" | Org Self-hosted runners: Read on `ZeeCreations`. Expires Dec 2, 2027. (Administration: Read alone does NOT work for the runners endpoint — proven Dec 2, 2026, Web AI Hub run #13 got a 403.) |
+| Secret | What it is |
+| --- | --- |
+| `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY` | The Publisher App: stages, publishes, registers |
+| `UPDATE_SIGNING_KEY` | Signs update feeds (made by its own workflow) |
+| `FIREBASE_SERVICE_ACCOUNT` | Web deploys, one site per app in the shared project |
+| `MASTER_BOARD_TOKEN` | Pushes every program's card |
+| `NOTION_TOKEN` | Projects and Apps rows |
+| `VAULT_TOKEN` | Older route to `arpeggi5150/AI-Vault`; the App is used first. Expires Dec 1, 2027 |
+| `RUNNERS_TOKEN` | Org Self-hosted runners: Read on `ZeeCreations`. Expires Dec 2, 2027. (Administration: Read alone gets a 403) |
 
-Tokens are made once, by a human in the browser — GitHub will not let a
-machine mint its own token. The value is shown once at creation; save it in
-every repo that needs it in the same session, because it can never be read
-back again.
+When one has to be replaced, Muse stores it from its file with the GitHub CLI and reads back the name and date only.
 
 ## Runner scope and Master Board push (hard rule, Dec 24 2026)
 
-No program asks Zee to register a runner, push a card, or add `MASTER_BOARD_*` secrets. Setup and the Registrar do it:
+No program asks Zee to register a runner, push a card, add or make a secret or signing key, publish or delete a release,
+or choose a web host. Setup, the central publisher and the Registrar do it:
 
 - **Setup**: run the **Setup check** workflow here (`app`, `name`, `repo`, `platforms`). It fails unless a self-hosted
-  runner serves that exact repo for each platform and the program's card landed on the Master Board.
+  runner serves that exact repo for each platform, the release route below is complete, and the program's card landed on
+  the Master Board.
+- **Release route** (`scripts/setup-route.js`, part of the Setup check): the program is in the AI-Vault library; its
+  public repo exists and the publisher's App reaches it; that repo has `notify-registrar.yml`; its manifest names a web
+  site in the shared Firebase project (or says self-hosted); and its workflows hold no secret this repo already has
+  (board, Firebase, signing, publishing, Vault, Notion, runners).
 - **Release**: the Registrar checks the same two things. Org repos use the org's runners. A personal-account repo
   (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.
 - **Board**: the token (`MASTER_BOARD_TOKEN`) lives in this repo only, the address in `merge-bot/config.json`. Program
@@ -281,12 +288,15 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
    job ever runs. (Set Dec 1, 2026 after run #11 of Web AI Hub died this
    way.)
 
-1. Add the three secrets above to the app repo (Settings → Secrets and
-   variables → Actions).
-2. In the app's Windows build workflow, add the plan job first, make the build job `needs: plan`, gate the publish
-   step on `needs.plan.outputs.publish == 'true'`, and after the build job add register + verify (below). Keep
-   `cancel-in-progress` off for main (`${{ github.ref != 'refs/heads/main' }}`) so a second merge never cancels a
-   release half-way.
+1. Add the app to the AI-Vault library: its `app-manifest.json` with `private_repo` (the repo it is built in),
+   `public_repo`, `web.firebase_site` and `web.firebase_project` (or `web.kind: "self-hosted"`), and its line in
+   `programs/software-registry.json`. Apps built inside AI-Vault also name `stage_repo`.
+2. Copy `.github/workflows/notify-registrar.yml` from `ZeeCreations/BurstShot-Releases` into the public repo and set the
+   app id. Then run **Setup check** here. Every line must pass before the build starts; whoever runs setup fixes a FAIL.
+3. In the build workflow: the plan job first, the build job `needs: plan`, then stage the files in a draft release of the
+   app's own repo with `GITHUB_TOKEN` (`stage-ready.json` last: `sign` for update feeds, `web` for the site). The central
+   publisher makes it public. End with the Registrar step. Keep `cancel-in-progress` off for main
+   (`${{ github.ref != 'refs/heads/main' }}`) so a second merge never cancels a release half-way.
 
 ```yaml
   plan:
@@ -298,50 +308,10 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
 
   register:
     needs: [plan, windows]
-    if: needs.plan.outputs.publish == 'true'
-    uses: ZeeCreations/shared-workflows/.github/workflows/register.yml@main
-    with:
-      app_slug: my-app
-      platform: windows
-      asset_name: My-App-{version}-win-x64.exe
-    secrets:
-      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
-      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
-
-  verify-registration:
-    needs: [plan, register]
-    if: needs.plan.outputs.publish == 'true'
-    uses: ZeeCreations/shared-workflows/.github/workflows/check-registration.yml@main
-    with:
-      app_slug: my-app
-      platform: windows
-      asset_name: My-App-{version}-win-x64.exe
-    secrets:
-      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
-      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+    if: always() && needs.plan.outputs.publish == 'true' && needs.windows.result == 'success'
+    uses: ZeeCreations/shared-workflows/.github/workflows/await-registration.yml@main
+    with: { app_slug: my-app }
 ```
-
-3. In the app's Mac build workflow, add a runner gate as the first job and
-   make the Mac job depend on it (only for publish runs — the `if: always()`
-   condition lets normal push/PR builds run without the gate):
-
-```yaml
-  check-mac-runner:
-    if: inputs.publish
-    uses: ZeeCreations/shared-workflows/.github/workflows/check-runners.yml@main
-    with:
-      runners: "Zees-MacBook-Neo"
-    secrets:
-      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
-
-  mac:
-    needs: check-mac-runner
-    if: always() && (needs.check-mac-runner.result == 'success' || needs.check-mac-runner.result == 'skipped')
-    # ... rest of the mac job unchanged
-```
-
-   Then add `register` + `verify-registration` jobs to the Mac workflow the
-   same way as Windows, with `platform: macos` and the `.dmg` asset name.
 
 4. Hard rule (Dec 21 2026): the release workflow is not done until it has the Registrar step (`await-registration.yml`,
    or `register.yml` + `check-registration.yml` here). The daily registration audit fails on any program without it.

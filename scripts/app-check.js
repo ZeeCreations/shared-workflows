@@ -68,5 +68,5 @@ async function main() {
   console.log("GitHub App reaches every repo the pipeline needs.");
 }
 
-module.exports = { neededRepos };
+module.exports = { neededRepos, reach };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });

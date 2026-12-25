@@ -7,7 +7,7 @@ const org = (labels, rec) => async (url) => (/registry\/board/.test(url) ? (rec 
   : /runner-groups\?/.test(url) ? res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: false }] })
   : /api\.github\.com\/repos\/[^/]+\/[^/]+$/.test(url) ? res(200, { private: true })
   : res(200, { runners: labels.map((l) => ({ name: l, status: "online", runner_group_id: 1, labels: [{ name: l }] })) }));
-const base = { app: "new-app", name: "New App", repo: "ZeeCreations/New-App", env: { RUNNERS_TOKEN: "r", MASTER_BOARD_TOKEN: "b" }, url: "https://b", log: () => {} };
+const base = { app: "new-app", name: "New App", repo: "ZeeCreations/New-App", env: { RUNNERS_TOKEN: "r", MASTER_BOARD_TOKEN: "b" }, url: "https://b", route: async () => [], log: () => {} };
 
 test("passes with both platforms served and the card landed", async () => {
   const sent = [];
@@ -35,4 +35,12 @@ test("a failing runner scope still fails setup, and the board gets a blocked car
   assert.strictEqual(sent.length, 1); assert.strictEqual(sent[0].data.lane, "blocked");
   assert.strictEqual(sent[0].data.status_line, "PR #61 merged via #82; setup check failing: runner scope");
   assert.match(sent[0].data.next_action, /no online self-hosted runner/); assert.ok(sent[0].event_id.endsWith("-blocked"));
+});
+
+test("a missing release route fails setup and the blocked card names it", async () => {
+  const sent = [];
+  const r = await check({ ...base, fetchFn: org(["Windows", "macOS"]), route: async () => [["web route", false, "no web.firebase_site"]], push: async (ev) => { sent.push(ev); return { ok: true, status: 200 }; } });
+  assert.strictEqual(r.ok, false); assert.strictEqual(sent.length, 1);
+  assert.strictEqual(sent[0].data.lane, "blocked"); assert.strictEqual(sent[0].data.status_line, "setup check failing: web route");
+  assert.match(sent[0].data.next_action, /firebase_site/);
 });
