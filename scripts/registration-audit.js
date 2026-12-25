@@ -109,7 +109,7 @@ async function main() {
     else if (ar?.version) { const v = registeredIn(sm, a.id, ar.version); row.sm = { ok: v.ok, why: v.words }; }
     else row.sm = { ok: false, why: `listed at ${smApp.manifest?.version}, release ${smApp.release.tag_name}, registration not proven` };
     // 4 + 5. The two gates of the Registrar, for every program (not only the ones that release today).
-    const sc = await runnerScope({ private_repo: a.build }, { platforms: a.m.platforms, env: scopeEnv, cache: scopeCache });
+    const sc = await runnerScope({ private_repo: a.build, built_on: a.m.built_on }, { platforms: a.m.platforms, env: scopeEnv, cache: scopeCache });
     row.runners = { ok: sc.ok, why: sc.why };
     row.board = boardVerdict(readBoardRecord(process.env.OUT_DIR || "out", a.id), { url: boardUrl, token: process.env.MASTER_BOARD_TOKEN });
     rows.push(row);

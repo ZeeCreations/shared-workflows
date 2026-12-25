@@ -106,6 +106,10 @@ that build is public, and its public builds are tagged `kami-garden-v<version>` 
 files. The registrar used to skip it ("prefixed tag: register it by hand") and read "manifest ahead = still
 building", so Kami was never registered (Projects row stuck at 1.2.164, Apps row at 1.2.187).
 
+**`built_on`** (optional, manifest): the registrar asks that a self-hosted runner is there for every platform a release has
+files for. A Mac file that a Windows computer makes says so with `"built_on": { "macos": "windows" }`; then the Windows
+runner is the one that is checked. Without it, a Mac file needs a Mac runner.
+
 An app is **source-versioned** when its manifest's `release.tag_prefix` is set and is not plain `v`. For those:
 
 - The registrar decides from the **registration record**, not `manifest.version`: the registry entry's

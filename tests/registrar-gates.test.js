@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed } = require("../scripts/registrar-gates.js");
+const { buildersOf, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed } = require("../scripts/registrar-gates.js");
 
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 /** Org runner groups + repo visibility answered like GitHub; everything else goes to fetchFn. */
@@ -96,6 +96,17 @@ test("runner list refused: the repo's own jobs are the proof, per platform (AI-V
   assert.strictEqual(m.ok, false); assert.match(m.why, /macOS: no self-hosted runner took a job/);
   const none = await runnerScope(VAULT, { fetchFn: async () => res(403, {}), env: { VAULT_APP_TOKEN: "app" }, now: NOW });
   assert.strictEqual(none.ok, false); assert.match(none.why, /unverified/);
+});
+
+test("a Mac file built on Windows is proven by the Windows runner, only when the manifest says so (Kami Garden v1.2.3568)", async () => {
+  const jobs = { 1: [job("ALIENWARE-R9-AIV-1", ["self-hosted", "Windows"], "in_progress")], 2: [] };
+  const opts = { fetchFn: vaultApi(jobs), env: { VAULT_APP_TOKEN: "app" }, now: NOW, platforms: ["windows", "macos"] };
+  assert.strictEqual((await runnerScope({ ...VAULT, built_on: { macos: "windows" } }, opts)).ok, true);
+  assert.strictEqual((await runnerScope(VAULT, opts)).ok, false);
+  // The computer that builds it must still be there.
+  const gone = await runnerScope({ ...VAULT, built_on: { macos: "windows" } }, { ...opts, fetchFn: vaultApi({ 1: [], 2: [] }) });
+  assert.strictEqual(gone.ok, false); assert.match(gone.why, /Windows: no self-hosted runner/);
+  for (const odd of [{ macos: "linux" }, { macos: "" }, { macos: null }, "windows", ["windows"], null]) assert.deepStrictEqual(buildersOf({ built_on: odd }, ["windows", "macos"]), ["windows", "macos"]);
 });
 
 test("a job proves a runner only if self-hosted, labelled, taken by a runner, and at most 24 hours old", () => {
