@@ -185,7 +185,7 @@ And on a schedule, in this repo:
 
 ## Fast releases on the self-hosted runners (Software Manager v0.9.1 §2, Dec 8)
 
-Two shared actions, used the same way by every app (`uses: ZeeCreations/shared-workflows/.github/actions/<name>@main`):
+Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workflows/.github/actions/<name>@main`):
 
 - **`runner-cache`** — the build cache (node_modules, toolchains) lives on the runner's own disk, in
   `<runner work folder>/runner-cache/<key>`, not in GitHub's cache service. Restore and save are a folder rename
@@ -196,6 +196,10 @@ Two shared actions, used the same way by every app (`uses: ZeeCreations/shared-w
 - **`job-temp`** — a job's temp files go in the runner's own job folder, emptied before every job, so a stopped test
   leaves nothing behind (Dec 24 2026: 106.8 GB of leftovers had filled R7's disk). One line right after checkout. On the
   Mac use it only where the tests open no sockets in the temp folder (socket paths there have a 104-letter limit).
+- **`windows-tools`** — Git Bash and the GitHub CLI on any Windows runner, so a job can run on whichever PC is free
+  instead of waiting for R7. An installed copy is used first; otherwise one pinned, hash-checked portable copy per PC,
+  shared by all its runners. Nothing is installed. After setup-node, before the first bash step. It does not lift
+  Smart App Control: installer builds still need a PC that starts new, unsigned programs (label `sm-build`).
 - **`release-upload`** — `scripts/release-upload.js`: a build's files into its draft release, 4 at a time, biggest
   first, every attempt time-limited by size, slow or failed attempts retried with backoff (10/20/40/80 s). The Dec 7
   rule stands: `f-<sha256>` files go up only when the draft lacks them and never with `--clobber`; named files keep
