@@ -141,11 +141,16 @@ async function groupAccess(repo, { fetchFn, tokens, cache }) {
   const done = (v) => { cache.set(key, v); return v; };
   const g = await get(`https://api.github.com/orgs/${ORG}/actions/runner-groups?per_page=100`);
   if (!g.body?.runner_groups) return done({ ok: false, why: `GitHub did not give ${ORG}'s runner groups (${g.why || "no list"})` });
-  // Public or not: a public repo answers without a token; a private one answers 404 to that request.
-  let isPublic = null;
-  try { const r = await fetchFn(`https://api.github.com/repos/${repo}`, { headers: HEADERS("") }); if (r.ok) isPublic = (await r.json())?.private === false; else if (r.status === 404) isPublic = false; }
-  catch { /* below */ }
-  if (isPublic === null) return done({ ok: false, why: `could not tell whether ${repo} is public` });
+  // Public or not: the repo's own record says (tokens first); without a token, a public repo answers and a private one 404s.
+  let isPublic = null, visWhy = "";
+  const rec = await get(`https://api.github.com/repos/${repo}`);
+  if (typeof rec.body?.private === "boolean") isPublic = !rec.body.private;
+  else {
+    const { Authorization, ...anon } = HEADERS("");
+    try { const r = await fetchFn(`https://api.github.com/repos/${repo}`, { headers: anon }); if (r.ok) isPublic = (await r.json())?.private === false; else if (r.status === 404) isPublic = false; else visWhy = `HTTP ${r.status}`; }
+    catch (e) { visWhy = e.message; }
+  }
+  if (isPublic === null) return done({ ok: false, why: `could not tell whether ${repo} is public (${visWhy || rec.why || "no answer"})` });
   const groups = new Map();
   for (const x of g.body.runner_groups) {
     let listed = null;

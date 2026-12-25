@@ -128,4 +128,9 @@ test("runner group access: a public repo is not served by a group that refuses p
   assert.strictEqual(notListed.ok, false); assert.match(notListed.why, /does not list ZeeCreations\/X/);
   const groupsRefused = await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: async (u) => (/runner-groups/.test(u) ? res(403, {}) : list()), env: { RUNNERS_TOKEN: "x" } });
   assert.strictEqual(groupsRefused.ok, false); assert.match(groupsRefused.why, /runner groups .*unverified/);
+  // Setup check run 51729100546: the visibility read sent "Bearer " with no token and GitHub refused it.
+  const sent = [];
+  const tokenOnly = async (u, o) => { sent.push(o.headers.Authorization); if (/runner-groups\?/.test(u)) return res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: false }] }); if (/repos\/[^/]+\/[^/]+$/.test(u)) return o.headers.Authorization ? res(200, { private: false }) : res(401, {}); return list(); };
+  const viaToken = await runnerScope({ private_repo: "ZeeCreations/shared-workflows" }, { fetchFn: tokenOnly, env: { RUNNERS_TOKEN: "x" } });
+  assert.match(viaToken.why, /does not allow public repositories/); assert.ok(!sent.includes("Bearer "), "never an empty bearer");
 });
