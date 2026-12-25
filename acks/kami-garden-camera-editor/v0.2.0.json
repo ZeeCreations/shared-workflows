@@ -1,0 +1,10 @@
+{
+ "app": "kami-garden-camera-editor",
+ "tag": "v0.2.0",
+ "version": "0.2.0",
+ "result": "already-registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51841526063",
+ "at": "2026-12-25T20:12:50.453Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
