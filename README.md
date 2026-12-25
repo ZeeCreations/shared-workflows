@@ -124,6 +124,9 @@ app's `stage-ready.json`, and both run BEFORE the release is made public (a fail
   the exact bytes with Ed25519, and publishes `<feed>.sig` (base64) just before the feed. A `.sig` in the stage is
   refused. Every publisher run prints the public key; apps compile it in. Org secret **`UPDATE_SIGNING_KEY`** =
   base64 of a 32-byte seed, made once with `openssl rand -base64 32` and never shown again.
+- **Signature only** — `sign_only: true` next to `sign`, for an app whose public repo the App can't write to (Web AI
+  Hub: `arpeggi5150/Web-AI-Hub-Releases`). The same checks and the same key, but each `<feed>.sig` goes back onto the
+  staged draft and nothing is published: the app's own workflow does that once the signatures are there.
 - **Web deploy to Firebase Hosting** — `web: { zip: "<App>-<version>-web.zip", headers: [<firebase.json hosting.headers>] }`.
   The site comes from the app's Vault manifest only (`web.firebase_site`, `web.firebase_project`; the service account
   must belong to that project). `scripts/web-deploy.js` makes the site on the first deploy (one site per app in the
