@@ -151,7 +151,7 @@ async function groupAccess(repo, { fetchFn, tokens, cache }) {
     catch (e) { visWhy = e.message; }
   }
   if (isPublic === null) return done({ ok: false, why: `could not tell whether ${repo} is public (${visWhy || rec.why || "no answer"})` });
-  const groups = new Map();
+  const groups = new Map(), byName = new Map();
   for (const x of g.body.runner_groups) {
     let listed = null;
     if (x.visibility === "selected") {
@@ -159,9 +159,18 @@ async function groupAccess(repo, { fetchFn, tokens, cache }) {
       if (!sel.body) return done({ ok: false, why: `GitHub did not give the repos of runner group "${x.name}" (${sel.why})` });
       listed = (sel.body.repositories || []).some((r) => String(r.full_name).toLowerCase() === repo.toLowerCase());
     }
+    // The org runner list leaves runner_group_id out (setup check run 51729583621 passed this public repo), so each
+    // group's own runner list says which group a runner is in.
+    const mem = await get(`https://api.github.com/orgs/${ORG}/actions/runner-groups/${x.id}/runners?per_page=100`);
+    if (!mem.body) return done({ ok: false, why: `GitHub did not give the runners of runner group "${x.name}" (${mem.why})` });
+    for (const r of mem.body.runners || []) byName.set(String(r.name), x.id);
     groups.set(x.id, { name: x.name, why: isPublic && !x.allows_public_repositories ? `runner group "${x.name}" does not allow public repositories` : listed === false ? `runner group "${x.name}" does not list ${repo}` : "" });
   }
-  return done({ ok: true, why: "", refuses: (r) => (r?.runner_group_id == null ? "" : (groups.get(r.runner_group_id)?.why ?? `runner group ${r.runner_group_id} is unknown`)) });
+  return done({ ok: true, why: "", refuses: (r) => {
+    const id = r?.runner_group_id ?? byName.get(String(r?.name));
+    if (id == null) return "in no runner group GitHub listed";
+    return groups.get(id)?.why ?? `runner group ${id} is unknown`;
+  } });
 }
 
 /** The board event for one registration (schema 1.0, facet work). Pure. */
