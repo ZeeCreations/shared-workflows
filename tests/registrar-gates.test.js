@@ -141,3 +141,17 @@ test("runner group access: a public repo is not served by a group that refuses p
   const orphan = await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: async (u) => (/runner-groups\?/.test(u) ? res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: true }] }) : /runner-groups\/1\/runners/.test(u) ? res(200, { runners: [] }) : /repos\/[^/]+\/[^/]+$/.test(u) ? res(200, { private: true }) : noId()), env: { RUNNERS_TOKEN: "x" } });
   assert.strictEqual(orphan.ok, false); assert.match(orphan.why, /in no runner group/);
 });
+
+test("repo visibility: GitHub's rate limit without a token does not fail the scope while the run's own token answers (run 51745966976)", async () => {
+  const list = async () => res(200, { runners: [{ name: "R7-WIN11", status: "online", busy: false, runner_group_id: 1, labels: [{ name: "self-hosted" }, { name: "Windows" }] }] });
+  const answer = (run) => async (u, o) => (/runner-groups\?/.test(u) ? res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: false }] }) : /repos\/[^/]+\/[^/]+$/.test(u) ? (o.headers.Authorization === "Bearer run" ? run : res(403, {})) : list());
+  const m = { private_repo: "ZeeCreations/RoomPerfect" };
+  assert.strictEqual((await runnerScope(m, { fetchFn: answer(res(404, {})), env: { RUNNERS_TOKEN: "x", GITHUB_TOKEN: "run" } })).ok, true);
+  assert.match((await runnerScope(m, { fetchFn: answer(res(200, { private: false })), env: { RUNNERS_TOKEN: "x", GITHUB_TOKEN: "run" } })).why, /does not allow public repositories/);
+  assert.match((await runnerScope(m, { fetchFn: answer(res(404, {})), env: { RUNNERS_TOKEN: "x" } })).why, /could not tell whether .*403/);
+});
+
+test("an audit of one program pushes the card of a release from before the rule; the daily audit does not", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../scripts/registrar.js"), "utf8");
+  assert.match(src, /boardOwed\(readBoardRecord\(outDir, id\), d\.version, \{ audit: audit && !only \}\)/);
+});

@@ -270,6 +270,7 @@ No program asks Zee to register a runner, push a card, or add `MASTER_BOARD_*` s
   (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.
 - **Board**: the token (`MASTER_BOARD_TOKEN`) lives in this repo only, the address in `merge-bot/config.json`. Program
   workflows never push and hold no board secret. The last push of each program is `board/<app>.json` on `registry`.
+  A release from before this rule gets its card with **Registrar + public registry**: `only=<app>` and `audit` on.
 - **Daily audit**: both columns for every program, in the issue "Registration audit found gaps".
 
 A program thread that shows one of these as Needs You is a setup defect: fix it here or on the runner machine.
