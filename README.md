@@ -127,6 +127,11 @@ app's `stage-ready.json`, and both run BEFORE the release is made public (a fail
 - **Signature only** — `sign_only: true` next to `sign`, for an app whose public repo the App can't write to (Web AI
   Hub: `arpeggi5150/Web-AI-Hub-Releases`). The same checks and the same key, but each `<feed>.sig` goes back onto the
   staged draft and nothing is published: the app's own workflow does that once the signatures are there.
+- **SolPlugs plugin list** — not a release: `.github/workflows/plugin-index.yml` runs every hour (and by hand after a
+  plugin release), reads `index.json` from arpeggi5150/SolPlugs, checks it (`scripts/plugin-index.js`: only files of our
+  own public releases, with the size and SHA-256 GitHub reports, and never an older version than last time), signs it
+  with the same key and puts `solplugs/index.json` and `solplugs/index.json.sig` on the `registry` branch, where Solara
+  reads them. Solara updates plugins by itself only from a signed list.
 - **Web deploy to Firebase Hosting** — `web: { zip: "<App>-<version>-web.zip", headers: [<firebase.json hosting.headers>] }`.
   The site comes from the app's Vault manifest only (`web.firebase_site`, `web.firebase_project`; the service account
   must belong to that project). `scripts/web-deploy.js` makes the site on the first deploy (one site per app in the

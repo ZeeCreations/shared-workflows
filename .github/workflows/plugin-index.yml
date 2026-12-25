@@ -1,0 +1,54 @@
+# Signs the SolPlugs plugin list for Solara (scripts/plugin-index.js says what is checked first and why).
+# Runs every hour, when its own files change on main, and by hand right after a plugin release. The key is only used
+# on main: a run by hand from another branch does nothing.
+name: Plugin index
+on:
+  schedule:
+    - cron: "23 * * * *"
+  push:
+    branches: [main]
+    paths: [scripts/plugin-index.js, .github/workflows/plugin-index.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: plugin-index
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check out the registry branch
+        uses: actions/checkout@v4
+        with:
+          ref: registry
+          path: out
+      - name: Check and sign the list
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OUT_DIR: out
+        run: node scripts/plugin-index.js
+      - name: Publish both files in one commit (registry branch)
+        run: |
+          cd out
+          git add solplugs/index.json solplugs/index.json.sig
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "SolPlugs plugin list, signed"
+          # The registrar pushes to this branch too: on a rejection, put this commit on its newest state.
+          for i in 1 2 3 4 5; do
+            if git push -q origin HEAD:registry; then echo "Published."; exit 0; fi
+            keep=$(mktemp -d) && cp solplugs/index.json solplugs/index.json.sig "$keep/"
+            git fetch -q --depth 1 origin registry && git reset -q --hard FETCH_HEAD || exit 1
+            mkdir -p solplugs && cp "$keep"/* solplugs/ && git add solplugs
+            if git diff --cached --quiet; then echo "Already published."; exit 0; fi
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "SolPlugs plugin list, signed"
+            sleep $((i * 3))
+          done
+          echo "::error::could not push the registry branch after 5 tries"; exit 1
