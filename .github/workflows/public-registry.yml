@@ -277,8 +277,10 @@ jobs:
           done
           echo "::error::could not push the registry branch after 4 tries"; exit 1
       # The Notion list "ZeeCreations Software" follows the registry (scripts/software-list.js). It is a view for people, so
-      # trouble there is a warning and never holds a release.
+      # trouble there is a warning and never holds a release. It does open an issue: this step failed in every run of its
+      # first day (Dec 25 2026) and each run still read "success".
       - name: Notion software list follows the registry
+        id: software-list
         if: ${{ !cancelled() && steps.build-registry.outcome == 'success' }}
         continue-on-error: true
         env:
@@ -287,6 +289,26 @@ jobs:
           ONLY: ${{ needs.event.outputs.app }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: node scripts/software-list.js
+      - name: Software list alert (open/update "Notion software list is not updated"; close it after a good full run)
+        if: ${{ !cancelled() && !inputs.dry_run && (steps.software-list.outcome == 'failure' || (steps.software-list.outcome == 'success' && needs.event.outputs.scoped != 'true')) }}
+        continue-on-error: true
+        uses: actions/github-script@v7
+        env:
+          OUTCOME: ${{ steps.software-list.outcome }}
+          WHY: ${{ steps.software-list.outputs.why }}
+        with:
+          script: |
+            const title = "Notion software list is not updated";
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "software-list" });
+            const hit = open.find((i) => i.title === title);
+            if (process.env.OUTCOME === "success") {
+              if (hit) { await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body: `Every row is up to date again: ${run}` }); await github.rest.issues.update({ ...context.repo, issue_number: hit.number, state: "closed" }); }
+              return;
+            }
+            const body = `The Notion list "ZeeCreations Software" was not updated: ${process.env.WHY || "see the run"}.\n\nLast failed run: ${run}\n\nReleases and the public registry are not affected. Nobody edits a version by hand: the next good full run fixes every row and closes this issue.`;
+            if (hit) await github.rest.issues.update({ ...context.repo, issue_number: hit.number, body });
+            else await github.rest.issues.create({ ...context.repo, title, body, labels: ["software-list"] });
       - name: Read back with no sign-in
         if: ${{ always() }}
         run: |

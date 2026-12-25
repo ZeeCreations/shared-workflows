@@ -81,7 +81,8 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
   `hosts`, `version` = its `VERSION` file) and sends the program's Master Board card once per version with the central
   `MASTER_BOARD_TOKEN`. Nobody pushes a card by hand. One program now: Actions → Run workflow with "only" = its id.
 - **Notion list "ZeeCreations Software"** (`scripts/software-list.js`): every Registrar run sets the Version of the app it
-  is for, a full run checks every row and adds a missing program. Nobody edits a version there by hand.
+  is for, a full run checks every row and adds a missing program. Nobody edits a version there by hand. When it can't, the
+  run stays green and the issue "Notion software list is not updated" says why; the next good full run closes it.
 - **Lane times** (`lane-times.yml`, twice a day): the last releases of the lanes in `data/lanes.json`, measured from
   GitHub's own job times and written into the optimization record (issue #107). No lane fills in a number by hand.
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.

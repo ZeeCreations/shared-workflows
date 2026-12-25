@@ -47,6 +47,14 @@ async function notion(method, where, body) {
     throw new Error(`Notion ${method} ${where}: ${res.status} ${t.slice(0, 200)}`);
   }
 }
+/** What to report for a failed run, in one line. A list the integration can't open answers 404, like a wrong id; who = the
+ *  integration's own name. Pure. */
+function reasonOf(message, who = "") {
+  const m = String(message || "unknown").replace(/\s+/g, " ").trim();
+  if (!/object_not_found/.test(m)) return m.slice(0, 400);
+  return `the Notion integration ${who ? `"${who}" ` : ""}behind NOTION_TOKEN has no access to the list "ZeeCreations Software" (${DB}, on the Notion page "Apps by Zee"). It needs that connection on the page; the next full run then brings every row up to date`;
+}
+async function whoAmI() { try { return (await notion("GET", "/users/me")).name || ""; } catch { return ""; } }
 async function rowsOf() {
   const rows = []; let cursor;
   do { const d = await notion("POST", `/databases/${DB}/query`, { page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }); rows.push(...d.results); cursor = d.has_more ? d.next_cursor : null; } while (cursor);
@@ -65,5 +73,9 @@ async function main() {
   for (const a of p.add) { if (!dry) await notion("POST", "/pages", { parent: { database_id: DB }, properties: newRow(a) }); console.log(`${dry ? "would add" : "added"} ${a.id} ${versionOf(a)}`); }
   console.log(`Software list: ${p.change.length} changed, ${p.add.length} added${dry ? " (dry run)" : ""}.`);
 }
-if (require.main === module) main().catch((e) => { console.log(`::warning title=Software list::not updated: ${e.message}`); process.exit(1); });
-module.exports = { plan, newRow, versionOf };
+if (require.main === module) main().catch(async (e) => {
+  const why = reasonOf(e.message, /object_not_found/.test(e.message) ? await whoAmI() : "");
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `why=${why}\n`); // for the issue (public-registry.yml)
+  console.log(`::warning title=Software list::not updated: ${why}`); process.exit(1);
+});
+module.exports = { plan, newRow, versionOf, reasonOf };
