@@ -141,6 +141,7 @@ test("shared stage repo (AI-Vault editors): stage_repo wins, drafts are matched 
   const rel = stage("Z/App", "cam-v0.1.0", files);
   assert.strictEqual(checkStage(ready, rel, rel.assets).ok, true);
   assert.match(checkStage({ ...ready, public_tag: "latest" }, rel, rel.assets).why, /public_tag latest/);
+  assert.strictEqual(checkStage({ ...ready, public_tag: "cam-v0.1.0" }, rel, rel.assets).ok, true);
   const r = await publishOne(gh, { id: "cam", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready, dry: false, log: () => {}, get: publicGet, stageGh: gh });
   assert.strictEqual(repos["Z/App-Releases"][0].tag_name, "v0.1.0");
   assert.strictEqual(r.release, "https://github.com/Z/App-Releases/releases/tag/v0.1.0");
