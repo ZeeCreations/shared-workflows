@@ -201,6 +201,12 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
 - **`job-temp`** — a job's temp files go in the runner's own job folder, emptied before every job, so a stopped test
   leaves nothing behind (Dec 24 2026: 106.8 GB of leftovers had filled R7's disk). One line right after checkout. On the
   Mac use it only where the tests open no sockets in the temp folder (socket paths there have a 104-letter limit).
+- **`fresh-results`** — a program that keeps its workspace between builds (`clean: false`) starts each build with an
+  empty `test-results`, so no test reads an earlier build's result as its own (Web AI Hub, Dec 25 2026: "all passed"
+  with an app that only crashed). Caches and committed files stay. `job-temp` runs it; a Mac job without `job-temp`
+  uses it right after checkout. The Setup check fails without either, and **GitHub App check** lists every repo that
+  still lacks it. It can't see a runner that takes "the app exited with 0" for a pass: a test runner must also require
+  the result file.
 - **`machine-care`** — nobody clears a build machine's disk by hand (Zee, Dec 24 2026). `job-temp` starts it: it removes
   the folders of known tests from the system temp folder (name and contents must match `rules.js`, and nothing in them
   changed for 7 hours) and warns when less than 15 GB is free. `machine-care.yml` in Batcave-Security-AI also runs it

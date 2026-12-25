@@ -4,7 +4,8 @@
 # that was 16,623 leftovers, 106.8 GB, and it filled the disk under a Kami Garden release. Nothing to clean up now:
 # TEMP, TMP and TMPDIR point at the job's folder for every later step. No bash and no .ps1 file, so it also works on
 # runners without Git Bash or that refuse PowerShell scripts.
-# First it runs machine-care, which removes what older tests left in the system temp folder and warns when the disk is low.
+# First it runs machine-care, which removes what older tests left in the system temp folder and warns when the disk is low,
+# and fresh-results, which empties test-results so no test reads an earlier build's result as its own.
 #
 #   - uses: ZeeCreations/shared-workflows/.github/actions/job-temp@main      # right after checkout
 name: job-temp
@@ -14,6 +15,7 @@ runs:
   steps:
     - uses: ZeeCreations/shared-workflows/.github/actions/machine-care@main
       continue-on-error: true
+    - uses: ZeeCreations/shared-workflows/.github/actions/fresh-results@main
     - if: runner.os == 'Windows'
       shell: cmd
       run: |
