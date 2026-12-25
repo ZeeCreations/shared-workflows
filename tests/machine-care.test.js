@@ -14,7 +14,8 @@ function machine() {
 test("old leftovers of the known tests go", () => {
   const m = machine();
   m.put("kid17-upd-Mepk0j", "KiD.17.app/Contents/a", "next.app/a", "data/app.log", "data-refuse-0/x"); m.put("wah-upd-a1B2c3", "install/a", "next/a"); m.put("feed-Zz9Zz9", `f-${hash}`, "update-manifest-darwin-arm64.json");
-  assert.equal(m.go().removed, 3); assert.deepEqual(fs.readdirSync(m.root), []);
+  m.put("cp-smoke-abc123", "dist/a", "selftest.json", "home/a"); m.put("ps-su-abc123", "Programs/a", "data/a", "release/a", "builds/a"); m.put("ps-ut-abc123", "Programs/a", "marker.json");
+  assert.equal(m.go().removed, 6); assert.deepEqual(fs.readdirSync(m.root), []);
 });
 test("a running job's folder stays: changed in the last 7 hours", () => {
   const m = machine(); m.put("kid17-upd-Mepk0j", "install/a");
@@ -43,7 +44,7 @@ test("disk-alert keeps the newest report per PC", async () => {
   const gh = { log: async (_, id) => logs[id], request: async (_, p) => ({ status: 200, json: p.includes("/workflows/") ? { workflow_runs: [{ id: 9 }] } : { jobs: [1, 2, 3].map((id) => ({ id, status: "completed", runner_name: "r", html_url: `u${id}` })) } }) };
   const latest = await reports(gh); assert.equal(latest.get("R7-WIN11").free_gb, 90);
   const now = Date.parse("2026-12-25T06:00:00Z"), bad = wrong(latest, now); assert.equal(bad.length, 1); assert.match(bad[0], /Zees-MacBook-Neo.*4 GB/);
-  assert.equal(wrong(latest, now + 48 * 3600e3).length, 3); assert.equal(wrong(new Map(), now).length, 2);
+  assert.equal(wrong(latest, now + 48 * 3600e3).length, 2); assert.equal(wrong(new Map(), now).length, 2);
 });
 test("one issue: opened, changed in place, closed", async () => {
   const calls = []; let open = []; const here = { request: async (method, p, o) => { calls.push([method, o?.body]); return { status: method === "POST" ? 201 : 200, json: open }; } };

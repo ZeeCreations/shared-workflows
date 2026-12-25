@@ -6,6 +6,9 @@ const APP_COPIES = /^(install|next|next\.app|KiD\.17\.app|Web AI Hub\.app|data|d
 module.exports = [
   { prefix: "kid17-upd-", by: "KiD17 scripts/ci-update-test.js", holds: APP_COPIES },
   { prefix: "wah-upd-", by: "Web-AI-Hub scripts/ci-update-test.js", holds: APP_COPIES },
+  { prefix: "cp-smoke-", by: "ControlPerfect scripts/ci-desktop-smoke.js", holds: /^(dist|selftest\.json|home|\.DS_Store)$/ },
+  { prefix: "ps-su-", by: "Perfect-Suite tests/e2e/self-update-test.ts", holds: /^(Programs|data|release|builds|\.DS_Store)$/ },
+  { prefix: "ps-ut-", by: "Perfect-Suite tests/e2e/update-test.ts", holds: /^(Programs|data|release|marker\.json|\.DS_Store)$/ },
   // Copies of app files on their way to a release; the build they came from is not touched.
   { prefix: "feed-", by: "scripts/publish-release.js of KiD17 and Web-AI-Hub", holds: /^(f-[0-9a-f]{64}|update-manifest-[a-z0-9]+-[a-z0-9]+\.json|\.DS_Store)$/ },
 ];
