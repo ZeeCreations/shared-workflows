@@ -1,0 +1,119 @@
+// Release, web and secret route of one program, for the Setup check (Zee hard rule, Dec 24 2026: no program hands Zee a
+// runner, secret, signing key, publish, Master Board or web hosting step). Everything a first release needs must be in
+// place BEFORE the build starts; what is missing here is what used to come up later as a "Needs you" item.
+//   1. Library entry: AI-Vault's software registry lists the app and its manifest can be read.
+//   2. Release route: the manifest's public_repo exists, is public, and the central publisher's App reaches it and the
+//      repo the app stages in. So nobody publishes or deletes a release by hand.
+//   3. Web route: the manifest names a Hosting site in the shared Firebase project (the publisher makes the site and
+//      deploys it), or says that the app is self-hosted. So nobody picks a host.
+//   4. Program-held secrets: the app's workflows use none that the central pipeline already holds.
+// Read-only. Never prints a token or a secret's value.
+"use strict";
+const { stageRepoOf } = require("./publisher");
+const { reach } = require("./app-check");
+
+const VAULT = "arpeggi5150/AI-Vault";
+const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
+const SITE_RE = /^[a-z0-9][a-z0-9-]{4,61}[a-z0-9]$/;
+const FIREBASE_PROJECT = "gen-lang-client-0776257298"; // the project FIREBASE_SERVICE_ACCOUNT deploys to
+const NO_PUBLIC_SITE = new Set(["self-hosted", "read-only"]); // served by the user's own copy, nothing to host
+// What this repo already does for every program: board push, web deploy, signing, publishing, registration.
+const CENTRAL = /MASTER_BOARD|FIREBASE|SIGNING_KEY|NOTION_TOKEN|VAULT_TOKEN|RUNNERS?_TOKEN|PUBLIC_TOKEN|RELEASES?(_TOKEN|_PAT)?$/;
+
+/** Secret names a workflow text uses. Pure. */
+function secretsIn(text) {
+  const code = String(text || "").split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+  return [...new Set([...code.matchAll(/\bsecrets(?:\.|\[\s*['"])([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1].toUpperCase()))].filter((n) => n !== "GITHUB_TOKEN");
+}
+
+/** The workflow files that belong to this app. A repo that builds several apps: only files named after it or naming its
+ *  Vault folder or public repo. Pure. */
+function filesOf(files, { id, m, shared }) {
+  if (!shared) return files;
+  const dir = String(m.vault_path || "").replace(/^\/+|\/+$/g, "");
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const names = [dir, String(m.public_repo || "").split("/")[1]].filter(Boolean).map((s) => new RegExp(`(^|[^A-Za-z0-9-])${esc(s)}([^A-Za-z0-9-]|$)`));
+  return files.filter((f) => f.name === `${id}.yml` || f.name.startsWith(`${id}-`) || names.some((r) => r.test(f.text)));
+}
+
+/** Verdict on program-held secrets. Pure. */
+function secretVerdict(files) {
+  const bad = [], other = new Set();
+  for (const f of files) for (const n of secretsIn(f.text)) (CENTRAL.test(n) ? bad.push(`${n} (${f.name})`) : other.add(n));
+  if (bad.length) return { ok: false, why: `held by the program, but the central pipeline does this: ${bad.join(", ")}` };
+  return { ok: true, why: files.length ? `none the central pipeline holds${other.size ? `; its own: ${[...other].join(", ")}` : ""}` : "no workflows yet" };
+}
+
+/** Verdict on the web route, from the manifest. Pure. */
+function webVerdict(m) {
+  const w = m.web || {};
+  if (NO_PUBLIC_SITE.has(w.kind)) return { ok: true, why: `${w.kind}: nothing to host` };
+  if (!w.firebase_site) return { ok: false, why: `the manifest names no web.firebase_site (standard: a site in ${FIREBASE_PROJECT}; the publisher makes it), or web.kind "self-hosted"` };
+  if (!SITE_RE.test(w.firebase_site)) return { ok: false, why: `web.firebase_site "${w.firebase_site}" is not a Hosting site id` };
+  if (w.firebase_project !== FIREBASE_PROJECT) return { ok: false, why: `web.firebase_project is "${w.firebase_project || ""}"; the publisher deploys only to ${FIREBASE_PROJECT}` };
+  return { ok: true, why: `${w.firebase_site}.web.app, deployed by the publisher` };
+}
+
+/** All rows: [what, ok, why][]. env: ORG_APP_TOKEN (App, ZeeCreations), VAULT_APP_TOKEN (App, AI-Vault). */
+async function routeRows({ app, repo, env, fetchFn = fetch, reachFn = reach }) {
+  const rows = [], add = (what, v) => rows.push([what, v.ok, v.why]);
+  const get = async (url, token, raw) => {
+    const headers = { Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-setup-check", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+    try { const r = await fetchFn(url, { headers }); return { status: r.status, body: r.ok ? (raw ? await r.text() : await r.json()) : null }; } catch (e) { return { status: 0, body: null, why: e.message }; }
+  };
+  const api = (p, token, raw) => get(`https://api.github.com/repos/${p}`, token, raw);
+  const tokenFor = (r) => (r.toLowerCase().startsWith("zeecreations/") ? env.ORG_APP_TOKEN : env.VAULT_APP_TOKEN);
+
+  // 1. Library entry
+  let reg = null, m = null, entry = null;
+  const rr = await api(`${VAULT}/contents/programs/software-registry.json`, env.VAULT_APP_TOKEN, true);
+  try { reg = JSON.parse(rr.body); } catch { /* below */ }
+  if (!Array.isArray(reg?.apps)) { add("library entry", { ok: false, why: `the software registry could not be read (HTTP ${rr.status}): release route unverified` }); return rows; }
+  entry = reg.apps.find((a) => a.id === app);
+  if (!entry) { add("library entry", { ok: false, why: `${app} is not in programs/software-registry.json: add its manifest and entry first` }); return rows; }
+  const mr = await api(`${VAULT}/contents/${String(entry.manifest_path || "").split("/").map(encodeURIComponent).join("/")}`, env.VAULT_APP_TOKEN, true);
+  try { m = JSON.parse(mr.body); } catch { /* below */ }
+  if (!m) { add("library entry", { ok: false, why: `its manifest ${entry.manifest_path || "(none named)"} could not be read (HTTP ${mr.status})` }); return rows; }
+  add("library entry", { ok: true, why: entry.manifest_path });
+
+  // 2. Release route
+  const pub = String(m.public_repo || ""), stage = stageRepoOf(m);
+  const reached = new Map();
+  const canReach = async (r) => {
+    const t = tokenFor(r); if (!t) return "no App token";
+    if (!reached.has(t)) reached.set(t, await reachFn(t).catch((e) => ({ ok: false, why: e.message, repos: [] })));
+    const x = reached.get(t);
+    return x.repos.includes(r.toLowerCase()) ? "" : x.ok ? "the publisher's App is not installed on it" : `the App's repo list could not be read (${x.why})`;
+  };
+  const release = await (async () => {
+    if (!REPO_RE.test(pub)) return "the manifest names no public_repo";
+    if (!stage) return "the manifest names no stage_repo or private_repo";
+    if (stage.toLowerCase() !== repo.toLowerCase()) return `the manifest stages in ${stage}, but the program is built in ${repo}`;
+    const p = await api(pub, tokenFor(pub));
+    if (p.status !== 200) return `${pub} could not be read (HTTP ${p.status}): create it as a public repo`;
+    if (p.body.private !== false) return `${pub} is not public`;
+    for (const r of [pub, stage]) { const why = await canReach(r); if (why) return `${r}: ${why}`; }
+    return "";
+  })();
+  add("release route", release ? { ok: false, why: release } : { ok: true, why: `${stage} -> central publisher -> ${pub}` });
+
+  // 3. Web route
+  add("web route", webVerdict(m));
+
+  // 4. Program-held secrets
+  const token = tokenFor(repo), list = await api(`${repo}/contents/.github/workflows`, token);
+  const known = list.status === 404 ? await api(repo, token) : null; // no folder, or no access to the repo?
+  if (list.status !== 200 && known?.status !== 200) add("program-held secrets", { ok: false, why: `${repo}'s workflows could not be read (HTTP ${list.status}): unverified` });
+  else {
+    const files = []; let miss = "";
+    for (const f of (list.body || []).filter((x) => /\.ya?ml$/.test(x.name))) {
+      const r = await api(`${repo}/contents/.github/workflows/${encodeURIComponent(f.name)}`, token, true);
+      if (r.status === 200) files.push({ name: f.name, text: r.body }); else miss = `${f.name} (HTTP ${r.status})`;
+    }
+    const shared = repo.toLowerCase() === VAULT.toLowerCase();
+    add("program-held secrets", miss ? { ok: false, why: `could not read ${miss}: unverified` } : secretVerdict(filesOf(files, { id: app, m, shared })));
+  }
+  return rows;
+}
+
+module.exports = { secretsIn, filesOf, secretVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

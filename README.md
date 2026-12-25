@@ -262,10 +262,16 @@ workspace, on a GitHub-hosted machine. The log shows only counts, because app re
 
 ## Runner scope and Master Board push (hard rule, Dec 24 2026)
 
-No program asks Zee to register a runner, push a card, or add `MASTER_BOARD_*` secrets. Setup and the Registrar do it:
+No program asks Zee to register a runner, push a card, add or make a secret or signing key, publish or delete a release,
+or choose a web host. Setup, the central publisher and the Registrar do it:
 
 - **Setup**: run the **Setup check** workflow here (`app`, `name`, `repo`, `platforms`). It fails unless a self-hosted
-  runner serves that exact repo for each platform and the program's card landed on the Master Board.
+  runner serves that exact repo for each platform, the release route below is complete, and the program's card landed on
+  the Master Board.
+- **Release route** (`scripts/setup-route.js`, part of the Setup check): the program is in the AI-Vault library; its
+  public repo exists and the publisher's App reaches it; its manifest names a web site in the shared Firebase project
+  (`web.firebase_site`, `web.firebase_project`) or says `web.kind: "self-hosted"`; and its workflows hold no secret that
+  this repo already has (board, Firebase, signing, publishing, Vault, Notion, runners).
 - **Release**: the Registrar checks the same two things. Org repos use the org's runners. A personal-account repo
   (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.
 - **Board**: the token (`MASTER_BOARD_TOKEN`) lives in this repo only, the address in `merge-bot/config.json`. Program
