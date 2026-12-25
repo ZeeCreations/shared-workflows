@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-content-editor",
- "version": "2.1.1",
- "tag": "v2.1.1",
+ "version": "2.1.2",
+ "tag": "v2.1.2",
  "ok": true,
- "why": "Master Board push landed (HTTP 201)",
- "at": "2026-12-25T03:27:13.266Z",
- "run": "51715973619"
+ "why": "Master Board push landed (HTTP 200)",
+ "at": "2026-12-25T09:47:03.415Z",
+ "run": "51764608866"
 }
