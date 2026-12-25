@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 // Runner health check: list the org's self-hosted runners and fail when an
 // expected runner is offline or missing. Read-only.
-// Env: RUNNERS_TOKEN (fine-grained PAT, org Self-hosted runners: Read),
+// Env: RUNNERS_TOKEN (fine-grained PAT, org Self-hosted runners: Read; optional:
+//   without it the check is skipped with a warning, never a failure),
 //   ORG (default ZeeCreations),
 //   EXPECTED_RUNNERS (comma list, default "R7-WIN11,Zees-MacBook-Neo").
 
 async function main() {
   const token = (process.env.RUNNERS_TOKEN || "").trim();
-  if (!token) throw new Error("Missing required env RUNNERS_TOKEN");
+  if (!token) {
+    // A repo the org secret is not granted to must never stop a build or surface an ask to a person.
+    // The runs-on labels still pick the runner; the job just waits if it is down.
+    console.log("::warning title=Runner check skipped::RUNNERS_TOKEN is not available to this repo, so runner health was not checked. The build goes on.");
+    console.log("runner-check.js SKIP — no RUNNERS_TOKEN in this repo.");
+    return;
+  }
   const org = process.env.ORG || "ZeeCreations";
   const expected = (process.env.EXPECTED_RUNNERS || "R7-WIN11,Zees-MacBook-Neo")
     .split(",").map((s) => s.trim()).filter(Boolean);
