@@ -1,0 +1,29 @@
+# Runner label (Zee, Dec 25 2026: "prioritize all heavy work there when its open", the Alienware R9). Gives one of the
+# org's runners the label heavy Windows builds ask for, or takes it off again. Only sm-build, only a name in the list,
+# by hand only. Before adding it: that PC must start a new, unsigned program (README, "Labels").
+name: Runner label
+on:
+  workflow_dispatch:
+    inputs:
+      runner: { description: "Runner", type: choice, options: [Alienware-R9, Alienware-R9-2], required: true }
+      action: { description: "Add or remove sm-build", type: choice, options: [add, remove], default: add }
+permissions:
+  contents: read
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Change the label and read it back
+        env:
+          GH_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+          RUNNER: ${{ inputs.runner }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          O=orgs/ZeeCreations/actions/runners
+          id=$(gh api "$O?per_page=100" --jq ".runners[] | select(.name == \"$RUNNER\") | .id")
+          [ -n "$id" ] || { echo "::error::$RUNNER is not one of the org's runners."; exit 1; }
+          if [ "$ACTION" = add ]; then gh api -X POST "$O/$id/labels" -f 'labels[]=sm-build' --silent
+          else gh api -X DELETE "$O/$id/labels/sm-build" --silent; fi
+          gh api "$O/$id" --jq '"RUNNER \(.name) \(.status) busy=\(.busy) [\([.labels[].name] | join(","))]"' | tee -a "$GITHUB_STEP_SUMMARY"
