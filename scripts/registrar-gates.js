@@ -187,7 +187,7 @@ async function groupAccess(repo, { fetchFn, tokens, cache, runToken = "" }) {
 }
 
 /** The board event for one registration (schema 1.0, facet work). Pure. */
-function registrationEvent({ id, name, version, tag, repo, runId = "local", now = () => new Date().toISOString() }) {
+function registrationEvent({ id, name, version, tag, repo, runId = "local", now = () => new Date().toISOString(), statusLine = "", evidence = null }) {
   return {
     schema_version: "1.0",
     event_id: `registrar-${runId}-${id}-${version}`,
@@ -195,8 +195,8 @@ function registrationEvent({ id, name, version, tag, repo, runId = "local", now 
     facet: "work",
     target: { project_id: `sof-app-${String(id).toLowerCase()}` },
     project: { name: `SOF · ${name || id}` },
-    data: { lane: "done", status_line: `registered v${version} (read back)`.slice(0, 200), waiting_on: "", next_action: "" },
-    evidence: tag && repo ? [{ url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`, label: `${tag}` }] : [],
+    data: { lane: "done", status_line: (statusLine || `registered v${version} (read back)`).slice(0, 200), waiting_on: "", next_action: "" },
+    evidence: evidence || (tag && repo ? [{ url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`, label: `${tag}` }] : []),
   };
 }
 
@@ -225,4 +225,18 @@ function boardOwed(rec, version, { audit = false } = {}) {
   return !(rec.ok && rec.version === version);
 }
 
-module.exports = { personalHint, groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };
+/** An embedded engine (manifest kind "embedded-engine", App Library Protocol §0.1 exception, e.g. Sound Engine Suite)
+ *  ships only inside its host apps: no public -Releases repo, no release, no installer. Its registration is the Vault
+ *  manifest + registry entry, so the Registrar reads those back and owns its Master Board card (Zee Dec 24 2026: the
+ *  board is told centrally, never by hand). → { ok, why, version }. Pure: versionFile is the text of its VERSION file. */
+function embeddedReadBack(m = {}, entry = null, versionFile = null) {
+  if (m.kind !== "embedded-engine") return { ok: false, why: `kind ${m.kind || "(none)"} is not embedded-engine` };
+  const version = String(m.version || "").trim();
+  if (!entry) return { ok: false, why: "no entry in programs/software-registry.json", version };
+  if (!/^\d+\.\d+\.\d+/.test(version)) return { ok: false, why: "manifest has no version", version };
+  if (!Array.isArray(m.hosts) || !m.hosts.length) return { ok: false, why: "manifest names no host app (hosts)", version };
+  if (versionFile !== null && String(versionFile).trim() !== version) return { ok: false, why: `manifest version ${version} is not VERSION ${String(versionFile).trim()}`, version };
+  return { ok: true, why: `embedded engine v${version} in ${m.hosts.join(", ")}`, version };
+}
+
+module.exports = { embeddedReadBack, personalHint, groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };

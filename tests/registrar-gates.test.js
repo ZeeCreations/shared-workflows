@@ -164,3 +164,24 @@ test("an audit of one program pushes the card of a release from before the rule;
   const src = fs.readFileSync(path.join(__dirname, "../scripts/registrar.js"), "utf8");
   assert.match(src, /boardOwed\(readBoardRecord\(outDir, id\), d\.version, \{ audit: audit && !only \}\)/);
 });
+
+test("embedded engine: the Vault registration is read back and its board card is the Registrar's (Sound Engine Suite, Dec 25 2026)", () => {
+  const { embeddedReadBack } = require("../scripts/registrar-gates");
+  const m = { id: "sound-engine-suite", kind: "embedded-engine", version: "0.2.0", hosts: ["tabgarden"], public_repo: null };
+  const e = { id: "sound-engine-suite" };
+  assert.deepStrictEqual(embeddedReadBack(m, e, "0.2.0\n").ok, true);
+  assert.match(embeddedReadBack(m, null, "0.2.0").why, /software-registry/);
+  assert.match(embeddedReadBack({ ...m, hosts: [] }, e, null).why, /host/);
+  assert.match(embeddedReadBack(m, e, "0.3.0").why, /not VERSION 0\.3\.0/);
+  assert.strictEqual(embeddedReadBack({ ...m, kind: "library" }, e, null).ok, false);
+  const ev = registrationEvent({ id: "sound-engine-suite", name: "Sound Engine Suite", version: "0.2.0", tag: "", repo: null, runId: "9", statusLine: "registered v0.2.0 (embedded engine)", evidence: [{ url: "https://x/app-manifest.json", label: "app-manifest.json" }] });
+  assert.strictEqual(ev.target.project_id, "sof-app-sound-engine-suite");
+  assert.strictEqual(ev.data.status_line, "registered v0.2.0 (embedded engine)");
+  assert.strictEqual(ev.evidence[0].label, "app-manifest.json");
+  // Owed until a push for this version lands, also on the daily run (no release run exists to push it).
+  assert.strictEqual(boardOwed(null, "0.2.0"), true);
+  assert.strictEqual(boardOwed({ ok: true, version: "0.2.0" }, "0.2.0"), false);
+  assert.strictEqual(boardOwed({ ok: true, version: "0.2.0" }, "0.3.0"), true);
+  const src = fs.readFileSync(path.join(__dirname, "..", "scripts", "registrar.js"), "utf8");
+  assert.ok(src.indexOf('m.kind === "embedded-engine"') < src.indexOf('if (!REPO_RE.test(String(m.public_repo || ""))) continue;'), "embedded engines are handled before repo-less manifests are skipped");
+});
