@@ -4,13 +4,11 @@ const assert = require("node:assert");
 const { secretsIn, filesOf, secretVerdict, webVerdict, routeRows, FIREBASE_PROJECT } = require("../scripts/setup-route.js");
 
 const manifest = { id: "new-app", private_repo: "ZeeCreations/New-App", public_repo: "ZeeCreations/New-App-Releases", vault_path: "programs/new-app/", web: { firebase_site: "new-app-zee", firebase_project: FIREBASE_PROJECT } };
-const NOTIFY = "jobs:\n  notify:\n    uses: ZeeCreations/shared-workflows/.github/workflows/notify-registrar.yml@main\n    with:\n      app: new-app\n";
 /** A stand-in GitHub. files: { name: text } of the build repo's workflows. */
-const gh = ({ m = manifest, files = {}, notify = NOTIFY, pub = { private: false }, listed = true } = {}) => async (url) => {
+const gh = ({ m = manifest, files = {}, pub = { private: false }, listed = true } = {}) => async (url) => {
   const res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) });
   if (/software-registry\.json$/.test(url)) return res(200, { apps: listed ? [{ id: "new-app", manifest_path: "programs/new-app/app-manifest.json" }] : [] });
   if (/app-manifest\.json$/.test(url)) return res(200, m);
-  if (/raw\.githubusercontent/.test(url)) return notify ? res(200, notify) : res(404, "");
   if (/\/contents\/\.github\/workflows$/.test(url)) return Object.keys(files).length ? res(200, Object.keys(files).map((name) => ({ name }))) : res(404, {});
   const f = /\/workflows\/([^/]+)$/.exec(url); if (f) return res(200, files[f[1]]);
   if (/New-App-Releases$/.test(url)) return pub ? res(200, pub) : res(404, {});
@@ -21,7 +19,7 @@ const run = async (o = {}, repo = "ZeeCreations/New-App") => Object.fromEntries(
 test("a program on the central route passes every row", async () => {
   const r = await run({ files: { "build.yml": "env:\n  T: ${{ secrets.GITHUB_TOKEN }}" } });
   assert.deepStrictEqual(Object.entries(r).filter(([, v]) => !v.ok), []);
-  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "Registrar notice", "web route", "program-held secrets"]);
+  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets"]);
 });
 test("not in the library: says so and stops", async () => {
   const r = await run({ listed: false });
@@ -32,10 +30,6 @@ test("no public repo, a private one, an unreached one and another build repo eac
   assert.match((await run({ pub: { private: true } }))["release route"].why, /not public/);
   assert.match((await run({ reach: ["zeecreations/new-app"] }))["release route"].why, /App is not installed/);
   assert.match((await run({}, "ZeeCreations/Other"))["release route"].why, /built in ZeeCreations\/Other/);
-});
-test("the Registrar notice must be there and name this app", async () => {
-  assert.strictEqual((await run({ notify: "" }))["Registrar notice"].ok, false);
-  assert.strictEqual((await run({ notify: NOTIFY.replace("new-app", "new-app-two") }))["Registrar notice"].ok, false);
 });
 test("web route: shared project or self-hosted, nothing else", () => {
   assert.strictEqual(webVerdict(manifest).ok, true);

@@ -4,10 +4,9 @@
 //   1. Library entry: AI-Vault's software registry lists the app and its manifest can be read.
 //   2. Release route: the manifest's public_repo exists, is public, and the central publisher's App reaches it and the
 //      repo the app stages in. So nobody publishes or deletes a release by hand.
-//   3. Registrar notice: the public repo tells the Registrar about each release (notify-registrar.yml).
-//   4. Web route: the manifest names a Hosting site in the shared Firebase project (the publisher makes the site and
+//   3. Web route: the manifest names a Hosting site in the shared Firebase project (the publisher makes the site and
 //      deploys it), or says that the app is self-hosted. So nobody picks a host.
-//   5. Program-held secrets: the app's workflows use none that the central pipeline already holds.
+//   4. Program-held secrets: the app's workflows use none that the central pipeline already holds.
 // Read-only. Never prints a token or a secret's value.
 "use strict";
 const { stageRepoOf } = require("./publisher");
@@ -98,17 +97,10 @@ async function routeRows({ app, repo, env, fetchFn = fetch, reachFn = reach }) {
   })();
   add("release route", release ? { ok: false, why: release } : { ok: true, why: `${stage} -> central publisher -> ${pub}` });
 
-  // 3. Registrar notice
-  if (REPO_RE.test(pub)) {
-    const n = await get(`https://raw.githubusercontent.com/${pub}/HEAD/.github/workflows/notify-registrar.yml`, "", true);
-    const ok = /shared-workflows\/\.github\/workflows\/notify-registrar\.yml@/.test(n.body || "") && new RegExp(`(^|[^a-z0-9-])${app}([^a-z0-9-]|$)`).test(n.body);
-    add("Registrar notice", ok ? { ok, why: "notify-registrar.yml names this app" } : { ok, why: n.body ? `notify-registrar.yml in ${pub} does not call the Registrar for ${app}` : `${pub} has no notify-registrar.yml (HTTP ${n.status}): copy it from ZeeCreations/BurstShot-Releases` });
-  }
-
-  // 4. Web route
+  // 3. Web route
   add("web route", webVerdict(m));
 
-  // 5. Program-held secrets
+  // 4. Program-held secrets
   const token = tokenFor(repo), list = await api(`${repo}/contents/.github/workflows`, token);
   const known = list.status === 404 ? await api(repo, token) : null; // no folder, or no access to the repo?
   if (list.status !== 200 && known?.status !== 200) add("program-held secrets", { ok: false, why: `${repo}'s workflows could not be read (HTTP ${list.status}): unverified` });
