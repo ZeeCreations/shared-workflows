@@ -10,6 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const { assetList, checkDownloads, releaseUrls, downloadKey } = require("./manifest-downloads");
+const { APP_KINDS, NOT_INSTALLED_KINDS, kindOk } = require("./app-kinds");
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -102,6 +103,7 @@ async function main() {
     manifest = readJson(manifestPath);
   } catch { /* missing */ }
   check(!!manifest, "manifest exists", manifestPath);
+  if (manifest) check(kindOk(manifest.kind), "manifest kind is a Software Manager kind", `manifest=${manifest.kind ?? "(none)"} allowed=${APP_KINDS.concat(NOT_INSTALLED_KINDS).join("|")}`);
   if (manifest && !sourceVersioned) check(manifest.version === version, "manifest version", `manifest=${manifest.version} expected=${version}`);
   if (manifest && sourceVersioned) {
     const r = manifest.registered || {};
