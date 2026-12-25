@@ -1,0 +1,18 @@
+{
+ "app": "kami-garden-menu-editor",
+ "tag": "kami-garden-menu-editor-v0.2.0",
+ "version": "0.2.0",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51850408021",
+ "at": "2026-12-25T21:29:47.684Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "kami-garden-menu-editor",
+   "tag": "kami-garden-menu-editor-v0.2.0",
+   "reason": "release kami-garden-menu-editor-v0.2.0 is not public in ZeeCreations/Kami-Garden-Menu-Editor-Releases"
+  }
+ ],
+ "published": []
+}
