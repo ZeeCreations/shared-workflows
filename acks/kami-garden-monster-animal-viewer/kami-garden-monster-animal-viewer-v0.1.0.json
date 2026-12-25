@@ -1,0 +1,12 @@
+{
+ "app": "kami-garden-monster-animal-viewer",
+ "tag": "kami-garden-monster-animal-viewer-v0.1.0",
+ "version": "0.1.0",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51865909442",
+ "at": "2026-12-25T23:45:28.721Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "kami-garden-monster-animal-viewer-v0.1.0"
+ ]
+}
