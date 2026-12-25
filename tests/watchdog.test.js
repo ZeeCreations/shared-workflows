@@ -84,3 +84,10 @@ test("a quick look runs every 2 minutes between the full ones, also after one fa
   await main({ e: { ROUNDS: "2" }, look1: async () => { did.push("full"); return { active: ["o/app"] }; }, look2: async (_e, s) => { did.push(s.active[0]); throw new Error("x"); }, wait: async (ms) => did.push(ms / 60000) });
   assert.deepStrictEqual(did, ["full", 2, "o/app", 2, "o/app", 2, "o/app", 2, "o/app", 2, "full"]);
 });
+
+test("a quick look reads the jobs of main-branch runs only", async () => {
+  const calls = [];
+  const gh = { request: async (_m, p) => { calls.push(p); return { status: 200, json: p.includes("/jobs") ? { jobs: [{ name: "registered / await-registration", status: "queued", created_at: T }] } : { workflow_runs: p.includes("queued") ? [] : [{ id: 1, head_branch: "main" }, { id: 2, head_branch: "claude/x" }] } }; } };
+  assert.deepStrictEqual(await waitingIn({ gh, name: "o/app", home: "my-app", branch: "main" }), [{ app: "my-app", since: T }]);
+  assert.deepStrictEqual(calls.filter((c) => c.includes("/jobs")), ["/repos/o/app/actions/runs/1/jobs?per_page=100"]);
+});

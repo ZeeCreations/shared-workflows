@@ -69,11 +69,11 @@ async function startRegistrar({ owed, here, repo, log = console.log }) {
   return started;
 }
 /** The releases of one repo that wait for the Registrar (AI-Vault: a personal account, so not in the App's list above; and
- *  the quick looks). */
-async function waitingIn({ gh, name, home = "" }) {
+ *  the quick looks, which read only the runs of one branch). */
+async function waitingIn({ gh, name, home = "", branch = "" }) {
   const runs = new Map(); const owed = [];
   const get = async (path) => { const r = await gh.request("GET", `/repos/${name}/actions/${path}`); if (r.status !== 200) throw new Error(`${name}: ${path.split("?")[0]} could not be read: HTTP ${r.status}`); return r.json; };
-  for (const st of ["in_progress", "queued"]) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) runs.set(r.id, r);
+  for (const st of ["in_progress", "queued"]) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) if (!branch || r.head_branch === branch) runs.set(r.id, r);
   for (const run of runs.values()) for (const j of (await get(`runs/${run.id}/jobs?per_page=100`)).jobs) { const app = waitsFor(j, home); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
   return owed;
 }
@@ -91,7 +91,7 @@ async function scan({ gh, now = Date.now(), log = console.log, home = new Map() 
   for (const repo of list.filter((r) => !r.archived && !r.disabled && now - Date.parse(r.pushed_at) < 14 * 24 * 60 * MIN)) {
     const name = repo.full_name; const runs = [];
     for (const st of ["in_progress", "queued"]) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
-    if (runs.length) active.push(name);
+    const main = repo.default_branch || "main"; if (runs.some((r) => r.head_branch === main)) active.push({ name, branch: main });
     const past = new Map();
     for (const run of new Map(runs.map((r) => [r.id, { ...r, name: publicName(repo, r) }])).values()) {
       live++; const jr = await gh.request("GET", `/repos/${name}/actions/runs/${run.id}/jobs?per_page=100`); if (jr.status !== 200) { blind.push(`${name} run ${run.id}`); continue; }
@@ -133,12 +133,13 @@ async function once(e) {
   console.log(await report({ found, busy, here, repo: e.GITHUB_REPOSITORY, run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` }));
   return { home, active };
 }
-/** Between two full looks: only for releases that wait for the Registrar, and only in the repos that had a run at the last
- *  full look (a release builds for longer than that before it waits). A build machine is held while a release waits. */
+/** Between two full looks: only for releases that wait for the Registrar, and only on the main branch of repos that
+ *  had a run there at the last full look (a release builds for longer than that before it waits; pull requests never release,
+ *  so reading them would only use up the App's hourly calls). A build machine is held while a release waits. */
 async function quick(e, { home, active }) {
   const watch = client(e.WATCH_TOKEN), owed = [];
-  const places = active.map((name) => ({ gh: watch, name, home: home.get(name.toLowerCase()) }));
-  if (e.VAULT_WATCH_TOKEN) places.push({ gh: client(e.VAULT_WATCH_TOKEN), name: VAULT });
+  const places = active.map((r) => ({ ...r, gh: watch, home: home.get(r.name.toLowerCase()) }));
+  if (e.VAULT_WATCH_TOKEN) places.push({ gh: client(e.VAULT_WATCH_TOKEN), name: VAULT, branch: "main" });
   for (const p of places) try { owed.push(...await waitingIn(p)); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
   await startRegistrar({ owed, here: client(e.GITHUB_TOKEN), repo: e.GITHUB_REPOSITORY });
 }
