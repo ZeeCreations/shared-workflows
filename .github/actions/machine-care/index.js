@@ -1,0 +1,93 @@
+"use strict";
+// machine-care (see action.yml). No dependencies.
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const RULES = require("./rules.js");
+
+const HOUR = 3600e3, REST = 7 * HOUR; // GitHub stops a job after 6 hours, so 7 quiet hours is no running job
+const gb = (n) => Math.round(n / 1e8) / 10;
+const freeOf = (dir) => { const s = fs.statfsSync(dir); return s.bavail * s.bsize; };
+
+/** The system temp folders of the account the runner works under. A job's own TEMP may point elsewhere. */
+function tempRoots(env = process.env, platform = process.platform) {
+  const all = [os.tmpdir()];
+  if (platform === "win32") { if (env.LOCALAPPDATA) all.push(path.join(env.LOCALAPPDATA, "Temp")); }
+  else {
+    all.push("/tmp");
+    if (platform === "darwin") { try { all.push(execFileSync("/usr/bin/getconf", ["DARWIN_USER_TEMP_DIR"], { encoding: "utf8" }).trim()); } catch { /* the others */ } }
+  }
+  const real = all.map((d) => { try { return fs.realpathSync(d); } catch { return null; } });
+  return [...new Set(real.filter(Boolean))];
+}
+
+/** Why this folder has to stay, or "" when it may go. */
+function keepReason(dir, rule, now) {
+  const st = fs.lstatSync(dir);
+  if (!st.isDirectory()) return "not a folder"; // lstat: a link is not followed
+  if (typeof process.getuid === "function" && st.uid !== process.getuid()) return "another account's";
+  const names = fs.readdirSync(dir), odd = names.find((n) => !rule.holds.test(n));
+  if (odd !== undefined) return "holds something its test does not make";
+  let last = Math.max(st.mtimeMs, st.ctimeMs);
+  for (const n of names) { const s = fs.lstatSync(path.join(dir, n)); last = Math.max(last, s.mtimeMs, s.ctimeMs); }
+  return now - last < REST ? "changed in the last 7 hours" : "";
+}
+
+/** Known leftovers in one temp folder: [{ dir, rule, keep }]. A name must be the prefix plus mkdtemp's six characters. */
+function find(root, now, rules = RULES) {
+  const out = [];
+  let names = []; try { names = fs.readdirSync(root); } catch { return out; }
+  for (const n of names) {
+    const rule = rules.find((r) => n.startsWith(r.prefix) && /^[A-Za-z0-9]{6}$/.test(n.slice(r.prefix.length)));
+    if (!rule) continue;
+    const dir = path.join(root, n);
+    try { out.push({ dir, rule, keep: keepReason(dir, rule, now) }); } catch { /* gone meanwhile: another runner on this machine */ }
+  }
+  return out;
+}
+
+/** Size of a folder, until the time is up. */
+function sizeOf(dir, until) {
+  let sum = 0; const todo = [dir];
+  while (todo.length && Date.now() < until) {
+    const d = todo.pop(); let list = []; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { continue; }
+    for (const e of list) { const p = path.join(d, e.name); if (e.isDirectory()) todo.push(p); else { try { sum += fs.lstatSync(p).size; } catch { /* gone */ } } }
+  }
+  return { sum, whole: !todo.length };
+}
+
+/** For report mode: what fills the temp folders and the runner's work folder, biggest first. */
+function biggest(roots, log, budget = 90e3) {
+  const until = Date.now() + budget, sums = new Map(); let whole = true;
+  for (const root of roots) {
+    let list = []; try { list = fs.readdirSync(root, { withFileTypes: true }); } catch { continue; }
+    for (const e of list) {
+      if (!e.isDirectory()) continue;
+      const r = sizeOf(path.join(root, e.name), until); whole = whole && r.whole;
+      const key = path.join(root, e.name.replace(/[-.][A-Za-z0-9]{6}$/, "-*")), was = sums.get(key) || { n: 0, sum: 0 };
+      sums.set(key, { n: was.n + 1, sum: was.sum + r.sum });
+    }
+  }
+  for (const [k, v] of [...sums].sort((a, b) => b[1].sum - a[1].sum).slice(0, 25)) log(`  ${gb(v.sum)} GB in ${v.n}: ${k}`);
+  if (!whole) log("  (time ran out: the real sizes are bigger)");
+}
+
+function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free = freeOf, rules = RULES, log = console.log } = {}) {
+  const clean = (env.INPUT_MODE || "clean") !== "report", low = Number(env["INPUT_LOW-GB"]) || 15;
+  const disk = env.RUNNER_WORKSPACE || os.homedir(), before = free(disk);
+  const found = roots.flatMap((r) => find(r, now, rules)); let removed = 0, kept = 0;
+  for (const f of found) {
+    if (f.keep || !clean) { kept++; log(`${f.keep ? "left" : "could go"}: ${f.dir}${f.keep ? ` (${f.keep})` : ""}, made by ${f.rule.by}`); continue; }
+    try { fs.rmSync(f.dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); removed++; log(`removed: ${f.dir}, made by ${f.rule.by}`); }
+    catch (e) { kept++; log(`left: ${f.dir} (${e.code || e.message})`); }
+  }
+  if (!clean) biggest([...roots, ...(env.RUNNER_WORKSPACE ? [path.dirname(env.RUNNER_WORKSPACE)] : [])], log);
+  const after = free(disk);
+  const report = { machine: env.RUNNER_NAME || os.hostname(), at: new Date(now).toISOString(), free_gb: gb(after), freed_gb: Math.max(0, gb(after - before)), removed, kept, low: after < low * 1e9 };
+  log(`MACHINE-CARE ${JSON.stringify(report)}`); // disk-alert.js reads this line
+  if (report.low) log(`::warning title=Low disk space::${report.machine} has ${report.free_gb} GB free after cleaning up`);
+  if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `free-gb=${report.free_gb}\n`);
+  return report;
+}
+
+module.exports = { run, find, tempRoots };
+if (require.main === module) { try { run(); } catch (e) { console.log(`::warning title=machine-care::${e.message}`); } }

@@ -1,0 +1,20 @@
+# machine-care: keeps a build machine's disk free, and says so when it isn't (Zee hard rule Dec 24 2026: nobody clears a
+# disk by hand). Removes test folders that a stopped job left in the system temp folder, then reports the free space.
+#
+# job-temp starts it, so a program that has job-temp needs nothing else. machine-care.yml in Batcave-Security-AI also
+# runs it every 6 hours, and disk-alert.yml here reads those reports.
+#
+# What may be removed is fixed in rules.js: only a folder whose name AND contents are those of a known test, and only
+# when nothing in it changed for 7 hours (a job lasts 6 at most). Everything else stays.
+# A JavaScript action on purpose: the runner brings its own Node, so it needs no setup-node, Git Bash or PowerShell file.
+# It never fails a job.
+name: machine-care
+description: Removes known test leftovers from this build machine and reports its free disk space
+inputs:
+  mode: { description: "clean, or report (removes nothing and lists what is there)", required: false, default: clean }
+  low-gb: { description: "Below this many GB free the machine counts as low", required: false, default: "15" }
+outputs:
+  free-gb: { description: "GB free afterwards" }
+runs:
+  using: node24
+  main: index.js

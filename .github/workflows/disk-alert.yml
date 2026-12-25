@@ -1,0 +1,44 @@
+# Disk alert (Zee Dec 24 2026): every 3 hours, on GitHub's own machine, reads what machine-care reported and keeps one
+# issue about build machines that are low on disk. See scripts/disk-alert.js.
+name: Disk alert
+on:
+  schedule:
+    - cron: "43 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry: { description: "Only show, change no issue", type: boolean, default: false }
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: disk-alert
+  cancel-in-progress: false
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
+        run: bash scripts/app-key.sh
+      - name: App token that can only read runs
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: Batcave-Security-AI
+          permission-actions: read
+          permission-metadata: read
+      - name: Read the reports
+        env:
+          WATCH_TOKEN: ${{ steps.app.outputs.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY: ${{ inputs.dry == true }}
+        run: node scripts/disk-alert.js
