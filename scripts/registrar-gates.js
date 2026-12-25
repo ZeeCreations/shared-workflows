@@ -21,6 +21,14 @@ function buildRepoOf(m = {}) {
   return REPO_RE.test(r) ? r : "";
 }
 
+/** A personal-account build repo other than AI-Vault: the pipeline's tokens can't read it, and its publisher can't write
+ *  its Releases repo, so setup fails until the repos are in the org (Systems Buddy, Dec 25 2026). Pure. */
+function personalHint(repo) {
+  const [owner] = String(repo).split("/");
+  if (owner.toLowerCase() === ORG.toLowerCase() || /^arpeggi5150\/AI-Vault$/i.test(repo)) return "";
+  return `. ${repo} is a personal-account repo: the central pipeline (runners, publisher, Registrar, board) serves ${ORG} repos and arpeggi5150/AI-Vault only, so move it and its -Releases repo into ${ORG} (AI-Vault app-library/LAUNCH-PROGRAM-WORKFLOW.md, Step 1)`;
+}
+
 /** Online / idle runners from GitHub's runner list (the ones a repo's jobs can use). Pure. */
 function runnerStateOf(runners = []) {
   const list = (Array.isArray(runners) ? runners : []).map((r) => ({ name: String(r?.name || ""), status: String(r?.status || ""), busy: !!r?.busy, labels: (r?.labels || []).map((l) => String(l?.name || l)) }));
@@ -113,7 +121,7 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
     const key = `jobs ${repo} ${want.join()}`;
     let proof = cache.get(key), err = "";
     if (!proof) for (const token of tokens) { try { proof = await proveByJobs(repo, want, { fetchFn, token, now }); cache.set(key, proof); break; } catch (e) { err = e.message; } }
-    if (!proof) return { ok: false, repo, scope, why: `${list.why}, and its jobs could not be read (${err}): runner scope unverified` };
+    if (!proof) return { ok: false, repo, scope, why: `${list.why}, and its jobs could not be read (${err}): runner scope unverified${personalHint(repo)}` };
     for (const p of want) {
       const x = proof[p];
       out[p] = x ? { ok: true, why: `${LABEL[p]}: ${x.name} ${x.now ? "is running a job of this repo now" : `finished a job of this repo at ${new Date(x.at).toISOString()}`}` } : { ok: false, why: `${LABEL[p]}: no self-hosted runner took a job of ${repo} in the last 24 hours` };
@@ -211,4 +219,4 @@ function boardOwed(rec, version, { audit = false } = {}) {
   return !(rec.ok && rec.version === version);
 }
 
-module.exports = { groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };
+module.exports = { personalHint, groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };

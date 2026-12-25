@@ -141,3 +141,12 @@ test("runner group access: a public repo is not served by a group that refuses p
   const orphan = await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: async (u) => (/runner-groups\?/.test(u) ? res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: true }] }) : /runner-groups\/1\/runners/.test(u) ? res(200, { runners: [] }) : /repos\/[^/]+\/[^/]+$/.test(u) ? res(200, { private: true }) : noId()), env: { RUNNERS_TOKEN: "x" } });
   assert.strictEqual(orphan.ok, false); assert.match(orphan.why, /in no runner group/);
 });
+
+test("runner scope: a personal repo the pipeline can't read says to move it into the org", async () => {
+  const { personalHint } = require("../scripts/registrar-gates");
+  assert.strictEqual(personalHint("arpeggi5150/AI-Vault"), "");
+  assert.strictEqual(personalHint("ZeeCreations/Brain-Garden"), "");
+  assert.match(personalHint("arpeggi5150/Systems-Buddy"), /personal-account repo: .*move it and its -Releases repo into ZeeCreations/);
+  const r = await runnerScope({ private_repo: "arpeggi5150/Systems-Buddy" }, { fetchFn: async () => ({ ok: false, status: 404, json: async () => ({}) }), env: { VAULT_TOKEN: "t" } });
+  assert.strictEqual(r.ok, false); assert.match(r.why, /HTTP 404.*personal-account repo/);
+});
