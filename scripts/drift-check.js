@@ -10,6 +10,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { installersOf } = require("./registrar");
 
 const NOTION_VERSION = "2022-06-28";
 const PROJECTS_DB = process.env.PROJECTS_DB_ID || "a82389c5-a5a5-40a5-a165-3031ee325189";
@@ -131,10 +132,13 @@ async function main() {
           gaps.push(`**${name}**: Projects says "Public build live" but no release v${version} exists in ${publicRepo}.`);
         }
       } else {
-        for (const [platform, prop, ext] of [["windows", "Download Windows", ".exe"], ["macos", "Download Mac", ".dmg"]]) {
+        // The Registrar's own choice, so a portable zip counts and a delta file (windows-CharacterBuilder.exe) never does.
+        const picked = installersOf(assets, version, { zips: true });
+        for (const [platform, prop] of [["windows", "Download Windows"], ["macos", "Download Mac"]]) {
           if (!platforms.includes(platform)) continue;
-          const asset = assets.find((a) => a.name.endsWith(ext));
-          if (!asset) { notes.push(`**${name}**: release v${version} has no ${ext} asset.`); continue; }
+          const file = picked.find((i) => i.platform === platform)?.asset_name.split("{version}").join(version);
+          const asset = assets.find((a) => a.name === file);
+          if (!asset) { notes.push(`**${name}**: release v${version} has no ${platform} download.`); continue; }
           const rowUrl = plainText(arow.properties[prop]);
           if (!rowUrl) gaps.push(`**${name}**: Apps row ${prop} is empty, but the release has ${asset.name}. Set it to ${asset.url}`);
           else if (rowUrl !== asset.url) gaps.push(`**${name}**: Apps row ${prop} is ${rowUrl}, expected ${asset.url}`);
