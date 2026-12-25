@@ -1,0 +1,18 @@
+{
+ "app": "kami-garden-asset-builder",
+ "tag": "kami-garden-asset-builder-v0.2.0",
+ "version": "0.2.0",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51829722451",
+ "at": "2026-12-25T18:34:25.576Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "kami-garden-asset-builder",
+   "tag": "kami-garden-asset-builder-v0.2.0",
+   "reason": "release kami-garden-asset-builder-v0.2.0 is not public in ZeeCreations/Kami-Garden-Asset-Builder-Releases"
+  }
+ ],
+ "published": []
+}
