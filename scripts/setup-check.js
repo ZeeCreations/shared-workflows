@@ -35,7 +35,7 @@ async function check({ app, name, repo, platforms, note = "", board = true, env,
   if (!buildRepoOf({ private_repo: repo })) return { ok: false, rows: [["input", false, `bad repo "${repo}"`]] };
   const want = platformsOf(String(platforms || "windows,macos").split(",").map((s) => s.trim()));
   if (!want.length) return { ok: false, rows: [["input", false, `no platform in "${platforms}" (windows, macos)`]] };
-  const rows = [], s = await runnerScope({ private_repo: repo }, { platforms: want, fetchFn, env });
+  const rows = [], s = await runnerScope({ id: app, private_repo: repo }, { platforms: want, fetchFn, env });
   if (s.platforms) for (const p of want) rows.push([`runner scope, ${p}`, s.platforms[p].ok, s.platforms[p].why]);
   else rows.push(["runner scope", false, s.why]);
   rows.push(...(await route({ app, repo, env, fetchFn, runners: s.runners })));

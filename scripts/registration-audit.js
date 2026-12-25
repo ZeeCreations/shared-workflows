@@ -85,7 +85,7 @@ async function main() {
   for (const a of apps) perRepo.set(a.build.toLowerCase(), (perRepo.get(a.build.toLowerCase()) || 0) + 1);
   const cache = new Map(), scopeCache = new Map();
   let boardUrl = process.env.MASTER_BOARD_URL || ""; if (!boardUrl) try { boardUrl = require("../merge-bot/config.json").board?.target || ""; } catch { /* none */ }
-  const scopeEnv = { RUNNERS_TOKEN: process.env.RUNNERS_TOKEN, VAULT_APP_TOKEN: process.env.VAULT_REPO_TOKEN };
+  const scopeEnv = { RUNNERS_TOKEN: process.env.RUNNERS_TOKEN, VAULT_APP_TOKEN: process.env.VAULT_REPO_TOKEN, ORG_APP_TOKEN: process.env.APP_TOKEN };
   const rows = [];
   for (const a of apps) {
     const row = { id: a.id, step: null, registration: null, sm: null };
@@ -109,7 +109,7 @@ async function main() {
     else if (ar?.version) { const v = registeredIn(sm, a.id, ar.version); row.sm = { ok: v.ok, why: v.words }; }
     else row.sm = { ok: false, why: `listed at ${smApp.manifest?.version}, release ${smApp.release.tag_name}, registration not proven` };
     // 4 + 5. The two gates of the Registrar, for every program (not only the ones that release today).
-    const sc = await runnerScope({ private_repo: a.build }, { platforms: a.m.platforms, env: scopeEnv, cache: scopeCache });
+    const sc = await runnerScope({ id: a.id, public_repo: a.m.public_repo, private_repo: a.build }, { platforms: a.m.platforms, env: scopeEnv, cache: scopeCache });
     row.runners = { ok: sc.ok, why: sc.why };
     row.board = boardVerdict(readBoardRecord(process.env.OUT_DIR || "out", a.id), { url: boardUrl, token: process.env.MASTER_BOARD_TOKEN });
     rows.push(row);
