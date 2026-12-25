@@ -13,10 +13,23 @@ case "$MODE" in
   restore)
     if [ -d "$D/data" ] && ! whole "$TARGET" "$D/data"; then echo "runner-cache: what was kept for $KEY was never finished, so it is thrown away"; rm -rf "$D"; fi
     if [ -d "$D/data" ]; then
-      rm -rf "$TARGET" && mkdir -p "$(dirname "$TARGET")" && mv "$D/data" "$TARGET" && touch "$D"
-      echo "hit=true" >> "$GITHUB_OUTPUT"
-      echo "runner-cache: HIT $KEY — restored $TARGET from this runner's disk ($ROOT) in $(( $(date +%s) - t0 )) s; nothing downloaded"
-      echo "::notice title=runner-cache restore::hit, $(( $(date +%s) - t0 )) s from local disk, 0 bytes downloaded ($KEY)"
+      # A hit is said only once the folder is really there. Windows can refuse the move for a moment ("Permission denied",
+      # Dec 24 2026 on R7: something had a file open); the job was told "hit", skipped npm ci and ran with no node_modules.
+      ok=""
+      for i in 1 2 3 4 5; do
+        rm -rf "$TARGET" && mkdir -p "$(dirname "$TARGET")" && mv "$D/data" "$TARGET" && [ -d "$TARGET" ] && { ok=1; break; }
+        [ "$i" = 5 ] || sleep "${RUNNER_CACHE_WAIT:-3}"
+      done
+      if [ -n "$ok" ]; then
+        touch "$D"
+        echo "hit=true" >> "$GITHUB_OUTPUT"
+        echo "runner-cache: HIT $KEY — restored $TARGET from this runner's disk ($ROOT) in $(( $(date +%s) - t0 )) s; nothing downloaded"
+        echo "::notice title=runner-cache restore::hit, $(( $(date +%s) - t0 )) s from local disk, 0 bytes downloaded ($KEY)"
+      else
+        rm -rf "$TARGET"
+        echo "hit=false" >> "$GITHUB_OUTPUT"
+        echo "::warning title=runner-cache restore::$KEY is on this runner, but it could not be moved into place (5 tries), so this counts as a miss"
+      fi
     else
       echo "hit=false" >> "$GITHUB_OUTPUT"
       echo "runner-cache: miss $KEY (not on this runner yet)"
