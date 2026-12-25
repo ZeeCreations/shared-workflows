@@ -134,4 +134,10 @@ test("runner group access: a public repo is not served by a group that refuses p
   const tokenOnly = async (u, o) => { sent.push(o.headers.Authorization); if (/runner-groups\?/.test(u)) return res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: false }] }); if (/repos\/[^/]+\/[^/]+$/.test(u)) return o.headers.Authorization ? res(200, { private: false }) : res(401, {}); return list(); };
   const viaToken = await runnerScope({ private_repo: "ZeeCreations/shared-workflows" }, { fetchFn: tokenOnly, env: { RUNNERS_TOKEN: "x" } });
   assert.match(viaToken.why, /does not allow public repositories/); assert.ok(!sent.includes("Bearer "), "never an empty bearer");
+  // Setup check run 51729583621: the org runner list has no runner_group_id; the group's own list places the runner.
+  const noId = async () => res(200, { runners: [{ name: "LuisV-PC", status: "online", busy: false, labels: [{ name: "Windows" }] }] });
+  const placed = await runnerScope({ private_repo: "ZeeCreations/shared-workflows" }, { fetchFn: withGroups(noId, { allowsPublic: false, isPrivate: false }), env: { RUNNERS_TOKEN: "x" } });
+  assert.strictEqual(placed.ok, false); assert.match(placed.why, /does not allow public repositories/);
+  const orphan = await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: async (u) => (/runner-groups\?/.test(u) ? res(200, { runner_groups: [{ id: 1, name: "Default", visibility: "all", allows_public_repositories: true }] }) : /runner-groups\/1\/runners/.test(u) ? res(200, { runners: [] }) : /repos\/[^/]+\/[^/]+$/.test(u) ? res(200, { private: true }) : noId()), env: { RUNNERS_TOKEN: "x" } });
+  assert.strictEqual(orphan.ok, false); assert.match(orphan.why, /in no runner group/);
 });
