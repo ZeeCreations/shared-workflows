@@ -19,7 +19,7 @@ const run = async (o = {}, repo = "ZeeCreations/New-App") => Object.fromEntries(
 test("a program on the central route passes every row", async () => {
   const r = await run({ files: { "build.yml": "env:\n  T: ${{ secrets.GITHUB_TOKEN }}" } });
   assert.deepStrictEqual(Object.entries(r).filter(([, v]) => !v.ok), []);
-  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk"]);
+  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk", "Windows shell"]);
 });
 test("not in the library: says so and stops", async () => {
   const r = await run({ listed: false });
@@ -82,4 +82,40 @@ test("the runner list reaches the label row", async () => {
   const text = "jobs:\n  a:\n    runs-on: [self-hosted, Windows, sm-build]\n";
   const rows = await routeRows({ app: "new-app", repo: "ZeeCreations/New-App", env: { ORG_APP_TOKEN: "o", VAULT_APP_TOKEN: "v" }, runners: [], fetchFn: gh({ files: { "b.yml": text } }), reachFn: async () => ({ ok: true, repos: ["zeecreations/new-app", "zeecreations/new-app-releases"] }) });
   assert.deepEqual(rows.at(-1).slice(0, 2), ["build labels", false]);
+});
+
+test("a Windows job on PowerShell 7 is named; Windows PowerShell, Mac and Linux jobs pass", () => {
+  const { pwshJobs, shellVerdict } = require("../scripts/setup-route");
+  const text = [
+    "jobs:",
+    "  win:",
+    "    runs-on: [self-hosted, Windows]",
+    "    defaults:",
+    "      run:",
+    "        shell: pwsh",
+    "    steps: []",
+    "  win-ok:",
+    "    runs-on: [self-hosted, Windows]",
+    "    defaults:",
+    "      run:",
+    "        shell: powershell",
+    "    steps: []",
+    "  win-list:",
+    "    runs-on:",
+    "      - self-hosted",
+    "      - Windows",
+    "    steps:",
+    "      - run: node -v",
+    "        shell: pwsh",
+    "  mac:",
+    "    runs-on: [self-hosted, macOS]",
+    "    steps:",
+    "      - run: node -v",
+    "        shell: pwsh",
+  ].join("\n");
+  assert.deepEqual(pwshJobs(text), ["win", "win-list"]);
+  assert.match(shellVerdict([{ name: "release.yml", text }]).why, /win \(release\.yml\), win-list \(release\.yml\)/);
+  const top = ["defaults:", "  run:", "    shell: pwsh", "jobs:", "  build:", "    runs-on: windows-latest", "    steps: []"].join("\n");
+  assert.deepEqual(pwshJobs(top), ["build"]);
+  assert.equal(shellVerdict([]).ok, true);
 });
