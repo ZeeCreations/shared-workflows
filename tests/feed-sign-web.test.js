@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const zlib = require("node:zlib");
 const { signer, verify, checkFeed, earlierTags } = require("../scripts/feed-sign.js");
 const { readZip, hostingConfig, target, deploy } = require("../scripts/web-deploy.js");
-const { publishOne } = require("../scripts/publisher.js");
+const { publishOne, signOnly } = require("../scripts/publisher.js");
 
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const file = (name, data) => { const buf = Buffer.isBuffer(data) ? data : Buffer.from(data); return { name, buf, size: buf.length, sha256: sha(buf) }; };
@@ -125,6 +125,22 @@ test("publishOne + sign: no key → nothing published; a staged .sig or a bad fe
   f = fakeGitHub(); rel = f.stage("Z/App", "v1.0.0", [...other.blobs, other.feed]);
   await assert.rejects(publishOne(f.gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready: { tag: "v1.0.0", files: [...other.blobs, other.feed].map(meta), sign: [other.feed.name] }, dry: false, log: () => {}, get: f.publicGet, signer: signer(SEED) }), /names app someone-else/);
   assert.ok(!f.gh.calls.some((c) => c.startsWith("PATCH")), "never published");
+});
+
+test("sign_only: the signature goes back onto the stage, nothing is published, and a second run changes nothing", async () => {
+  const { blobs: bl, feed } = feedRelease();
+  const files = [...bl, feed], ready = { tag: "v1.0.0", files: files.map(meta), last: [feed.name], sign: [feed.name], sign_only: true };
+  const f = fakeGitHub(), rel = f.stage("Z/App", "v1.0.0", files), s = signer(SEED);
+  const go = (more = {}) => signOnly(f.gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready, dry: false, log: () => {}, signer: s, ...more });
+  await assert.rejects(go({ signer: null }), /UPDATE_SIGNING_KEY/);
+  await go(); await go();
+  assert.deepStrictEqual(f.gh.calls.filter((c) => /^(UPLOAD|PATCH|POST|DELETE)/.test(c)), [`UPLOAD ${feed.name}.sig`]);
+  const sig = f.repos["Z/App"][0].assets.find((a) => a.name === `${feed.name}.sig`);
+  assert.ok(verify(feed.buf, f.blobs.get(sig.id).toString(), s.publicKey));
+  assert.strictEqual(f.repos["Z/App-Releases"].length, 0);
+  sig.digest = "sha256:" + "0".repeat(64); await go(); // a signature of another stage is replaced
+  assert.strictEqual(f.repos["Z/App"][0].assets.filter((a) => a.name === `${feed.name}.sig`).length, 1);
+  await assert.rejects(go({ id: "other" }), /names app app/);
 });
 
 /** Minimal zip writer: entry 0 stored, the rest deflated, "\" separators like PowerShell Compress-Archive. */

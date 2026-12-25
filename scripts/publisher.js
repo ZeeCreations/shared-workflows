@@ -105,6 +105,35 @@ async function signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, a
   return { plan: { ...ready, files, last: [...last] }, made };
 }
 
+/**
+ * stage-ready.json `sign_only: true`: the app publishes by itself, because the App can't write to its public repo
+ * (Web AI Hub's is in arpeggi5150). The feeds are checked and signed exactly as above, and each `<feed>.sig` goes back
+ * onto the staged draft; nothing is published here. A signature that is there already and right is left alone.
+ */
+async function signOnly(gh, { id, stageRepo, publicRepo, rel, ready, dry, log, stageGh, signer }) {
+  const sg = stageGh || gh, tag = ready.public_tag || rel.tag_name, sigs = (ready.sign || []).map((n) => `${n}.sig`);
+  if (!sigs.length) throw new Error("sign_only, but no feed is named to sign");
+  const staged = await sg.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
+  if (staged.status !== 200) throw new Error(`could not list the staged files (HTTP ${staged.status})`);
+  const c = checkStage(ready, rel, staged.items.filter((a) => !sigs.includes(a.name)));
+  if (!c.ok) throw new Error(`staged draft ${tag} is not ready: ${c.why}`);
+  const read = async (a) => (await sg.request("GET", `/repos/${stageRepo}/releases/assets/${a.id}`, { headers: { Accept: "application/octet-stream" }, raw: true })).buf;
+  const stagedBuf = async (f) => { const buf = await read(staged.items.find((a) => a.name === f.name)); if (sha256(buf) !== f.sha256) throw new Error(`${f.name}: staged download does not match`); return buf; };
+  const list = await gh.all(`/repos/${publicRepo}/releases`, 3);
+  if (list.status !== 200) throw new Error(`could not list ${publicRepo} releases (HTTP ${list.status})`);
+  const { made } = await signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
+  if (dry) { log(`${id} ${tag}: would hand ${made.size} signature(s) back to ${stageRepo}.`); return { id, tag, dry: true }; }
+  let n = 0;
+  for (const [name, sig] of made) {
+    const have = staged.items.find((a) => a.name === name);
+    if (have && have.state === "uploaded" && have.digest === `sha256:${sha256(sig)}`) continue; // Ed25519 gives the same bytes every time
+    if (have) await sg.request("DELETE", `/repos/${stageRepo}/releases/assets/${have.id}`);
+    await sg.upload(stageRepo, rel, name, sig, "text/plain"); n++;
+  }
+  log(`${id} ${tag}: ${n} signature(s) handed back to ${stageRepo}, ${made.size - n} there already. The app publishes ${publicRepo} itself.`);
+  return { id, tag, signed: ready.sign, sign_only: true };
+}
+
 async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log, get, stageGh, signer, web }) {
   const sg = stageGh || gh;
   const tag = ready.public_tag || rel.tag_name;
@@ -274,6 +303,7 @@ async function main() {
     }
     for (const { rel, ready } of toPublish) {
       try {
+        if (ready.sign_only) { const x = await signOnly(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (t) => console.log(t), stageGh: sg, signer }); (report.signed = report.signed || []).push(x); continue; }
         report.staged++;
         console.log(`\n== ${id} ${rel.tag_name}: staged in ${stageRepo}, ${ready.files?.length || 0} files -> ${publicRepo} ${ready.public_tag || rel.tag_name}`);
         let web = null;
@@ -314,5 +344,5 @@ function newestStaged(items, publicTag = "") {
   return { publish, superseded };
 }
 
-module.exports = { checkStage, planCopy, publishOne, signFeeds, stageRepoOf, belongs, newestStaged, READY };
+module.exports = { checkStage, planCopy, publishOne, signFeeds, signOnly, stageRepoOf, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
