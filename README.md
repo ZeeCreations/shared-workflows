@@ -206,6 +206,13 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
   instead of waiting for R7. An installed copy is used first; otherwise one pinned, hash-checked portable copy per PC,
   shared by all its runners. Nothing is installed. After setup-node, before the first bash step. It does not lift
   Smart App Control: installer builds still need a PC that starts new, unsigned programs (label `sm-build`).
+- **`electron-signing-tools`** — electron-builder's winCodeSign tools (rcedit) for a Windows runner whose service
+  account may not make symlinks (NetworkService). electron-builder's own unpack of that archive fails there with "A
+  required privilege is not held by the client" (Money Grows, R7-WIN11, Dec 25 2026). Unpacks the pinned, hash-checked
+  archive once per account without its macOS folder, into electron-builder's cache. Before electron-builder runs.
+- **Windows shell** — Windows jobs use `shell: powershell` (Windows PowerShell, always there), never `shell: pwsh`:
+  PowerShell 7 is not on every build PC (Money Grows, R7-WIN11, Dec 22 2026: "pwsh: command not found"). The Setup
+  check's "Windows shell" row fails on any Windows job that asks for pwsh.
 - **`release-upload`** — `scripts/release-upload.js`: a build's files into its draft release, 4 at a time, biggest
   first, every attempt time-limited by size, slow or failed attempts retried with backoff (10/20/40/80 s). The Dec 7
   rule stands: `f-<sha256>` files go up only when the draft lacks them and never with `--clobber`; named files keep
