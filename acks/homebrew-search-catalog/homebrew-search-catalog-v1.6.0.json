@@ -3,16 +3,10 @@
  "tag": "homebrew-search-catalog-v1.6.0",
  "version": "1.6.0",
  "result": "failed",
- "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51771781101",
- "at": "2026-12-25T10:39:26.223Z",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51772245287",
+ "at": "2026-12-25T10:43:24.774Z",
  "source": "workflow_dispatch",
  "failures": [
-  {
-   "step": "Publisher",
-   "app": "homebrew-search-catalog",
-   "tag": "homebrew-search-catalog-v1.6.0",
-   "reason": "staged draft homebrew-search-catalog-v1.6.0 is not ready: stage-ready.json public_tag homebrew-search-catalog-v1.6.0 is not v<major>.<minor>.<patch>"
-  },
   {
    "step": "Registrar: pushed release",
    "app": "homebrew-search-catalog",
