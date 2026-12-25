@@ -54,7 +54,9 @@ permissions:
   contents: read
 jobs:
   plan:
-    runs-on: ${{ fromJSON(inputs.runs_on) }}
+    # This job only asks GitHub, so it never takes the one Mac: a Mac build that planned there waited in the Mac's line twice
+    # (Web AI Hub, Dec 25 2026: 101 minutes and still waiting). A caller that asks for our Mac gets a Windows PC.
+    runs-on: ${{ fromJSON(contains(inputs.runs_on, 'self-hosted') && contains(inputs.runs_on, 'macOS') && '["self-hosted","Windows"]' || inputs.runs_on) }}
     outputs:
       publish: ${{ steps.p.outputs.publish }}
       version: ${{ steps.p.outputs.version }}
