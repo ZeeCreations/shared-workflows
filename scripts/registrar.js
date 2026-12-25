@@ -232,7 +232,7 @@ async function main() {
     const tagEnv = { ...(webUrl ? { WEB_URL: webUrl } : {}), ...(d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : d.prefixed ? { TAG: d.tag } : {}), ...(audit ? { NO_CREATE: "true" } : {}) };
     if (d.action === "verify") {
       todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, ...tagEnv }).ok; });
-      if (!todo.length && boardOwed(readBoardRecord(outDir, id), d.version, { audit })) {
+      if (!todo.length && boardOwed(readBoardRecord(outDir, id), d.version, { audit: audit && !only })) {
         const b = await pushBoard(id, m, d);
         if (!b.ok) {
           fs.rmSync(work, { recursive: true, force: true });

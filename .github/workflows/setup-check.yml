@@ -42,6 +42,7 @@ jobs:
           REPO: ${{ inputs.repo }}
           PLATFORMS: ${{ inputs.platforms }}
           NOTE: ${{ inputs.note }}
+          GITHUB_TOKEN: ${{ github.token }}
           RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
           MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
