@@ -133,6 +133,12 @@
   "v": "5d7cc1911b50",
   "from": "InventoryEquipmentEditor.exe"
  },
+ "kami-garden-kami-kome-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-kami-kome-editor-v0.1.0#5",
+  "file": "kami-garden-kami-kome-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "KamiKomeEditor.exe"
+ },
  "kami-garden-menu-editor": {
   "key": "ZeeCreations/Kami-Garden-Menu-Editor-Releases@v0.2.0#5",
   "file": "kami-garden-menu-editor.png",

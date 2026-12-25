@@ -1,0 +1,12 @@
+{
+ "app": "kami-garden-kami-kome-editor",
+ "tag": "kami-garden-kami-kome-editor-v0.1.0",
+ "version": "0.1.0",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51864901131",
+ "at": "2026-12-25T23:36:15.635Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "kami-garden-kami-kome-editor-v0.1.0"
+ ]
+}
