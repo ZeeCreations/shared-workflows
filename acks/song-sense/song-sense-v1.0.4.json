@@ -1,0 +1,18 @@
+{
+ "app": "song-sense",
+ "tag": "song-sense-v1.0.4",
+ "version": "1.0.1",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51803646759",
+ "at": "2026-12-25T15:01:41.478Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "song-sense",
+   "tag": "song-sense-v1.0.4",
+   "reason": "release song-sense-v1.0.4 is not public in arpeggi5150/Song-Sense-Releases"
+  }
+ ],
+ "published": []
+}
