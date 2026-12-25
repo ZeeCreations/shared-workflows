@@ -7,6 +7,8 @@
 //   3. Web route: the manifest names a Hosting site in the shared Firebase project (the publisher makes the site and
 //      deploys it), or says that the app is self-hosted. So nobody picks a host.
 //   4. Program-held secrets: the app's workflows use none that the central pipeline already holds.
+//   5. Build disk: each job that checks code out on a build machine uses job-temp (or machine-care), so its test files
+//      can't fill that machine and nobody has to clear a disk.
 // Read-only. Never prints a token or a secret's value.
 "use strict";
 const { stageRepoOf } = require("./publisher");
@@ -42,6 +44,21 @@ function secretVerdict(files) {
   for (const f of files) for (const n of secretsIn(f.text)) (CENTRAL.test(n) ? bad.push(`${n} (${f.name})`) : other.add(n));
   if (bad.length) return { ok: false, why: `held by the program, but the central pipeline does this: ${bad.join(", ")}` };
   return { ok: true, why: files.length ? `none the central pipeline holds${other.size ? `; its own: ${[...other].join(", ")}` : ""}` : "no workflows yet" };
+}
+
+/** Jobs of one workflow text that check code out on a self-hosted machine without job-temp or machine-care. Pure. */
+function diskJobs(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), at = code.search(/^jobs:\s*$/m);
+  if (at < 0) return [];
+  return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1)
+    .filter((j) => /self-hosted|^    runs-on:.*\$\{\{/m.test(j) && /uses:\s*actions\/checkout@/.test(j) && !/shared-workflows\/\.github\/actions\/(job-temp|machine-care)@/.test(j))
+    .map((j) => j.match(/^  ([\w-]+):/)[1]);
+}
+/** Verdict on the build disk. Pure. */
+function diskVerdict(files) {
+  const bad = files.flatMap((f) => diskJobs(f.text).map((j) => `${j} (${f.name})`));
+  if (bad.length) return { ok: false, why: `add ZeeCreations/shared-workflows/.github/actions/job-temp@main right after checkout in: ${bad.join(", ")}` };
+  return { ok: true, why: files.length ? "every build machine job cleans up after itself" : "no workflows yet" };
 }
 
 /** Verdict on the web route, from the manifest. Pure. */
@@ -111,9 +128,11 @@ async function routeRows({ app, repo, env, fetchFn = fetch, reachFn = reach }) {
       if (r.status === 200) files.push({ name: f.name, text: r.body }); else miss = `${f.name} (HTTP ${r.status})`;
     }
     const shared = repo.toLowerCase() === VAULT.toLowerCase();
-    add("program-held secrets", miss ? { ok: false, why: `could not read ${miss}: unverified` } : secretVerdict(filesOf(files, { id: app, m, shared })));
+    const own = filesOf(files, { id: app, m, shared }), unread = { ok: false, why: `could not read ${miss}: unverified` };
+    add("program-held secrets", miss ? unread : secretVerdict(own));
+    add("build disk", miss ? unread : diskVerdict(own));
   }
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

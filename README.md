@@ -293,6 +293,7 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
    way.)
 
 1. Run the **Setup check** workflow for the program. It must pass before the build starts. Add no secret to the app repo.
+   Each build machine job that checks code out has `job-temp@main` right after checkout; the check fails without it.
 2. Give the release workflow a plan job first, `needs: plan` on the build jobs, and publish steps gated on
    `needs.plan.outputs.publish == 'true'`. The builds stage their files in a draft release of the app repo and upload
    `stage-ready.json` last. Keep `cancel-in-progress` off for main, so a second merge never cancels a release half-way.

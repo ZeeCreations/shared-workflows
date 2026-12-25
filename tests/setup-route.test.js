@@ -19,7 +19,7 @@ const run = async (o = {}, repo = "ZeeCreations/New-App") => Object.fromEntries(
 test("a program on the central route passes every row", async () => {
   const r = await run({ files: { "build.yml": "env:\n  T: ${{ secrets.GITHUB_TOKEN }}" } });
   assert.deepStrictEqual(Object.entries(r).filter(([, v]) => !v.ok), []);
-  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets"]);
+  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk"]);
 });
 test("not in the library: says so and stops", async () => {
   const r = await run({ listed: false });
@@ -45,4 +45,14 @@ test("secrets the central pipeline holds fail; comments and the program's own do
 test("in a repo of many apps only this app's workflows count", () => {
   const files = [{ name: "new-app-release.yml", text: "" }, { name: "other.yml", text: "paths: programs/new-app/**" }, { name: "x.yml", text: "programs/new-app-two/" }];
   assert.deepStrictEqual(filesOf(files, { id: "new-app", m: manifest, shared: true }).map((f) => f.name), ["new-app-release.yml", "other.yml"]);
+});
+
+test("build disk: a job that checks code out on a build machine needs job-temp", () => {
+  const { diskJobs, diskVerdict } = require("../scripts/setup-route");
+  const job = (name, on, ...uses) => `  ${name}:\n    runs-on: ${on}\n    steps:\n${uses.map((u) => `      - uses: ${u}\n`).join("")}`;
+  const temp = "ZeeCreations/shared-workflows/.github/actions/job-temp@main", out = "actions/checkout@v4";
+  const text = `name: x\njobs:\n${job("good", "[self-hosted, macOS]", out, temp)}${job("bad", "[self-hosted, Windows]", out)}${job("cloud", "ubuntu-latest", out)}${job("asks", "[self-hosted, Windows]")}  shared:\n    uses: ZeeCreations/shared-workflows/.github/workflows/plan-publish.yml@main\n`;
+  assert.deepEqual(diskJobs(text), ["bad"]); assert.deepEqual(diskJobs(text.replace(/\n/g, "\r\n")), ["bad"]);
+  assert.deepEqual(diskJobs(`jobs:\n${job("matrix", "${{ matrix.on }}", out)}`), ["matrix"]);
+  assert.match(diskVerdict([{ name: "ci.yml", text }]).why, /bad \(ci\.yml\)/); assert.equal(diskVerdict([]).ok, true);
 });
