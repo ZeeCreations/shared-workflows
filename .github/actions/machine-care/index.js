@@ -16,7 +16,8 @@ function tempRoots(env = process.env, platform = process.platform) {
     all.push("/tmp");
     if (platform === "darwin") { try { all.push(execFileSync("/usr/bin/getconf", ["DARWIN_USER_TEMP_DIR"], { encoding: "utf8" }).trim()); } catch { /* the others */ } }
   }
-  const real = all.map((d) => { try { return fs.realpathSync(d); } catch { return null; } });
+  // native: Windows gives the same folder a short name too (NETWOR~1), and it must count once.
+  const real = all.map((d) => { try { return fs.realpathSync.native(d); } catch { return null; } });
   return [...new Set(real.filter(Boolean))];
 }
 
