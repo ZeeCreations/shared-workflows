@@ -1,0 +1,26 @@
+# Runner scope check (Zee Dec 24 2026, 7:23 PM: runner scope is fixed in shared-workflows, never handed to Zee).
+# Since 8:59 PM Dec 23 no self-hosted runner takes this repo's jobs (PR #61, Runner health), while the same runners
+# take Software Manager's. This reads, on a GitHub-hosted runner, which org runner groups exist, whether each allows
+# public repositories, which repos each lists, and its runners. Read-only; names only.
+name: Runner access
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Runner groups, repo access and runners
+        env:
+          GH_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+          ORG: ZeeCreations
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/$1"; }
+          api "orgs/$ORG/actions/runner-groups?per_page=100" > groups.json
+          node -e 'const g=require("./groups.json"); if(!g.runner_groups){console.log("::error::runner groups not readable: "+String(g.message||"").slice(0,200)); process.exit(1)}; for (const x of g.runner_groups) console.log(`GROUP ${x.id} "${x.name}" visibility=${x.visibility} allows_public_repositories=${x.allows_public_repositories} restricted_to_workflows=${x.restricted_to_workflows} default=${x.default}`)'
+          for id in $(node -e 'for (const x of require("./groups.json").runner_groups) console.log(x.id)'); do
+            api "orgs/$ORG/actions/runner-groups/$id/runners?per_page=100" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);for(const x of r.runners||[])console.log(`  RUNNER group=${process.argv[1]} ${x.name} ${x.status}${x.busy?" busy":""} [${x.labels.map(l=>l.name).join(",")}]`)})' "$id"
+            api "orgs/$ORG/actions/runner-groups/$id/repositories?per_page=100" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(r.repositories)console.log(`  SELECTED group=${process.argv[1]} (${r.total_count}): ${r.repositories.map(x=>x.name).join(", ")}`)})' "$id"
+          done
