@@ -116,7 +116,7 @@
   "note": "no icon inside its release v0.1.0"
  },
  "kami-garden-camera-editor": {
-  "key": "ZeeCreations/Kami-Garden-Camera-Editor-Releases@v0.1.0#5",
+  "key": "ZeeCreations/Kami-Garden-Camera-Editor-Releases@v0.2.0#5",
   "file": "kami-garden-camera-editor.png",
   "v": "5d7cc1911b50",
   "from": "CameraEditor.exe"
@@ -146,10 +146,10 @@
   "from": "Solution-Registry-0.1.0-win-x64.exe"
  },
  "master-board": {
-  "key": "ZeeCreations/Master-Board-Releases@v0.4.0#5",
+  "key": "ZeeCreations/Master-Board-Releases@v0.4.1#5",
   "file": "master-board.png",
   "v": "1bebe7af4e85",
-  "from": "Master-Board-0.4.0-Setup.exe"
+  "from": "Master-Board-0.4.1-Setup.exe"
  },
  "syncperfect": {
   "key": "ZeeCreations/SyncPerfect-Releases@v0.1.0#5",
