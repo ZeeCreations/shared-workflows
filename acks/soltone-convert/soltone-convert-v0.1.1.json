@@ -1,0 +1,12 @@
+{
+ "app": "soltone-convert",
+ "tag": "soltone-convert-v0.1.1",
+ "version": "0.1.1",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51744244262",
+ "at": "2026-12-25T07:10:00.931Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "soltone-convert-v0.1.1"
+ ]
+}

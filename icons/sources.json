@@ -107,24 +107,6 @@
   "v": "91e19f1a9bea",
   "from": "PrintPerfect-0.1.0-win-x64.exe"
  },
- "microperfect": {
-  "key": "ZeeCreations/MicroPerfect-Releases@v0.1.0#5",
-  "file": "microperfect.png",
-  "v": "bcef14a7e426",
-  "from": "MicroPerfect-0.1.0-win-x64.exe"
- },
- "levelperfect": {
-  "key": "ZeeCreations/LevelPerfect-Releases@v0.1.0#5",
-  "file": "levelperfect.png",
-  "v": "4b23d75b91cf",
-  "from": "LevelPerfect-0.1.0-win-x64.exe"
- },
- "weatherperfect": {
-  "key": "ZeeCreations/WeatherPerfect-Releases@v0.1.0#5",
-  "file": "weatherperfect.png",
-  "v": "a3dec7cda512",
-  "from": "WeatherPerfect-0.1.0-win-x64.exe"
- },
  "kami-garden-camera-editor": {
   "key": "ZeeCreations/Kami-Garden-Camera-Editor-Releases@v0.1.0#5",
   "file": "kami-garden-camera-editor.png",
@@ -180,16 +162,16 @@
   "from": "BurstShot-0.4.1-win-x64.exe"
  },
  "soltone-convert": {
-  "key": "ZeeCreations/SolTone-Releases@soltone-convert-v0.1.0#5",
+  "key": "ZeeCreations/SolTone-Releases@soltone-convert-v0.1.1#5",
   "file": "soltone-convert.png",
   "v": "633e1103d4d7",
-  "from": "SolTone-Convert-0.1.0-win-x64.exe"
+  "from": "SolTone-Convert-0.1.1-win-x64.exe"
  },
  "soltone-ringtones": {
-  "key": "ZeeCreations/SolTone-Releases@soltone-ringtones-v0.1.0#5",
+  "key": "ZeeCreations/SolTone-Releases@soltone-ringtones-v0.1.1#5",
   "file": "soltone-ringtones.png",
   "v": "3f025773d7aa",
-  "from": "SolTone-Ringtones-0.1.0-win-x64.exe"
+  "from": "SolTone-Ringtones-0.1.1-win-x64.exe"
  },
  "controlperfect": {
   "key": "ZeeCreations/ControlPerfect-Releases@v0.1.0#5",
