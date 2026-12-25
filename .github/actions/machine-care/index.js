@@ -27,7 +27,7 @@ function keepReason(dir, rule, now) {
   if (!st.isDirectory()) return "not a folder"; // lstat: a link is not followed
   if (typeof process.getuid === "function" && st.uid !== process.getuid()) return "another account's";
   const names = fs.readdirSync(dir), odd = names.find((n) => !rule.holds.test(n));
-  if (odd !== undefined) return "holds something its test does not make";
+  if (odd !== undefined) return `holds something its test does not make: ${JSON.stringify(odd.slice(0, 80))}`;
   let last = Math.max(st.mtimeMs, st.ctimeMs);
   for (const n of names) { const s = fs.lstatSync(path.join(dir, n)); last = Math.max(last, s.mtimeMs, s.ctimeMs); }
   return now - last < REST ? "changed in the last 7 hours" : "";
