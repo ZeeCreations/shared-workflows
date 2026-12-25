@@ -4,10 +4,11 @@
 //     a history: 20 minutes), with the step and the runner;
 //   - a job that no runner has taken for 20 minutes, with the labels it waits for.
 // One issue here ("Test machines: a step is stuck") lists what is wrong now; it is changed, not repeated, and closed when
-// all is well. Read-only everywhere else. Env: WATCH_TOKEN (App token, Actions: read), GITHUB_TOKEN (issues here).
+// all is well. Read-only everywhere else. Env: WATCH_TOKEN (App token, Actions: read), VAULT_WATCH_TOKEN
+// (the same for AI-Vault: only its releases that wait for the Registrar are looked for), GITHUB_TOKEN (issues here).
 "use strict";
 const { client } = require("./gh-api.js");
-const MIN = 60000; const TITLE = "Test machines: a step is stuck";
+const MIN = 60000; const TITLE = "Test machines: a step is stuck"; const VAULT = "arpeggi5150/AI-Vault";
 const middle = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const limitFor = (usual) => (usual == null ? 20 * MIN : Math.max(usual * 2, usual + 5 * MIN));
 
@@ -49,6 +50,14 @@ async function startRegistrar({ owed, here, repo, log = console.log }) {
     started.push(app); log(`Registrar started for ${app}: its release waits for it.`);
   }
   return started;
+}
+/** The releases of one repo that wait for the Registrar (AI-Vault: a personal account, so not in the App's list above). */
+async function waitingIn({ gh, name }) {
+  const runs = new Map(); const owed = [];
+  const get = async (path) => { const r = await gh.request("GET", `/repos/${name}/actions/${path}`); if (r.status !== 200) throw new Error(`${name}: ${path.split("?")[0]} could not be read: HTTP ${r.status}`); return r.json; };
+  for (const st of ["in_progress", "queued"]) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) runs.set(r.id, r);
+  for (const run of runs.values()) for (const j of (await get(`runs/${run.id}/jobs?per_page=100`)).jobs) { const app = waitsFor(j); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
+  return owed;
 }
 const mins = (ms) => `${Math.max(0, Math.round(ms / MIN))} min`;
 const line = (f) => (f.kind === "waiting"
@@ -94,6 +103,9 @@ async function report({ found, busy = [], here, repo, run, log = console.log }) 
 }
 async function once(e) {
   const { found, blind, live, busy, owed } = await scan({ gh: client(e.WATCH_TOKEN) });
+  // AI-Vault's trouble must not stop the look at the other repos, so it is only a warning.
+  if (!e.VAULT_WATCH_TOKEN) console.log(`::warning title=Registrar::no App token for ${VAULT}: its waiting releases are not seen`);
+  else try { owed.push(...await waitingIn({ gh: client(e.VAULT_WATCH_TOKEN), name: VAULT })); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
   if (blind.length && !live) throw new Error("the watchdog can't read any run: the App needs Actions: read");
   if (e.DRY === "true") { console.log(`Releases waiting for the Registrar: ${owed.map((o) => o.app).join(", ") || "none"}\n${found.map(line).join("\n") || "nothing is stuck"}\n${holds(busy)}`); return; }
   const here = client(e.GITHUB_TOKEN);
@@ -110,4 +122,4 @@ async function main({ e = process.env, look1 = once, wait = (ms) => new Promise(
   if (!good) throw last;
 }
 if (require.main === module) main().catch((e) => { console.error(`watchdog: ${e.message}`); process.exit(1); });
-module.exports = { main, look, history, limitFor, scan, report, waitsFor, startRegistrar, TITLE };
+module.exports = { main, look, history, limitFor, scan, report, waitsFor, waitingIn, startRegistrar, TITLE };

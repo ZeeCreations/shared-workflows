@@ -20,7 +20,7 @@
 #   - No polling, no retry loop, no self-dispatch. One slow daily run (05:41 Phoenix) is the safety net for missed
 #     pushes: it publishes staged drafts, registers anything new, and runs the registration audit.
 #   - By hand: Actions → Run workflow with "only" (+ "tag" to acknowledge that release).
-# App release runs wait for step 1 with await-registration.yml (AI-Vault's also start this run with it, once).
+# App release runs wait for step 1 with await-registration.yml (the Watchdog starts this run for them, once).
 #
 # Runs on GitHub-hosted ubuntu (this repo is public, so its minutes are free; a public repo never runs on the
 # self-hosted runners). Never runs for pull requests.

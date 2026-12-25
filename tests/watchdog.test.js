@@ -3,7 +3,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { scan, startRegistrar, waitsFor } = require("../scripts/watchdog.js");
+const { scan, startRegistrar, waitingIn, waitsFor } = require("../scripts/watchdog.js");
 
 const wf = (f) => fs.readFileSync(path.join(__dirname, "../.github/workflows", f), "utf8");
 const T = "2026-12-25T07:00:00Z", LATER = "2026-12-25T07:05:00Z", BEFORE = "2026-12-25T06:55:00Z";
@@ -56,4 +56,13 @@ test("the workflows give the names the Watchdog and the heartbeat read", () => {
   assert.match(wf("await-registration.yml"), /name: await-registration \(\$\{\{ inputs\.app_slug \}\}\)/);
   assert.match(wf("public-registry.yml"), /^run-name: .*format\('Registrar: \{0\}'/m);
   assert.match(wf("publisher-heartbeat.yml"), /!\/\^Registrar: \/\.test\(r\.display_title/);
+});
+
+test("AI-Vault: a waiting release is found, a finished one is not, and a refused read says so", async () => {
+  const run = { id: 7, created_at: T }; const calls = [];
+  const jobs = [{ name: "windows", status: "completed" }, { name: "await-registration / await-registration (kami-garden-menu-editor)", status: "queued", created_at: T }, { name: "x / await-registration (old-app)", status: "completed" }];
+  const gh = { request: async (_m, p) => { calls.push(p); return { status: 200, json: p.includes("/jobs") ? { jobs } : { workflow_runs: [run] } }; } };
+  assert.deepStrictEqual(await waitingIn({ gh, name: "arpeggi5150/AI-Vault" }), [{ app: "kami-garden-menu-editor", since: T }]);
+  assert.strictEqual(calls.filter((p) => p.includes("/jobs")).length, 1); // the same run in both lists is read once
+  await assert.rejects(waitingIn({ gh: { request: async () => ({ status: 403 }) }, name: "arpeggi5150/AI-Vault" }), /HTTP 403/);
 });

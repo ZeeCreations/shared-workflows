@@ -3,9 +3,8 @@
 # the release and reads it back; this job waits until the public registry shows the app at this version and FAILS the
 # release run if it does not within timeout_minutes.
 # Inputs: app_slug; version (blank = the caller's package.json); runs_on (JSON, default the Windows runner).
-# Optional secret registrar_start_key (Zee, Dec 25 2026): a token that can only start workflows in this repo. With it,
-# this job starts the Registrar once for this release (scripts/start-registrar.js), then waits. ZeeCreations repos need
-# no key: the Watchdog here sees this job, queued or running, and starts the Registrar for its app within about 10 minutes. Never a Vault/Notion token.
+# No key or token: the Watchdog here sees this job, queued or running, in every ZeeCreations repo and in AI-Vault, and
+# starts the Registrar for its app within about 10 minutes (scripts/watchdog.js).
 name: Await registration
 on:
   workflow_call:
@@ -25,14 +24,6 @@ on:
         required: false
         type: string
         default: '["self-hosted","Windows"]'
-      tag:
-        description: "The public release tag, when it is not v<version> (e.g. song-sense-v1.0.4)"
-        required: false
-        type: string
-        default: ""
-    secrets:
-      registrar_start_key:
-        required: false
 permissions:
   contents: read
 jobs:
@@ -60,15 +51,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Start the Registrar for this release (only with registrar_start_key)
-        env:
-          START_KEY: ${{ secrets.registrar_start_key }}
-          APP_SLUG: ${{ inputs.app_slug }}
-          VERSION: ${{ inputs.version }}
-          TAG: ${{ inputs.tag }}
-        shell: node {0}
-        run: |
-          require(require("path").resolve("pipeline/scripts/start-registrar.js")).main().catch((e) => { console.error(e.message); process.exit(1); });
       - name: Wait for the central registrar (public registry read back)
         env:
           APP_SLUG: ${{ inputs.app_slug }}
