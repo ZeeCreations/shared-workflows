@@ -1,7 +1,7 @@
 {
  "song-sense": {
-  "key": "arpeggi5150/Song-Sense-Releases@song-sense-v1.0.1#5",
-  "note": "its release song-sense-v1.0.1 carries only a stock setup (download arrow) icon (Song.Sense.Setup.1.0.1.exe), not an icon of its own"
+  "key": "arpeggi5150/Song-Sense-Releases@song-sense-v1.0.4#5",
+  "note": "its release song-sense-v1.0.4 carries only a stock setup (download arrow) icon (Song-Sense-Setup-1.0.4.exe), not an icon of its own"
  },
  "command-center-dock": {
   "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.163#5",
