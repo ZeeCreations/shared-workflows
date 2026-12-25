@@ -1,0 +1,12 @@
+{
+ "app": "kami-garden-dialogue-editor",
+ "tag": "kami-garden-dialogue-editor-v0.1.0",
+ "version": "0.1.0",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51865541671",
+ "at": "2026-12-25T23:42:12.553Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "kami-garden-dialogue-editor-v0.1.0"
+ ]
+}
