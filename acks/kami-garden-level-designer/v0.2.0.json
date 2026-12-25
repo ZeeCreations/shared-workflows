@@ -1,0 +1,10 @@
+{
+ "app": "kami-garden-level-designer",
+ "tag": "v0.2.0",
+ "version": "0.2.0",
+ "result": "already-registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51826879863",
+ "at": "2026-12-25T18:10:07.739Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
