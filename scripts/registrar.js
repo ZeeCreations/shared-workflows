@@ -225,7 +225,7 @@ async function main() {
     if (pushedTag) { pushed.checked++; pushed.repo = m.public_repo; }
     let rel = null;
     try {
-      const res = await fetch(`https://api.github.com/repos/${m.public_repo}/releases?per_page=30`, { headers });
+      const res = await fetch(`https://api.github.com/repos/${m.public_repo}/releases?per_page=100`, { headers });
       if (res.status !== 404 && !res.ok) throw new Error(`GitHub ${res.status}`);
       const list = res.status === 404 ? [] : await res.json();
       if (pushedTag) pushed.tags = list.filter((r) => !r.draft).map((r) => String(r.tag_name));

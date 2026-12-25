@@ -246,7 +246,7 @@ async function main() {
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-public-registry" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const releases = async (r) => {
-    const res = await fetch(`https://api.github.com/repos/${r}/releases?per_page=30`, { headers });
+    const res = await fetch(`https://api.github.com/repos/${r}/releases?per_page=100`, { headers });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`GitHub ${res.status}`);
     return res.json();
