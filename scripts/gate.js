@@ -79,7 +79,7 @@ async function main() {
   const tag = env("TAG") || `v${version}`;
   const sourceVersioned = process.env.SOURCE_VERSIONED === "true";
   const downloadUrl = releaseUrls(releasesRepo, version, tag).file(asset);
-  const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
+  const downloadProp = platform === "windows" ? "Download Windows" : platform === "macos" ? "Download Mac" : null;
   const webUrl = /^https:\/\//.test(process.env.WEB_URL || "") ? process.env.WEB_URL : "";
   const failures = [];
   const check = (ok, label, detail) => {
@@ -142,7 +142,7 @@ async function main() {
   if (appRow) {
     check(plainText(appRow.properties["Version"]) === version, "Apps row version",
       `row=${plainText(appRow.properties["Version"])} expected=${version}`);
-    check(plainText(appRow.properties[downloadProp]) === downloadUrl, `Apps row ${downloadProp}`,
+    if (downloadProp) check(plainText(appRow.properties[downloadProp]) === downloadUrl, `Apps row ${downloadProp}`,
       `row=${plainText(appRow.properties[downloadProp]) || "(empty)"} expected=${downloadUrl}`);
     // The web face (registrar.js sets WEB_URL when the public release carries the web zip the publisher read back).
     if (webUrl) {
