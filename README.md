@@ -196,6 +196,11 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
 - **`job-temp`** — a job's temp files go in the runner's own job folder, emptied before every job, so a stopped test
   leaves nothing behind (Dec 24 2026: 106.8 GB of leftovers had filled R7's disk). One line right after checkout. On the
   Mac use it only where the tests open no sockets in the temp folder (socket paths there have a 104-letter limit).
+- **`machine-care`** — nobody clears a build machine's disk by hand (Zee, Dec 24 2026). `job-temp` starts it: it removes
+  the folders of known tests from the system temp folder (name and contents must match `rules.js`, and nothing in them
+  changed for 7 hours) and warns when less than 15 GB is free. `machine-care.yml` in Batcave-Security-AI also runs it
+  every 6 hours, because this public repo may not use the build machines. `disk-alert.yml` here reads those reports and
+  keeps one issue, "Build machines: low disk space". That issue is work for Claude, never a Needs You item.
 - **`windows-tools`** — Git Bash and the GitHub CLI on any Windows runner, so a job can run on whichever PC is free
   instead of waiting for R7. An installed copy is used first; otherwise one pinned, hash-checked portable copy per PC,
   shared by all its runners. Nothing is installed. After setup-node, before the first bash step. It does not lift
