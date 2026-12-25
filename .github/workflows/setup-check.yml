@@ -9,6 +9,7 @@ on:
       name: { description: "Program name on the board", type: string, default: "" }
       repo: { description: "The repo it is built in (owner/name)", type: string, required: true }
       platforms: { description: "Platforms it builds for", type: string, default: "windows,macos" }
+      note: { description: "Optional context for the board card when setup fails (max 120 chars)", type: string, default: "" }
 permissions:
   contents: read
 jobs:
@@ -40,6 +41,7 @@ jobs:
           NAME: ${{ inputs.name }}
           REPO: ${{ inputs.repo }}
           PLATFORMS: ${{ inputs.platforms }}
+          NOTE: ${{ inputs.note }}
           RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
           MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
