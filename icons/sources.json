@@ -78,10 +78,10 @@
   "note": "its release v0.1.3 carries only the NSIS installer's default icon (Legal-Case-Manager-Setup-0.1.3.exe), not an icon of its own"
  },
  "patchperfect": {
-  "key": "ZeeCreations/PatchPerfect-Releases@v0.2.2#5",
+  "key": "ZeeCreations/PatchPerfect-Releases@v0.3.0#5",
   "file": "patchperfect.png",
   "v": "474c6968ec9c",
-  "from": "PatchPerfect-0.2.2-win-x64.exe"
+  "from": "PatchPerfect-0.3.0-win-x64.exe"
  },
  "gearperfect": {
   "key": "ZeeCreations/GearPerfect-Releases@v0.2.0#5",
