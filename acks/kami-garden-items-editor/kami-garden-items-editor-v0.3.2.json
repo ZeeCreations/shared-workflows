@@ -1,0 +1,18 @@
+{
+ "app": "kami-garden-items-editor",
+ "tag": "kami-garden-items-editor-v0.3.2",
+ "version": "0.3.2",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51797978900",
+ "at": "2026-12-25T14:16:27.624Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "kami-garden-items-editor",
+   "tag": "kami-garden-items-editor-v0.3.2",
+   "reason": "release kami-garden-items-editor-v0.3.2 is not public in ZeeCreations/Kami-Garden-Items-Editor-Releases"
+  }
+ ],
+ "published": []
+}
