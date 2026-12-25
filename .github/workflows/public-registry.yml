@@ -182,6 +182,11 @@ jobs:
           ONLY: ${{ needs.event.outputs.app }}
           REPORT: registrar-report.json
           AUDIT: ${{ env.AUDIT }}
+          # Gates (Zee hard rule, Dec 24 2026): runner scope of each app's build repo, and the Master Board push
+          RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+          VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
         run: node scripts/registrar.js
       - name: Push Vault changes (and check the pushed commit on GitHub)
         id: push-vault
