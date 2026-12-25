@@ -63,6 +63,27 @@ function diskVerdict(files) {
   return { ok: true, why: files.length ? "every build machine job cleans up after itself" : "no workflows yet" };
 }
 
+/**
+ * Jobs of one workflow text that run on a Windows machine with PowerShell 7 (`shell: pwsh`). PowerShell 7 is not on
+ * every build PC, and a runner service may not find it: Money Grows' Windows job failed on R7-WIN11 on Dec 22 2026 with
+ * "pwsh: command not found". Windows PowerShell (`shell: powershell`) ships with Windows. Pure.
+ */
+function pwshJobs(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), at = code.search(/^jobs:\s*$/m);
+  if (at < 0) return [];
+  const top = /^defaults:[\s\S]*?^\s+shell:\s*pwsh\b/m.test(code.slice(0, at));
+  return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1)
+    .filter((j) => /^    runs-on:.*windows/im.test(j) || /^    runs-on:\s*\n(?:\s+-.*\n)*\s+-\s*windows\b/im.test(j))
+    .filter((j) => /^\s+shell:\s*pwsh\b/m.test(j) || (top && !/^\s+shell:/m.test(j)))
+    .map((j) => j.match(/^  ([\w-]+):/)[1]);
+}
+/** Verdict on the Windows shell. Pure. */
+function shellVerdict(files) {
+  const bad = files.flatMap((f) => pwshJobs(f.text).map((j) => `${j} (${f.name})`));
+  if (bad.length) return { ok: false, why: `use "shell: powershell" (Windows PowerShell, always there) instead of "shell: pwsh" in: ${bad.join(", ")}` };
+  return { ok: true, why: files.length ? "no Windows job needs PowerShell 7" : "no workflows yet" };
+}
+
 /** The label sets that the jobs of one workflow text ask for on self-hosted machines; expressions are left out. Pure. */
 function labelSets(text) {
   const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), sets = [];
@@ -158,9 +179,10 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
     const own = filesOf(files, { id: app, m, shared }), unread = { ok: false, why: `could not read ${miss}: unverified` };
     add("program-held secrets", miss ? unread : secretVerdict(own));
     add("build disk", miss ? unread : diskVerdict(own));
+    add("Windows shell", miss ? unread : shellVerdict(own));
     if (runners) add("build labels", miss ? unread : labelVerdict(own, runners));
   }
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

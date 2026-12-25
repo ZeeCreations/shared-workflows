@@ -1,0 +1,18 @@
+# electron-signing-tools: electron-builder's winCodeSign tools for a Windows runner whose service account may not make
+# symlinks (NetworkService). Without it, electron-builder's own unpack fails with "A required privilege is not held by
+# the client" and the installer build stops (Money Grows, R7-WIN11, Dec 25 2026). Unpacks the pinned, hash-checked
+# archive once per account, without its macOS folder, into electron-builder's cache. Before electron-builder runs:
+#
+#   - uses: ZeeCreations/shared-workflows/.github/actions/electron-signing-tools@main
+#   - run: npm run dist:win
+name: electron-signing-tools
+description: electron-builder's winCodeSign tools on any Windows runner, without symlinks
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Windows'
+      shell: node {0}
+      env:
+        EST_JS: ${{ github.action_path }}/../../../scripts/electron-signing-tools.js
+      run: |
+        require(require('path').resolve(process.env.EST_JS)).main().catch((e) => { console.log(`::error title=electron-signing-tools::${e.message}`); process.exitCode = 1; });
