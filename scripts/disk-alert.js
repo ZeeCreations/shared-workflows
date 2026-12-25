@@ -36,10 +36,10 @@ async function reports(gh, { source = SOURCE } = {}) {
   return latest;
 }
 
-/** What is wrong now. Pure. */
+/** What is wrong now; a low report older than SILENT says nothing about now. Pure. */
 function wrong(latest, now, expected = EXPECTED) {
   const out = [];
-  for (const m of latest.values()) if (m.low) out.push(`- \`${m.machine}\` has ${m.free_gb} GB free after its clean-up (${m.at.slice(0, 16)}Z). ${m.kept} known test folders were left. ${m.url}`);
+  for (const m of latest.values()) if (m.low && now - Date.parse(m.at) <= SILENT) out.push(`- \`${m.machine}\` has ${m.free_gb} GB free after its clean-up (${m.at.slice(0, 16)}Z). ${m.kept} known test folders were left. ${m.url}`);
   for (const name of expected) { const m = latest.get(name); if (!m || now - Date.parse(m.at) > SILENT) out.push(`- \`${name}\` has sent no disk report ${m ? `since ${m.at.slice(0, 16)}Z` : "yet"}: it is off, or its line of waiting jobs is that long.`); }
   return out;
 }
