@@ -103,7 +103,7 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
   // An org runner serves this repo only if its runner group lets the repo in (Dec 25 2026: the Default group had
   // "Allow public repositories" off, so no runner took public shared-workflows' jobs while this gate listed 6 online).
   if (org && list.runners) {
-    const access = await groupAccess(repo, { fetchFn, tokens, cache });
+    const access = await groupAccess(repo, { fetchFn, tokens, cache, runToken: env.GITHUB_TOKEN });
     if (!access.ok) return { ok: false, repo, scope, why: `${access.why}: runner scope unverified` };
     const blocked = new Map();
     list = { ...list, runners: list.runners.filter((r) => { const why = access.refuses(r); if (why) blocked.set(r.name, why); return !why; }) };
@@ -135,7 +135,7 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
  * Which org runner groups let this repo in. → { ok, why, refuses(runner) → reason | "" }. A public repo needs a group
  * with allows_public_repositories; a group with visibility "selected" must list the repo. Cached per run.
  */
-async function groupAccess(repo, { fetchFn, tokens, cache }) {
+async function groupAccess(repo, { fetchFn, tokens, cache, runToken = "" }) {
   const key = `groups ${repo}`;
   if (cache.has(key)) return cache.get(key);
   const get = async (url) => {
@@ -149,14 +149,19 @@ async function groupAccess(repo, { fetchFn, tokens, cache }) {
   const done = (v) => { cache.set(key, v); return v; };
   const g = await get(`https://api.github.com/orgs/${ORG}/actions/runner-groups?per_page=100`);
   if (!g.body?.runner_groups) return done({ ok: false, why: `GitHub did not give ${ORG}'s runner groups (${g.why || "no list"})` });
-  // Public or not: the repo's own record says (tokens first); without a token, a public repo answers and a private one 404s.
+  // Public or not: the repo's own record says (tokens first). Then this run's own GITHUB_TOKEN, to which a public repo
+  // answers and a private one 404s; only then no token, because GitHub's hosted runners share that small rate limit
+  // (HTTP 403 for RoomPerfect, run 51745966976).
   let isPublic = null, visWhy = "";
   const rec = await get(`https://api.github.com/repos/${repo}`);
   if (typeof rec.body?.private === "boolean") isPublic = !rec.body.private;
   else {
     const { Authorization, ...anon } = HEADERS("");
-    try { const r = await fetchFn(`https://api.github.com/repos/${repo}`, { headers: anon }); if (r.ok) isPublic = (await r.json())?.private === false; else if (r.status === 404) isPublic = false; else visWhy = `HTTP ${r.status}`; }
-    catch (e) { visWhy = e.message; }
+    for (const headers of [...(runToken ? [HEADERS(runToken)] : []), anon]) {
+      try { const r = await fetchFn(`https://api.github.com/repos/${repo}`, { headers }); if (r.ok) isPublic = (await r.json())?.private === false; else if (r.status === 404) isPublic = false; else visWhy = `HTTP ${r.status}`; }
+      catch (e) { visWhy = e.message; }
+      if (isPublic !== null) break;
+    }
   }
   if (isPublic === null) return done({ ok: false, why: `could not tell whether ${repo} is public (${visWhy || rec.why || "no answer"})` });
   const groups = new Map(), byName = new Map();
@@ -213,7 +218,8 @@ function writeBoardRecord(dir, id, rec) {
   fs.writeFileSync(f, JSON.stringify({ app: id, ...rec }, null, 1) + "\n");
 }
 /** Must a release that is registered already still be pushed? A failed push: always. A daily audit does not push the
- *  releases from before this rule (that would put dozens of cards on the board at once); a release run does. Pure. */
+ *  releases from before this rule (that would put dozens of cards on the board at once); a release run does, and so
+ *  does an audit of one program (only + audit). That is how one older release gets its card. Pure. */
 function boardOwed(rec, version, { audit = false } = {}) {
   if (!rec) return !audit;
   return !(rec.ok && rec.version === version);

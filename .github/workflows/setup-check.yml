@@ -21,6 +21,21 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: "22" }
+      # Names only: each expression is true or false, so no value ever reaches a step.
+      - name: Central secrets, by name (set or missing)
+        env:
+          HAVE: >-
+            RUNNERS_TOKEN=${{ secrets.RUNNERS_TOKEN != '' }}
+            MASTER_BOARD_TOKEN=${{ secrets.MASTER_BOARD_TOKEN != '' }}
+            RELEASE_APP_ID=${{ secrets.RELEASE_APP_ID != '' }}
+            RELEASE_APP_PRIVATE_KEY=${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+            NOTION_TOKEN=${{ secrets.NOTION_TOKEN != '' }}
+            UPDATE_SIGNING_KEY=${{ secrets.UPDATE_SIGNING_KEY != '' }}
+            FIREBASE_SERVICE_ACCOUNT=${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+            NOTION_TEST_TOKEN=${{ secrets.NOTION_TEST_TOKEN != '' }}
+        run: |
+          for s in $HAVE; do [ "${s#*=}" = true ] && echo "SET ${s%%=*}" || echo "MISSING ${s%%=*}"; done | tee -a "$GITHUB_STEP_SUMMARY"
+          for s in $HAVE; do case "$s" in NOTION_TEST_TOKEN=*) ;; *=false) echo "::error::${s%%=*} is not available to shared-workflows. Muse sets it here, once, for every program."; exit 1;; esac; done
       - name: App private key (check, repair paste damage, mask)
         id: app-key
         env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
@@ -42,6 +57,7 @@ jobs:
           REPO: ${{ inputs.repo }}
           PLATFORMS: ${{ inputs.platforms }}
           NOTE: ${{ inputs.note }}
+          GITHUB_TOKEN: ${{ github.token }}
           RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
           MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
