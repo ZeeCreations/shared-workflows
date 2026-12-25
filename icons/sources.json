@@ -4,28 +4,28 @@
   "note": "its release song-sense-v1.0.1 carries only a stock setup (download arrow) icon (Song.Sense.Setup.1.0.1.exe), not an icon of its own"
  },
  "command-center-dock": {
-  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.159#5",
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.160#5",
   "file": "command-center-dock.png",
   "v": "85e8016c3b69",
-  "from": "CommandCenter-0.3.6-test.159-setup.exe"
+  "from": "CommandCenter-0.3.6-test.160-setup.exe"
  },
  "save-manager": {
-  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.159#5",
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.160#5",
   "file": "save-manager.png",
   "v": "85e8016c3b69",
-  "from": "CommandCenter-0.3.6-test.159-setup.exe"
+  "from": "CommandCenter-0.3.6-test.160-setup.exe"
  },
  "screensavers": {
-  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.159#5",
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.160#5",
   "file": "screensavers.png",
   "v": "85e8016c3b69",
-  "from": "CommandCenter-0.3.6-test.159-setup.exe"
+  "from": "CommandCenter-0.3.6-test.160-setup.exe"
  },
  "tone-generator": {
-  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.159#5",
+  "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.160#5",
   "file": "tone-generator.png",
   "v": "85e8016c3b69",
-  "from": "CommandCenter-0.3.6-test.159-setup.exe"
+  "from": "CommandCenter-0.3.6-test.160-setup.exe"
  },
  "kami-garden-character-builder": {
   "key": "ZeeCreations/Kami-Garden-Character-Builder-Releases@v0.1.0#5",
