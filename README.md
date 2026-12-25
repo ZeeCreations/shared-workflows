@@ -80,6 +80,8 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
   no `-Releases` repo, no release. Every Registrar run reads back the Vault registration (registry entry, manifest kind,
   `hosts`, `version` = its `VERSION` file) and sends the program's Master Board card once per version with the central
   `MASTER_BOARD_TOKEN`. Nobody pushes a card by hand. One program now: Actions → Run workflow with "only" = its id.
+- **Notion list "ZeeCreations Software"** (`scripts/software-list.js`): every Registrar run sets the Version of the app it
+  is for, a full run checks every row and adds a missing program. Nobody edits a version there by hand.
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
 - **Prefixed tags of Vault-versioned apps** (Dec 21 2026 audit: `song-sense-v1.0.1`, `tab-garden-v1.0.0`,
   `utility-suite-v0.1.1`, `money-grows-v0.1.1`, `homebrew-catalog-v1.4.2`): a `<name>-v<version>` tag on an app whose
@@ -322,7 +324,9 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
 ```
 
 3. End it with the Registrar step. Nobody starts the Registrar by hand: the Watchdog sees this job, also while it waits
-   for a runner, and starts the Registrar for the app within about 10 minutes.
+   for a runner, and starts the Registrar for the app within a few minutes. It does the same for a job in a step named
+   "Wait for the central publisher", and for a caller pinned to an older version of this workflow. The job passes only when
+   every installer in the public release is linked in the registry, so a Mac build that joins later is registered too.
 
 ```yaml
   register:

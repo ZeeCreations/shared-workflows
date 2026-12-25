@@ -26,7 +26,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
-const { WIN_ZIP } = require("./manifest-downloads");
+const { WIN_ZIP, assetList, downloadKey } = require("./manifest-downloads");
 const { runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, embeddedReadBack } = require("./registrar-gates");
 const { boardPush } = require("./merge-bot");
 
@@ -89,6 +89,16 @@ function installersOf(assets, version, { zips = false, library = false } = {}) {
   else if (zips) { const mz = names.find((n) => /-mac(os)?(-arm64|-aarch64)?\.zip$/i.test(n)); if (mz) out.push({ platform: "macos", asset_name: pat(mz), extra_assets: "" }); }
   return out;
 }
+/** The installers of a release whose link the manifest does not have yet: a Mac build that joined the release after
+ *  Windows was registered (KiD.17, Dec 24 2026). Nothing for a manifest that keeps no links. Pure. → file names */
+function unlinked(manifest, release, version, installers) {
+  const links = sourcePrefix(manifest) ? manifest?.registered?.downloads : manifest?.downloads;
+  if (!links || typeof links !== "object") return [];
+  const end = (f) => `/${release.tag_name}/${f}`;
+  const byKey = new Map(); // two files of one kind (two .dmg) share one link, so either one will do
+  for (const f of installers.flatMap((i) => assetList(i.asset_name, i.extra_assets, version))) { const k = downloadKey(f); if (k) byKey.set(k, [...(byKey.get(k) || []), f]); }
+  return [...byKey].filter(([k, fs]) => !fs.some((f) => String(links[k] || "").endsWith(end(f)))).map(([, fs]) => fs[0]);
+}
 /** What to do with one app. Pure. → { action: "register"|"verify"|"current"|"skip", why, version, tag, installers,
  *  source_versioned }. entry: its software-registry.json entry (holds registered { version, tag } for source-versioned
  *  apps). */
@@ -109,6 +119,8 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     if (rv && compareVersions(version, rv) === 0) {
       const age = now - Date.parse(release.published_at || "");
       if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, ...base };
+      const late = unlinked(manifest, release, version, installers);
+      if (late.length) return { action: "verify", why: `release ${version} has ${late.join(", ")}, which the manifest does not link yet`, ...base };
       return { action: "current", why: `registered ${rv} = release ${version}` };
     }
     if (!installers.length) return { action: "skip", why: `release ${tagName} has no installer (.exe / .dmg / -windows.zip / -mac.zip, or a library's <name>-<version>.tgz)`, tag: tagName };
@@ -129,6 +141,8 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     const age = now - Date.parse(release.published_at || "");
     const installers = installersOf(release.assets, version, { zips: true, library: manifest.kind === "library" });
     if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers, ...tagged };
+    const late = unlinked(manifest, release, version, installers);
+    if (late.length) return { action: "verify", why: `release ${version} has ${late.join(", ")}, which the manifest does not link yet`, version, tag: release.tag_name, installers, ...tagged };
     return { action: "current", why: `manifest ${mv} = release ${version}` };
   }
   const installers = installersOf(release.assets, version, { zips: true, library: manifest.kind === "library" });
@@ -313,5 +327,5 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { decide, pushedProblem, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
+module.exports = { decide, unlinked, pushedProblem, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });

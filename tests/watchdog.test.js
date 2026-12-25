@@ -66,3 +66,28 @@ test("AI-Vault: a waiting release is found, a finished one is not, and a refused
   assert.strictEqual(calls.filter((p) => p.includes("/jobs")).length, 1); // the same run in both lists is read once
   await assert.rejects(waitingIn({ gh: { request: async () => ({ status: 403 }) }, name: "arpeggi5150/AI-Vault" }), /HTTP 403/);
 });
+
+test("an older pinned caller and a wait for the central publisher are matched to the app their repo builds", () => {
+  const { homes } = require("../scripts/watchdog.js");
+  const h = homes({ apps: [{ id: "kid17", manifest: { public_repo: "ZeeCreations/KiD17-Releases" } }, { id: "a", manifest: { public_repo: "o/Two-Releases" } }, { id: "b", manifest: { public_repo: "o/Two-Releases" } }, { id: "c" }] });
+  assert.strictEqual(h.get("zeecreations/kid17"), "kid17");
+  assert.strictEqual(h.get("o/two"), "", "a repo with several apps is not guessed");
+  assert.strictEqual(waitsFor({ name: "registered / await-registration", status: "queued" }, "kid17"), "kid17");
+  assert.strictEqual(waitsFor({ name: "registered / await-registration (other)", status: "queued" }, "kid17"), "other");
+  const job = (status) => ({ name: "Public release", status: "in_progress", steps: [{ name: "Wait for the central publisher (public release)", status }] });
+  assert.strictEqual(waitsFor(job("in_progress"), "master-board"), "master-board");
+  assert.strictEqual(waitsFor(job("completed"), "master-board"), "");
+});
+
+test("a quick look runs every 2 minutes between the full ones, also after one fails", async () => {
+  const { main } = require("../scripts/watchdog.js"); const did = [];
+  await main({ e: { ROUNDS: "2" }, look1: async () => { did.push("full"); return { active: ["o/app"] }; }, look2: async (_e, s) => { did.push(s.active[0]); throw new Error("x"); }, wait: async (ms) => did.push(ms / 60000) });
+  assert.deepStrictEqual(did, ["full", 2, "o/app", 2, "o/app", 2, "o/app", 2, "o/app", 2, "full"]);
+});
+
+test("a quick look reads the jobs of main-branch runs only", async () => {
+  const calls = [];
+  const gh = { request: async (_m, p) => { calls.push(p); return { status: 200, json: p.includes("/jobs") ? { jobs: [{ name: "registered / await-registration", status: "queued", created_at: T }] } : { workflow_runs: p.includes("queued") ? [] : [{ id: 1, head_branch: "main" }, { id: 2, head_branch: "claude/x" }] } }; } };
+  assert.deepStrictEqual(await waitingIn({ gh, name: "o/app", home: "my-app", branch: "main" }), [{ app: "my-app", since: T }]);
+  assert.deepStrictEqual(calls.filter((c) => c.includes("/jobs")), ["/repos/o/app/actions/runs/1/jobs?per_page=100"]);
+});
