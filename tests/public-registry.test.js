@@ -118,3 +118,9 @@ test("build: icon_url + icon_source per public app; icon_note says why when ther
     ["a", "release", "https://raw.githubusercontent.com/Z/sw/registry/icons/a.png?v=1", null],
     ["b", "none", null, "no icon in the manifest and none in a public release"]]);
 });
+
+test("a portable -win-x64.zip is the Windows download (Arcana Suite v0.1.0, Dec 25 2026)", () => {
+  const { downloadsOf } = require("../scripts/public-registry.js");
+  const a = (name) => ({ name, browser_download_url: `https://x/${name}` });
+  assert.deepStrictEqual(downloadsOf({ assets: [a("Arcana-Suite-0.1.0-win-x64.zip")] }, "0.1.0"), { windows: "https://x/Arcana-Suite-0.1.0-win-x64.zip" });
+});

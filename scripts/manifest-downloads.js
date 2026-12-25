@@ -8,10 +8,14 @@
 // Plain CommonJS, no dependencies.
 const crypto = require("crypto");
 
+/** A portable Windows build: -windows.zip, -win.zip, -win-x64.zip, -win-arm64.zip. The one rule for the Registrar, the
+ *  manifest links and the public registry. */
+const WIN_ZIP = /-win(dows)?(-x64|-arm64)?\.zip$/i;
+
 /** Which manifest key an installer name belongs to. null = not an installer we know. */
 function downloadKey(asset) {
   const a = String(asset || "").toLowerCase();
-  if (/\.(exe|msi|msix)$/.test(a) || /-win(dows)?(-x64|-arm64)?\.zip$/.test(a)) return "windows";
+  if (/\.(exe|msi|msix)$/.test(a) || WIN_ZIP.test(a)) return "windows";
   if (/\.(dmg|pkg)$/.test(a) || /mac.*\.zip$/.test(a)) {
     if (/arm64|aarch64|apple-?silicon/.test(a)) return "mac_arm64";
     if (/x64|x86_64|intel/.test(a)) return "mac_x64";
@@ -119,4 +123,4 @@ async function sumOf(url, { fetchImpl = fetch, tries = 3 } = {}) {
   throw last;
 }
 
-module.exports = { downloadKey, releaseUrls, assetList, applyDownloads, checkDownloads, sumOf };
+module.exports = { WIN_ZIP, downloadKey, releaseUrls, assetList, applyDownloads, checkDownloads, sumOf };

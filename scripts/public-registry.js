@@ -22,6 +22,7 @@
 //      OUT_DIR (default "public-registry-out"), REPO (default ZeeCreations/shared-workflows, for icon URLs),
 //      BRANCH (default "registry").
 const fs = require("fs");
+const { WIN_ZIP } = require("./manifest-downloads");
 const path = require("path");
 
 const SCHEMA = "zee-public-registry/1";
@@ -55,7 +56,7 @@ function downloadsOf(release, version) {
   const v = String(version || "");
   const pick = (re, prefer) => { const c = names.filter((n) => re.test(n) && !/blockmap|^(windows|macos|mac|linux)-/i.test(n)); return (v && c.find((n) => n.includes(v) && (!prefer || prefer.test(n)))) || (prefer && c.find((n) => prefer.test(n))) || c[0] || null; };
   const out = {};
-  const win = pick(/\.(exe|msi)$/i, /setup/i) || pick(/-windows\.zip$/i);
+  const win = pick(/\.(exe|msi)$/i, /setup/i) || pick(WIN_ZIP);
   const mac = pick(/\.dmg$/i, /arm64|aarch64/i) || pick(/-mac(os)?(-arm64|-aarch64)?\.zip$/i);
   const lin = pick(/\.(AppImage|deb)$/i);
   const web = pick(/-web\.zip$/i);

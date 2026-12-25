@@ -26,6 +26,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
+const { WIN_ZIP } = require("./manifest-downloads");
 const { runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed } = require("./registrar-gates");
 const { boardPush } = require("./merge-bot");
 
@@ -80,7 +81,7 @@ function installersOf(assets, version, { zips = false, library = false } = {}) {
     return out;
   }
   const exes = names.filter((n) => /\.exe$/i.test(n) && !/blockmap/i.test(n));
-  const win = exes.find((n) => /setup/i.test(n)) || exes[0] || names.find((n) => /\.msi$/i.test(n)) || (zips && names.find((n) => /-win(dows)?(-x64|-arm64)?\.zip$/i.test(n)));
+  const win = exes.find((n) => /setup/i.test(n)) || exes[0] || names.find((n) => /\.msi$/i.test(n)) || (zips && names.find((n) => WIN_ZIP.test(n)));
   if (win) out.push({ platform: "windows", asset_name: pat(win), extra_assets: "" });
   const dmgs = names.filter((n) => /\.dmg$/i.test(n));
   const mac = dmgs.find((n) => /arm64|aarch64/i.test(n)) || dmgs.find((n) => !/x64|intel/i.test(n)) || dmgs[0];
