@@ -51,3 +51,54 @@ jobs:
         if: success() && inputs.dry != true
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh workflow run watchdog.yml --repo "$GITHUB_REPOSITORY" --ref main
+  # No manual publish (Zee hard rule, Dec 25 2026): a private app repo can only stage its release. A finished build that
+  # nobody started the Registrar for is started here, once (scripts/start-staged.js). A failure is never started again.
+  staged:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      actions: write # starts public-registry.yml, nothing else
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
+        run: bash scripts/app-key.sh
+      - name: App token for ZeeCreations (GitHub shows drafts only with Contents write)
+        id: org
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          permission-contents: write
+          permission-metadata: read
+      - name: App token for AI-Vault
+        id: vault
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: arpeggi5150
+          repositories: AI-Vault
+          permission-contents: write
+          permission-metadata: read
+      - name: Read the programs from AI-Vault
+        env: { VAULT_TOKEN: "${{ steps.vault.outputs.token }}" }
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${VAULT_TOKEN}@github.com/arpeggi5150/AI-Vault.git" vault
+          git -C vault sparse-checkout set --no-cone '/programs/**/*.json' '/games/**/app-manifest.json'
+          git -C vault checkout -q
+      - name: Start the Registrar for finished builds, every 10 minutes
+        env:
+          APP_TOKEN: ${{ steps.org.outputs.token }}
+          VAULT_APP_TOKEN: ${{ steps.vault.outputs.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          VAULT_DIR: vault
+          DRY: ${{ inputs.dry == true }}
+          ROUNDS: ${{ inputs.dry == true && '1' || '5' }}
+        run: node scripts/start-staged.js

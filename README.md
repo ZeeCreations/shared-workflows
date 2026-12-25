@@ -54,6 +54,9 @@ never retried.
   time, or a job no runner takes for 20 minutes, goes into one issue here with the step and the runner. It also
   lists what each test machine is doing. Each run starts the next one, because GitHub skips frequent schedules; the hourly
   schedule only restarts a broken chain. The guard flags its own step from inside without waiting for it.
+- **No publish by hand:** the same workflow finds a finished build that a private app repo staged (`stage-ready.json`) and
+  starts the Registrar once for it, within about 15 minutes (`scripts/start-staged.js`). The app repo needs no key. A
+  failed run is not started again; staging the build again is what starts it again.
 
 ## Central registrar: no tokens in app repos (Zee Dec 13 2026)
 

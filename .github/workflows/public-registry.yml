@@ -19,12 +19,16 @@
 #     A push for a release already acknowledged as registered does nothing (no second registration, no second alert).
 #   - No polling, no retry loop, no self-dispatch. One slow daily run (05:41 Phoenix) is the safety net for missed
 #     pushes: it publishes staged drafts, registers anything new, and runs the registration audit.
+#   - A private app repo can't push that notification (no org secrets on GitHub Free). The watchdog's look finds its
+#     finished staged build and starts this workflow once for it (scripts/start-staged.js, Zee Dec 25 2026).
 #   - By hand: Actions → Run workflow with "only" (+ "tag" to acknowledge that release).
 # App release runs wait for step 1 with await-registration.yml (AI-Vault's also start this run with it, once).
 #
 # Runs on GitHub-hosted ubuntu (this repo is public, so its minutes are free; a public repo never runs on the
 # self-hosted runners). Never runs for pull requests.
 name: Registrar + public registry
+# scripts/start-staged.js reads this title to see that a staged build was started already (titleOf there): keep both the same.
+run-name: "Registrar${{ inputs.dry_run && ' (dry run)' || '' }}: ${{ github.event.client_payload.app || inputs.only || 'all' }}${{ (github.event.client_payload.tag || inputs.tag) && format(' {0}', github.event.client_payload.tag || inputs.tag) || '' }}"
 on:
   schedule:
     - cron: "41 12 * * *"     # daily safety net (05:41 Phoenix): staged drafts, missed pushes, registration audit
