@@ -65,7 +65,7 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
   `register.js`, then **reads it back** with the same `gate.js`; Vault changes are pushed and the pushed commit is checked.
   Then it rebuilds the public registry. Any failure opens/updates the issue **"Registrar failed"** (assigned to Zee);
   the next clean run closes it. Manual run: Actions → Registrar + public registry → Run workflow (dry run / one app).
-- **Await registration** (`await-registration.yml`, reusable, **no secrets**): an app's release run calls it after its
+- **Await registration** (`await-registration.yml`, reusable, no Vault or Notion token): an app's release run calls it after its
   installers are public, instead of `register.yml` + `check-registration.yml`. It waits (default 40 min) until the public
   registry shows the app at this version with this release, and fails the release run otherwise.
   ```yaml
@@ -75,6 +75,10 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
     uses: ZeeCreations/shared-workflows/.github/workflows/await-registration.yml@main
     with: { app_slug: my-app }
   ```
+  Optional `secrets: { registrar_start_key: ... }` (Zee, Dec 25 2026): a fine-grained token for this repository only,
+  Actions read and write, nothing else. With it the job starts the Registrar once for this release before it waits, so a
+  staged draft is published and registered right away. AI-Vault passes its secret `REGISTRAR_START_KEY`. Pass `tag` too
+  when the public tag is not `v<version>`. A refused key fails the release run at once with the reason.
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
 - **Prefixed tags of Vault-versioned apps** (Dec 21 2026 audit: `song-sense-v1.0.1`, `tab-garden-v1.0.0`,
   `utility-suite-v0.1.1`, `money-grows-v0.1.1`, `homebrew-catalog-v1.4.2`): a `<name>-v<version>` tag on an app whose
