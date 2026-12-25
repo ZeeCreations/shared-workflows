@@ -6,6 +6,13 @@ const path = require("node:path");
 const { buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed } = require("../scripts/registrar-gates.js");
 
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+/** Org runner groups + repo visibility answered like GitHub; everything else goes to fetchFn. */
+const withGroups = (fetchFn, { allowsPublic = true, isPrivate = true, visibility = "all", listed = [] } = {}) => async (url, opts) => {
+  if (/\/actions\/runner-groups\?/.test(url)) return res(200, { runner_groups: [{ id: 1, name: "Default", visibility, allows_public_repositories: allowsPublic }] });
+  if (/\/runner-groups\/1\/repositories/.test(url)) return res(200, { repositories: listed.map((f) => ({ full_name: f })) });
+  if (/^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+$/.test(url)) return res(200, { private: isPrivate });
+  return fetchFn(url, opts);
+};
 const runners = (...xs) => ({ runners: xs.map(([name, status, busy]) => ({ name, status, busy, labels: [{ name: "self-hosted" }, { name: "Windows" }] })) });
 
 test("build repo comes from the manifest; online and idle counted", () => {
@@ -18,7 +25,7 @@ test("build repo comes from the manifest; online and idle counted", () => {
 
 test("runner scope: a personal repo is checked against its own runners, an org repo against the org's", async () => {
   const seen = [];
-  const fetchFn = async (url, opts) => { seen.push([url, opts.headers.Authorization]); return res(200, runners(["R7-WIN11", "online", false])); };
+  const fetchFn = withGroups(async (url, opts) => { seen.push([url, opts.headers.Authorization]); return res(200, runners(["R7-WIN11", "online", false])); });
   const a = await runnerScope({ private_repo: "arpeggi5150/AI-Vault" }, { fetchFn, env: { VAULT_APP_TOKEN: "app", RUNNERS_TOKEN: "org" } });
   assert.strictEqual(a.ok, true); assert.strictEqual(a.scope, "repo");
   assert.strictEqual(seen[0][0], "https://api.github.com/repos/arpeggi5150/AI-Vault/actions/runners?per_page=100");
@@ -71,7 +78,7 @@ const vaultApi = (jobs, calls = []) => async (url, opts) => {
 const VAULT = { private_repo: "arpeggi5150/AI-Vault" };
 
 test("each platform needs its own runner: an online Windows machine does not serve macOS jobs", async () => {
-  const both = async () => res(200, { runners: [{ name: "R7", status: "online", labels: [{ name: "Windows" }] }, { name: "Mac", status: "offline", labels: [{ name: "macOS" }] }] });
+  const both = withGroups(async () => res(200, { runners: [{ name: "R7", status: "online", labels: [{ name: "Windows" }] }, { name: "Mac", status: "offline", labels: [{ name: "macOS" }] }] }));
   const r = await runnerScope({ private_repo: "ZeeCreations/X" }, { platforms: ["windows", "mac", "web"], fetchFn: both, env: { RUNNERS_TOKEN: "x" } });
   assert.strictEqual(r.ok, false); assert.strictEqual(r.platforms.windows.ok, true); assert.strictEqual(r.platforms.macos.ok, false);
   assert.deepStrictEqual(platformsOf(["mac", "Windows", "web", "macos"]), ["windows", "macos"]);
@@ -109,4 +116,16 @@ test("a failed board push stays owed until it lands; the daily audit does not pu
   assert.strictEqual(boardOwed(readBoardRecord(dir, "x"), "1.0.1", { audit: true }), true);
   assert.strictEqual(boardOwed(null, "1.0.0"), true); assert.strictEqual(boardOwed(null, "1.0.0", { audit: true }), false);
   fs.rmSync(dir, { recursive: true });
+});
+
+test("runner group access: a public repo is not served by a group that refuses public repos (Dec 25 2026, PR #61)", async () => {
+  const list = async () => res(200, { runners: [{ name: "DESKTOP-ILE9VD2", status: "online", busy: false, runner_group_id: 1, labels: [{ name: "self-hosted" }, { name: "Windows" }] }] });
+  const pub = await runnerScope({ private_repo: "ZeeCreations/shared-workflows" }, { fetchFn: withGroups(list, { allowsPublic: false, isPrivate: false }), env: { RUNNERS_TOKEN: "x" } });
+  assert.strictEqual(pub.ok, false); assert.match(pub.why, /no online self-hosted runner serves ZeeCreations\/shared-workflows .*does not allow public repositories/);
+  const priv = await runnerScope({ private_repo: "ZeeCreations/Software-Manager" }, { fetchFn: withGroups(list, { allowsPublic: false, isPrivate: true }), env: { RUNNERS_TOKEN: "x" } });
+  assert.strictEqual(priv.ok, true);
+  const notListed = await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: withGroups(list, { visibility: "selected", listed: ["ZeeCreations/Y"] }), env: { RUNNERS_TOKEN: "x" } });
+  assert.strictEqual(notListed.ok, false); assert.match(notListed.why, /does not list ZeeCreations\/X/);
+  const groupsRefused = await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: async (u) => (/runner-groups/.test(u) ? res(403, {}) : list()), env: { RUNNERS_TOKEN: "x" } });
+  assert.strictEqual(groupsRefused.ok, false); assert.match(groupsRefused.why, /runner groups .*unverified/);
 });

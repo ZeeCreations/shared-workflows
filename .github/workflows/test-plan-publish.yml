@@ -1,5 +1,7 @@
-# Self-test of plan-publish.yml on both runners (runs when it changes). A pull request never publishes, so both must
+# Self-test of plan-publish.yml on Windows and macOS (runs when it changes). A pull request never publishes, so both must
 # answer publish=false with the reason; the version is given (this repo has no package.json).
+# Dec 25 2026: GitHub-hosted runners. This repo is PUBLIC, and the self-hosted runner group does not allow public repos
+# (kept that way so outside pull requests never run code on Zee's PCs). The PCs run plan-publish in every app's release.
 name: Test plan publish
 on:
   pull_request:
@@ -10,13 +12,13 @@ permissions:
 jobs:
   windows:
     uses: ./.github/workflows/plan-publish.yml
-    with: { asset_name: "Web-AI-Hub-{version}-win-x64.exe", version: "0.3.1", releases_repo: arpeggi5150/Web-AI-Hub-Releases }
+    with: { asset_name: "Web-AI-Hub-{version}-win-x64.exe", version: "0.3.1", releases_repo: arpeggi5150/Web-AI-Hub-Releases, runs_on: '["windows-latest"]' }
   mac:
     uses: ./.github/workflows/plan-publish.yml
-    with: { asset_name: "Web-AI-Hub-{version}-mac-arm64.dmg", version: "0.3.1", releases_repo: arpeggi5150/Web-AI-Hub-Releases, runs_on: '["self-hosted","macOS"]' }
+    with: { asset_name: "Web-AI-Hub-{version}-mac-arm64.dmg", version: "0.3.1", releases_repo: arpeggi5150/Web-AI-Hub-Releases, runs_on: '["macos-latest"]' }
   check:
     needs: [windows, mac]
-    runs-on: [self-hosted, Windows]
+    runs-on: windows-latest
     steps:
       - shell: powershell
         run: |

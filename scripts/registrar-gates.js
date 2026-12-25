@@ -92,11 +92,21 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
     }
     cache.set(url, list);
   }
+  // An org runner serves this repo only if its runner group lets the repo in (Dec 25 2026: the Default group had
+  // "Allow public repositories" off, so no runner took public shared-workflows' jobs while this gate listed 6 online).
+  if (org && list.runners) {
+    const access = await groupAccess(repo, { fetchFn, tokens, cache });
+    if (!access.ok) return { ok: false, repo, scope, why: `${access.why}: runner scope unverified` };
+    const blocked = new Map();
+    list = { ...list, runners: list.runners.filter((r) => { const why = access.refuses(r); if (why) blocked.set(r.name, why); return !why; }) };
+    list.blocked = blocked;
+  }
   const out = {}, st = runnerStateOf(list.runners || []);
   if (list.runners) {
     for (const p of want) {
       const s = runnerStateOf(list.runners.filter((r) => hasLabel((r?.labels || []).map((l) => l?.name || l), p)));
-      out[p] = s.online ? { ok: true, why: `${LABEL[p]}: ${s.online} online (${s.idle} idle): ${s.names.join(", ")}` } : { ok: false, why: `${LABEL[p]}: no online self-hosted runner serves ${repo} (${s.total} registered)` };
+      const shut = list.blocked?.size ? `; ${list.blocked.size} other runner(s) not allowed for ${repo}: ${[...new Set(list.blocked.values())].join("; ")}` : "";
+      out[p] = s.online ? { ok: true, why: `${LABEL[p]}: ${s.online} online (${s.idle} idle): ${s.names.join(", ")}` } : { ok: false, why: `${LABEL[p]}: no online self-hosted runner serves ${repo} (${s.total} registered${shut})` };
     }
   } else if (org) return { ok: false, repo, scope, why: `${list.why}: runner scope unverified` };
   else {
@@ -111,6 +121,42 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
   }
   const ok = want.every((p) => out[p].ok);
   return { ok, repo, scope, platforms: out, total: st.total, online: st.online, idle: st.idle, names: st.names, why: want.map((p) => out[p].why).join("; ") };
+}
+
+/**
+ * Which org runner groups let this repo in. → { ok, why, refuses(runner) → reason | "" }. A public repo needs a group
+ * with allows_public_repositories; a group with visibility "selected" must list the repo. Cached per run.
+ */
+async function groupAccess(repo, { fetchFn, tokens, cache }) {
+  const key = `groups ${repo}`;
+  if (cache.has(key)) return cache.get(key);
+  const get = async (url) => {
+    let why = "";
+    for (const token of tokens) {
+      try { const r = await fetchFn(url, { headers: HEADERS(token) }); if (r.ok) return { body: await r.json() }; why = `HTTP ${r.status}`; }
+      catch (e) { why = e.message; }
+    }
+    return { why };
+  };
+  const done = (v) => { cache.set(key, v); return v; };
+  const g = await get(`https://api.github.com/orgs/${ORG}/actions/runner-groups?per_page=100`);
+  if (!g.body?.runner_groups) return done({ ok: false, why: `GitHub did not give ${ORG}'s runner groups (${g.why || "no list"})` });
+  // Public or not: a public repo answers without a token; a private one answers 404 to that request.
+  let isPublic = null;
+  try { const r = await fetchFn(`https://api.github.com/repos/${repo}`, { headers: HEADERS("") }); if (r.ok) isPublic = (await r.json())?.private === false; else if (r.status === 404) isPublic = false; }
+  catch { /* below */ }
+  if (isPublic === null) return done({ ok: false, why: `could not tell whether ${repo} is public` });
+  const groups = new Map();
+  for (const x of g.body.runner_groups) {
+    let listed = null;
+    if (x.visibility === "selected") {
+      const sel = await get(`https://api.github.com/orgs/${ORG}/actions/runner-groups/${x.id}/repositories?per_page=100`);
+      if (!sel.body) return done({ ok: false, why: `GitHub did not give the repos of runner group "${x.name}" (${sel.why})` });
+      listed = (sel.body.repositories || []).some((r) => String(r.full_name).toLowerCase() === repo.toLowerCase());
+    }
+    groups.set(x.id, { name: x.name, why: isPublic && !x.allows_public_repositories ? `runner group "${x.name}" does not allow public repositories` : listed === false ? `runner group "${x.name}" does not list ${repo}` : "" });
+  }
+  return done({ ok: true, why: "", refuses: (r) => (r?.runner_group_id == null ? "" : (groups.get(r.runner_group_id)?.why ?? `runner group ${r.runner_group_id} is unknown`)) });
 }
 
 /** The board event for one registration (schema 1.0, facet work). Pure. */
@@ -151,4 +197,4 @@ function boardOwed(rec, version, { audit = false } = {}) {
   return !(rec.ok && rec.version === version);
 }
 
-module.exports = { buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };
+module.exports = { groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };
