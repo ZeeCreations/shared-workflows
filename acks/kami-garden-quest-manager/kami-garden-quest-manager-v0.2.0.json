@@ -1,0 +1,18 @@
+{
+ "app": "kami-garden-quest-manager",
+ "tag": "kami-garden-quest-manager-v0.2.0",
+ "version": "0.2.0",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51839386145",
+ "at": "2026-12-25T19:55:42.693Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "kami-garden-quest-manager",
+   "tag": "kami-garden-quest-manager-v0.2.0",
+   "reason": "release kami-garden-quest-manager-v0.2.0 is not public in ZeeCreations/Kami-Garden-Quest-Manager-Releases"
+  }
+ ],
+ "published": []
+}
