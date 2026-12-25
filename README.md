@@ -82,6 +82,8 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
   `MASTER_BOARD_TOKEN`. Nobody pushes a card by hand. One program now: Actions → Run workflow with "only" = its id.
 - **Notion list "ZeeCreations Software"** (`scripts/software-list.js`): every Registrar run sets the Version of the app it
   is for, a full run checks every row and adds a missing program. Nobody edits a version there by hand.
+- **Lane times** (`lane-times.yml`, twice a day): the last releases of the lanes in `data/lanes.json`, measured from
+  GitHub's own job times and written into the optimization record (issue #107). No lane fills in a number by hand.
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
 - **Prefixed tags of Vault-versioned apps** (Dec 21 2026 audit: `song-sense-v1.0.1`, `tab-garden-v1.0.0`,
   `utility-suite-v0.1.1`, `money-grows-v0.1.1`, `homebrew-catalog-v1.4.2`): a `<name>-v<version>` tag on an app whose
