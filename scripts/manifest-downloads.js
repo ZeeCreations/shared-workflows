@@ -11,7 +11,7 @@ const crypto = require("crypto");
 /** Which manifest key an installer name belongs to. null = not an installer we know. */
 function downloadKey(asset) {
   const a = String(asset || "").toLowerCase();
-  if (/\.(exe|msi|msix)$/.test(a) || /-windows\.zip$/.test(a)) return "windows";
+  if (/\.(exe|msi|msix)$/.test(a) || /-win(dows)?(-x64|-arm64)?\.zip$/.test(a)) return "windows";
   if (/\.(dmg|pkg)$/.test(a) || /mac.*\.zip$/.test(a)) {
     if (/arm64|aarch64|apple-?silicon/.test(a)) return "mac_arm64";
     if (/x64|x86_64|intel/.test(a)) return "mac_x64";
