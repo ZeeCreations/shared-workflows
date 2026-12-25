@@ -209,6 +209,14 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
   the result file.
 - **`full-tree`** — restores the checkout when an earlier job left a partial one (`sparse-checkout`) in the workspace, which
   `actions/checkout` does not undo. `job-temp` starts it. A partial checkout belongs in its own folder (`path:`).
+- **A cancel must free the line** (Dec 25 2026): a job with `always()` in its own `if` ignores a cancel. If it waits for a
+  machine it keeps waiting, and the run that replaces it stays "pending" (Web AI Hub run 51753963684, hours). Write
+  `!cancelled()` instead: it also runs after a skipped or failed job. The Setup check fails on it; **GitHub App check**
+  lists such jobs and the runs that are held up right now. Clear one with
+  `gh api -X POST repos/<repo>/actions/runs/<id>/force-cancel`, only for your own program's superseded run.
+- **Known false red: R7's graphics process** crashed twice under load during window tests (Web AI Hub run 51776727890,
+  Dec 25 2026), and that run's updater test failed. The log says "The GPU process has crashed". Run the failed job again
+  when R7 is quieter. The gate stays: without a green run nothing is released.
 - **`machine-care`** — nobody clears a build machine's disk by hand (Zee, Dec 24 2026). `job-temp` starts it: it removes
   the folders of known tests from the system temp folder (name and contents must match `rules.js`, and nothing in them
   changed for 7 hours) and warns when less than 15 GB is free. `machine-care.yml` in Batcave-Security-AI also runs it

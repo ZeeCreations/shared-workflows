@@ -45,11 +45,13 @@ test("a job that keeps its workspace needs fresh-results or job-temp", () => {
 test("the org list names kept jobs and what it could not read", async () => {
   const { scan } = require("../scripts/kept-workspaces");
   const files = { "z/a": { "ci.yml": `jobs:\n${job("bad", "[self-hosted, Windows]", "false")}` }, "z/b": { "ci.yml": "jobs:\n" } };
+  const old = { id: 1, workflow_id: 7, head_branch: "x", event: "pull_request" }, late = { ...old, id: 2, name: "Mac build", created_at: "T" };
   const request = async (_m, url) => {
+    if (url.includes("/actions/runs?")) return { status: 200, json: { workflow_runs: !url.startsWith("/repos/z/a/") ? [] : url.endsWith("pending") ? [late, { ...late, id: 3, head_branch: "y" }] : url.endsWith("queued") ? [old] : [] } };
     const [, repo, f] = url.match(/^\/repos\/([^/]+\/[^/]+)\/contents\/\.github\/workflows\/?(.*)$/);
     if (repo === "z/none") return { status: 404 }; if (repo === "z/shut") return { status: 403 };
     return { status: 200, json: f ? { content: Buffer.from(files[repo][f]).toString("base64") } : Object.keys(files[repo]).map((name) => ({ name })) };
   };
   const r = await scan("t", { reachFn: async () => ({ ok: true, repos: ["z/a", "z/b", "z/none", "z/shut", "z/a-releases"], gh: { request } }) });
-  assert.deepEqual(r, { read: 3, unread: ["z/shut"], kept: ["z/a: bad (ci.yml)"] });
+  assert.deepEqual(r, { read: 3, unread: ["z/shut"], kept: ["z/a: bad (ci.yml)"], stubborn: [], held: ["z/a: run 2 (Mac build, x) waits for run 1 since T"] });
 });
