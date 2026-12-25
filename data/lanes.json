@@ -1,0 +1,8 @@
+{
+  "issue_title": "Optimization order Dec 25 2026: before and after, per lane",
+  "lanes": [
+    { "id": "web-ai-hub", "name": "Web AI Hub (overseer)", "repo": "ZeeCreations/Web-AI-Hub" },
+    { "id": "kid17", "name": "Avatar OS / KiD.17", "repo": "ZeeCreations/KiD17" },
+    { "id": "master-board", "name": "Master Board", "repo": "ZeeCreations/Master-Board" }
+  ]
+}
