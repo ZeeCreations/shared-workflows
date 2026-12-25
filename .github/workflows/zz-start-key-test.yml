@@ -1,0 +1,12 @@
+name: Start key test (temporary branch)
+on: { push: { branches: [claude/registrar-start-key-test] } }
+permissions: { contents: read }
+jobs:
+  no-key:
+    uses: ./.github/workflows/await-registration.yml
+    with: { app_slug: kami-garden-items-editor, version: "0.3.1", runs_on: '["ubuntu-latest"]', timeout_minutes: 2 }
+    secrets: { registrar_start_key: "${{ secrets.REGISTRAR_START_KEY_NOT_THERE }}" }
+  bad-key:
+    uses: ./.github/workflows/await-registration.yml
+    with: { app_slug: kami-garden-items-editor, version: "0.3.1", runs_on: '["ubuntu-latest"]', timeout_minutes: 2 }
+    secrets: { registrar_start_key: "github_pat_not_a_real_key" }

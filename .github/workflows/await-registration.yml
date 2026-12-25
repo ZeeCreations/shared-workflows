@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ZeeCreations/shared-workflows
-          ref: main
+          ref: claude/registrar-start-key-test
           path: pipeline
           # Non-cone mode: cone mode takes folders only, and git 2.5x stops at the file entry
           # ("fatal: 'package.json' is not a directory", Grabber run 50712846317, Dec 21 2026).
