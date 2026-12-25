@@ -200,10 +200,10 @@
   "from": "MediaShelf-0.1.1-win-x64.exe"
  },
  "notenest": {
-  "key": "ZeeCreations/NoteNest-Releases@v0.1.0#5",
+  "key": "ZeeCreations/NoteNest-Releases@v0.1.1#5",
   "file": "notenest.png",
   "v": "c67606804fa8",
-  "from": "NoteNest-0.1.0-win-x64.exe"
+  "from": "NoteNest-0.1.1-win-x64.exe"
  },
  "business-manager": {
   "key": "ZeeCreations/Business-Manager-Releases@v0.3.1#5",
