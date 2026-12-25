@@ -60,7 +60,7 @@ function sourcePrefix(manifest) {
   return p && p !== "v" && /^[A-Za-z0-9_.-]+$/.test(p) ? p : "";
 }
 /** The installers of a release, by platform, as register.js patterns ({version} in place of the version). Pure.
- *  zips: also count <App>-<version>-windows.zip / -mac[-arm64].zip when there is no .exe / .dmg (portable builds).
+ *  zips: also count <App>-<version>-windows.zip / -win[-x64].zip / -mac[-arm64].zip when there is no .exe / .dmg (portable builds).
  *  → [{ platform, asset_name, extra_assets }] (windows first, then macos). */
 function installersOf(assets, version, { zips = false, library = false } = {}) {
   // <platform>-<file> assets (windows-CharacterBuilder.exe) are single files of a delta update, never the download:
@@ -80,7 +80,7 @@ function installersOf(assets, version, { zips = false, library = false } = {}) {
     return out;
   }
   const exes = names.filter((n) => /\.exe$/i.test(n) && !/blockmap/i.test(n));
-  const win = exes.find((n) => /setup/i.test(n)) || exes[0] || names.find((n) => /\.msi$/i.test(n)) || (zips && names.find((n) => /-windows\.zip$/i.test(n)));
+  const win = exes.find((n) => /setup/i.test(n)) || exes[0] || names.find((n) => /\.msi$/i.test(n)) || (zips && names.find((n) => /-win(dows)?(-x64|-arm64)?\.zip$/i.test(n)));
   if (win) out.push({ platform: "windows", asset_name: pat(win), extra_assets: "" });
   const dmgs = names.filter((n) => /\.dmg$/i.test(n));
   const mac = dmgs.find((n) => /arm64|aarch64/i.test(n)) || dmgs.find((n) => !/x64|intel/i.test(n)) || dmgs[0];
@@ -206,7 +206,12 @@ async function main() {
       if (far.action === "verify") d = { ...far, why: `audit: read back ${far.version}` };
       else report.audit_results.push({ id, result: "not checked", why: d.why });
     }
-    if (d.action === "current") continue;
+    if (d.action === "current") {
+      // A run for one app says why it did nothing. Arcana Suite v0.1.0 (Dec 25 2026) had only a -win-x64.zip, was called
+      // "current" in silence, and its registration and board card were never read back.
+      if (only) console.log(`${id}: ${d.why}${rel && !installersOf(rel.assets, String(m.version || ""), { zips: true, library: m.kind === "library" }).length ? "; its release has no installer the Registrar knows, so nothing was read back" : ""}`);
+      continue;
+    }
     if (d.action === "skip") { if (pushedTag) pushed.skipped = d.why; if (d.tag) { report.skipped.push({ id, why: d.why }); console.log(`::warning::${id}: ${d.why}`); } if (audit) report.audit_results.push({ id, result: "gap", why: d.why }); continue; }
     console.log(`\n== ${id}: ${d.why} (${d.installers.map((i) => i.platform).join(" + ")})`);
     if (d.action === "verify" && !process.env.NOTION_TOKEN) continue;

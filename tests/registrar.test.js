@@ -147,3 +147,10 @@ test("await-registration: source-versioned app counts its registration record an
   assert.match(registeredIn(app(undefined, "kami-garden-v1.2.3554"), "kami-garden", "1.2.3554").words, /registered nothing/);
   assert.match(registeredIn(app({ version: "1.2.3554", tag: "kami-garden-v1.2.3554" }, "kami-garden-v1.2.3555"), "kami-garden", "1.2.3555").words, /waiting for 1.2.3555/);
 });
+
+test("a portable -win-x64.zip counts like -windows.zip, a web zip does not (Arcana Suite v0.1.0, Dec 25 2026)", () => {
+  const d = decide(m("0.1.0"), { ...rel("v0.1.0", ["Arcana-Suite-0.1.0-win-x64.zip"]), published_at: new Date(Date.now() - 60000).toISOString() });
+  assert.strictEqual(d.action, "verify"); assert.deepStrictEqual(d.installers, [{ platform: "windows", asset_name: "Arcana-Suite-{version}-win-x64.zip", extra_assets: "" }]);
+  assert.deepStrictEqual(installersOf(rel("v1.0.0", ["App-1.0.0-web.zip"]).assets, "1.0.0", { zips: true }), []);
+  assert.strictEqual(installersOf(rel("v1.0.0", ["App-1.0.0-win-x64.zip", "App-1.0.0-win-x64.exe"]).assets, "1.0.0", { zips: true })[0].asset_name, "App-{version}-win-x64.exe");
+});
