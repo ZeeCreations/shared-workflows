@@ -1,9 +1,13 @@
 // Registrar gates (Zee hard rule, Dec 24 2026 7:23 PM: "Registrar gate fails if runner scope or Master Board push
 // missing/unverified"). Two checks around every registration the registrar makes (a new release, or a backfill):
-//   1. Runner scope, BEFORE registering: the app's build repo (manifest private_repo) must have at least one online
-//      self-hosted runner that can take its jobs. Org repos (ZeeCreations/…): the org's runners (RUNNERS_TOKEN). Repos in a
-//      personal account (arpeggi5150/AI-Vault): that repo's own runners (VAULT_APP_TOKEN, else VAULT_TOKEN), because
-//      org runners never serve a personal repo. No build repo named, no token, or GitHub refuses = unverified = fail.
+//   1. Runner scope, BEFORE registering: the app's build repo (manifest private_repo) must have a self-hosted runner that
+//      serves THAT repo, for every platform asked for (Windows and macOS labels are checked separately). Org repos
+//      (ZeeCreations/…): the org's runners (RUNNERS_TOKEN). Repos in a personal account (arpeggi5150/AI-Vault): that
+//      repo's own runners, because org runners never serve a personal repo. GitHub refuses that list to the release App
+//      and to VAULT_TOKEN (HTTP 403, run 51712353347), so there the proof is the repo's own jobs (Actions: read): a
+//      self-hosted runner with the platform's label is running one now, or finished one in the last 24 hours. Any
+//      online runner with the label counts, whichever machine it is. No build repo named, no token, no such runner, or
+//      GitHub refuses both = unverified = fail.
 //   2. Master Board push, AFTER the read-back passed: one schema-1.0 "work" event for the registration, pushed to the
 //      board (merge-bot's boardPush and board target). Only HTTP 200/201 counts; no target, no MASTER_BOARD_TOKEN, a
 //      refusal or no answer = fail.
@@ -24,25 +28,89 @@ function runnerStateOf(runners = []) {
   return { total: list.length, online: online.length, idle: online.filter((r) => !r.busy).length, names: online.map((r) => `${r.name}${r.busy ? " (busy)" : " (idle)"}`) };
 }
 
+const LABEL = { windows: "Windows", macos: "macOS" };
+const JOB_WINDOW_MS = 24 * 3600000;
+/** Manifest / installer platform names → ["windows", "macos"] (web and unknown names need no runner). Pure. */
+function platformsOf(list) {
+  const out = new Set();
+  for (const p of Array.isArray(list) ? list : []) { const v = String(p).toLowerCase(); if (/^win/.test(v)) out.add("windows"); else if (/^(mac|osx|darwin)/.test(v)) out.add("macos"); }
+  return ["windows", "macos"].filter((p) => out.has(p));
+}
+const hasLabel = (labels, platform) => labels.some((l) => String(l).toLowerCase() === LABEL[platform].toLowerCase());
+const HEADERS = (token) => ({ Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" });
+
+/** The self-hosted runner that a job of this repo proves for a platform: running now, or finished in the window. Pure.
+ *  → { name, at, now } (the newest) or null. A job no runner took (queued, skipped) has no runner_name. */
+function jobProof(jobs, platform, now = Date.now()) {
+  let best = null;
+  for (const j of jobs || []) {
+    const labels = (j?.labels || []).map(String);
+    if (!j?.runner_name || !labels.includes("self-hosted") || !hasLabel(labels, platform)) continue;
+    const running = j.status === "in_progress", at = running ? now : Date.parse(j.completed_at || "");
+    if (!running && !(now - at >= 0 && now - at <= JOB_WINDOW_MS)) continue;
+    if (!best || at > best.at) best = { name: String(j.runner_name), at, now: running };
+  }
+  return best;
+}
+
+/** Look through the repo's running, then newest finished runs until every platform is proven (at most 60 runs). */
+async function proveByJobs(repo, platforms, { fetchFn, token, now = Date.now() }) {
+  const get = async (p) => { const r = await fetchFn(`https://api.github.com/repos/${repo}/actions/${p}`, { headers: HEADERS(token) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
+  const jobs = [], seen = new Set();
+  const missing = () => platforms.filter((p) => !jobProof(jobs, p, now));
+  const since = new Date(now - JOB_WINDOW_MS - 12 * 3600000).toISOString(); // a run can start hours before its last job ends
+  for (const q of ["runs?status=in_progress&per_page=20", `runs?status=completed&per_page=40&created=${encodeURIComponent(`>=${since}`)}`]) {
+    for (const run of (await get(q)).workflow_runs || []) {
+      if (!missing().length) break;
+      if (seen.has(run.id)) continue; seen.add(run.id);
+      jobs.push(...((await get(`runs/${run.id}/jobs?per_page=100`)).jobs || []));
+    }
+  }
+  return Object.fromEntries(platforms.map((p) => [p, jobProof(jobs, p, now)]));
+}
+
 /**
- * Gate 1: runner scope. → { ok, repo, scope: "org"|"repo", online, idle, names, why }
- * deps: { fetchFn, env } (env: RUNNERS_TOKEN, VAULT_APP_TOKEN, VAULT_TOKEN)
+ * Gate 1: runner scope. → { ok, repo, scope: "org"|"repo", platforms: { windows: { ok, why } }, online, idle, names, why }
+ * deps: { platforms (default ["windows"]), fetchFn, env, now, cache } (env: RUNNERS_TOKEN, VAULT_APP_TOKEN, VAULT_TOKEN;
+ * cache: a Map shared by one run, so 46 programs of one repo ask GitHub once).
  */
-async function runnerScope(m, { fetchFn = fetch, env = process.env } = {}) {
+async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = process.env, now = Date.now(), cache = new Map() } = {}) {
   const repo = buildRepoOf(m);
   if (!repo) return { ok: false, repo: "", why: "the manifest names no build repo (private_repo), so its runner scope cannot be checked" };
-  const org = repo.split("/")[0].toLowerCase() === ORG.toLowerCase();
-  const token = org ? env.RUNNERS_TOKEN : (env.VAULT_APP_TOKEN || env.VAULT_TOKEN);
-  const scope = org ? "org" : "repo";
-  if (!token) return { ok: false, repo, scope, why: `no token to read ${org ? `${ORG}'s` : `${repo}'s`} runners (${org ? "RUNNERS_TOKEN" : "VAULT_APP_TOKEN / VAULT_TOKEN"}), so the runner scope is unverified` };
+  const org = repo.split("/")[0].toLowerCase() === ORG.toLowerCase(), scope = org ? "org" : "repo";
+  const want = platformsOf(platforms);
+  if (!want.length) want.push("windows");
+  const tokens = [...new Set((org ? [env.RUNNERS_TOKEN] : [env.VAULT_APP_TOKEN, env.VAULT_TOKEN]).filter(Boolean))];
+  if (!tokens.length) return { ok: false, repo, scope, why: `no token to read ${org ? `${ORG}'s` : `${repo}'s`} runners (${org ? "RUNNERS_TOKEN" : "VAULT_APP_TOKEN / VAULT_TOKEN"}), so the runner scope is unverified` };
   const url = org ? `https://api.github.com/orgs/${ORG}/actions/runners?per_page=100` : `https://api.github.com/repos/${repo}/actions/runners?per_page=100`;
-  let res;
-  try { res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" } }); }
-  catch (e) { return { ok: false, repo, scope, why: `GitHub did not answer the runner list (${e.message}): runner scope unverified` }; }
-  if (!res.ok) return { ok: false, repo, scope, why: `GitHub refused the runner list for ${org ? ORG : repo} (HTTP ${res.status}): runner scope unverified` };
-  const st = runnerStateOf((await res.json())?.runners);
-  if (!st.online) return { ok: false, repo, scope, ...st, why: `${repo} has no online self-hosted runner in scope (${st.total} registered, 0 online)` };
-  return { ok: true, repo, scope, ...st, why: `${st.online} online runner${st.online === 1 ? "" : "s"} in scope for ${repo} (${st.idle} idle): ${st.names.join(", ")}` };
+  let list = cache.get(url);
+  if (!list) {
+    list = { runners: null, why: "" };
+    for (const token of tokens) {
+      try { const r = await fetchFn(url, { headers: HEADERS(token) }); if (r.ok) { list = { runners: (await r.json())?.runners || [], why: "" }; break; } list.why = `GitHub refused the runner list for ${org ? ORG : repo} (HTTP ${r.status})`; }
+      catch (e) { list.why = `GitHub did not answer the runner list (${e.message})`; }
+    }
+    cache.set(url, list);
+  }
+  const out = {}, st = runnerStateOf(list.runners || []);
+  if (list.runners) {
+    for (const p of want) {
+      const s = runnerStateOf(list.runners.filter((r) => hasLabel((r?.labels || []).map((l) => l?.name || l), p)));
+      out[p] = s.online ? { ok: true, why: `${LABEL[p]}: ${s.online} online (${s.idle} idle): ${s.names.join(", ")}` } : { ok: false, why: `${LABEL[p]}: no online self-hosted runner serves ${repo} (${s.total} registered)` };
+    }
+  } else if (org) return { ok: false, repo, scope, why: `${list.why}: runner scope unverified` };
+  else {
+    const key = `jobs ${repo} ${want.join()}`;
+    let proof = cache.get(key), err = "";
+    if (!proof) for (const token of tokens) { try { proof = await proveByJobs(repo, want, { fetchFn, token, now }); cache.set(key, proof); break; } catch (e) { err = e.message; } }
+    if (!proof) return { ok: false, repo, scope, why: `${list.why}, and its jobs could not be read (${err}): runner scope unverified` };
+    for (const p of want) {
+      const x = proof[p];
+      out[p] = x ? { ok: true, why: `${LABEL[p]}: ${x.name} ${x.now ? "is running a job of this repo now" : `finished a job of this repo at ${new Date(x.at).toISOString()}`}` } : { ok: false, why: `${LABEL[p]}: no self-hosted runner took a job of ${repo} in the last 24 hours` };
+    }
+  }
+  const ok = want.every((p) => out[p].ok);
+  return { ok, repo, scope, platforms: out, total: st.total, online: st.online, idle: st.idle, names: st.names, why: want.map((p) => out[p].why).join("; ") };
 }
 
 /** The board event for one registration (schema 1.0, facet work). Pure. */
@@ -67,4 +135,20 @@ async function boardGate(ev, { url, token, push }) {
   return r?.ok ? { ok: true, why: `Master Board push landed (HTTP ${r.status})` } : { ok: false, why: `Master Board push not verified (${r?.why || "no answer"})` };
 }
 
-module.exports = { buildRepoOf, runnerStateOf, runnerScope, registrationEvent, boardGate, ORG };
+// The landed (or failed) push of each program, one small file on the registry branch: board/<app>.json. Without it, a run
+// repeated after a failed push found the release registered, did nothing, and passed with the board never told.
+const boardFile = (dir, id) => require("path").join(dir, "board", `${String(id).replace(/[^A-Za-z0-9_-]/g, "_")}.json`);
+function readBoardRecord(dir, id) { try { return JSON.parse(require("fs").readFileSync(boardFile(dir, id), "utf8")); } catch { return null; } }
+function writeBoardRecord(dir, id, rec) {
+  const fs = require("fs"), f = boardFile(dir, id);
+  fs.mkdirSync(require("path").dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify({ app: id, ...rec }, null, 1) + "\n");
+}
+/** Must a release that is registered already still be pushed? A failed push: always. A daily audit does not push the
+ *  releases from before this rule (that would put dozens of cards on the board at once); a release run does. Pure. */
+function boardOwed(rec, version, { audit = false } = {}) {
+  if (!rec) return !audit;
+  return !(rec.ok && rec.version === version);
+}
+
+module.exports = { buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };

@@ -1,7 +1,7 @@
 // node --test tests/registration-audit.test.js — the Registrar-step check of the registration audit, no network.
 const test = require("node:test");
 const assert = require("node:assert");
-const { hasRegistrarStep, stepVerdict } = require("../scripts/registration-audit.js");
+const { hasRegistrarStep, stepVerdict, boardVerdict } = require("../scripts/registration-audit.js");
 
 const AWAIT = "uses: ZeeCreations/shared-workflows/.github/workflows/await-registration.yml@main";
 const REG = "uses: ZeeCreations/shared-workflows/.github/workflows/register.yml@main\n uses: ZeeCreations/shared-workflows/.github/workflows/check-registration.yml@main";
@@ -23,4 +23,12 @@ test("single-app repo: any workflow; shared repo (AI-Vault): only workflows nami
   assert.strictEqual(stepVerdict(vault, { id: "kami-garden", publicRepo: "arpeggi5150/Kami-Garden-Releases", shared: true }).ok, false);
   assert.strictEqual(stepVerdict(vault, { id: "kami-garden-music-editor", publicRepo: "ZeeCreations/Kami-Garden-Music-Editor-Releases", shared: true }).ok, true);
   assert.match(stepVerdict(vault, { id: "song-sense", publicRepo: "Z/Song-Sense-Releases", shared: true }).why, /no release workflow names this app/);
+});
+
+test("Master Board column: no token or a failed push is a gap; no push yet is wired", () => {
+  const on = { url: "https://b", token: "t" };
+  assert.strictEqual(boardVerdict(null, { url: "https://b" }).ok, false);
+  assert.strictEqual(boardVerdict(null, on).ok, true);
+  assert.strictEqual(boardVerdict({ ok: true, version: "1.0.0" }, on).ok, true);
+  assert.match(boardVerdict({ ok: false, version: "1.0.0", why: "HTTP 502" }, on).why, /failed: HTTP 502/);
 });

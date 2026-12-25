@@ -1,0 +1,46 @@
+# Setup check (Zee hard rule, Dec 24 2026 7:23 PM MST): run by Muse or Claude for every new program, before the build
+# prompt. Verifies that a runner serves the program's exact repo (Windows and macOS) and pushes its Master Board card.
+# Fails when either is missing or unverified. By hand only; no pull request can start it.
+name: Setup check
+on:
+  workflow_dispatch:
+    inputs:
+      app: { description: "App id (as in the App Library registry)", type: string, required: true }
+      name: { description: "Program name on the board", type: string, default: "" }
+      repo: { description: "The repo it is built in (owner/name)", type: string, required: true }
+      platforms: { description: "Platforms it builds for", type: string, default: "windows,macos" }
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
+        run: bash scripts/app-key.sh
+      - name: App token that can only read AI-Vault's runs
+        id: vault-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: arpeggi5150
+          repositories: AI-Vault
+          permission-actions: read
+          permission-metadata: read
+      - name: Runner scope and Master Board push
+        env:
+          APP: ${{ inputs.app }}
+          NAME: ${{ inputs.name }}
+          REPO: ${{ inputs.repo }}
+          PLATFORMS: ${{ inputs.platforms }}
+          RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+          VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
+          MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
+        run: node scripts/setup-check.js

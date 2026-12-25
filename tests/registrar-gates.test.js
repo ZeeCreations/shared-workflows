@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { buildRepoOf, runnerStateOf, runnerScope, registrationEvent, boardGate } = require("../scripts/registrar-gates.js");
+const { buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed } = require("../scripts/registrar-gates.js");
 
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 const runners = (...xs) => ({ runners: xs.map(([name, status, busy]) => ({ name, status, busy, labels: [{ name: "self-hosted" }, { name: "Windows" }] })) });
@@ -36,7 +36,7 @@ test("runner scope fails when missing or unverified: no repo, no token, refused,
   assert.match((await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: async () => res(403, {}), env: { RUNNERS_TOKEN: "x" } })).why, /HTTP 403.*unverified/);
   assert.match((await runnerScope({ private_repo: "ZeeCreations/X" }, { fetchFn: async () => { throw new Error("down"); }, env: { RUNNERS_TOKEN: "x" } })).why, /did not answer/);
   const off = await runnerScope({ private_repo: "arpeggi5150/AI-Vault" }, { fetchFn: async () => res(200, runners(["R7-WIN11", "offline", false])), env: { VAULT_TOKEN: "t" } });
-  assert.strictEqual(off.ok, false); assert.match(off.why, /no online self-hosted runner/);
+  assert.strictEqual(off.ok, false); assert.match(off.why, /Windows: no online self-hosted runner serves arpeggi5150\/AI-Vault/);
 });
 
 test("Master Board gate: only a landed push (200/201) passes; missing target or token fails", async () => {
@@ -51,9 +51,62 @@ test("Master Board gate: only a landed push (200/201) passes; missing target or 
 
 test("registrar wires both gates: scope before registering (also in a dry run), board after the read-back", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "scripts", "registrar.js"), "utf8");
-  const scopeAt = src.indexOf("const scope = await runnerScope(m);"), dryAt = src.indexOf("if (dry) {", scopeAt), failAt = src.indexOf('step: "runner scope"'), registerAt = src.indexOf('run("register.js"');
+  const scopeAt = src.indexOf("const scope = await runnerScope(m, {"), dryAt = src.indexOf("if (dry) {", scopeAt), failAt = src.indexOf('step: "runner scope"'), registerAt = src.indexOf('run("register.js"');
   assert.ok(scopeAt > 0 && dryAt > scopeAt && failAt > dryAt && registerAt > failAt, "scope is checked first, and a failed scope stops registering");
-  assert.ok(src.indexOf("await boardGate(") > src.lastIndexOf('run("gate.js"'), "the board push comes after the read-back");
+  assert.ok(src.lastIndexOf("await pushBoard(") > src.lastIndexOf('run("gate.js"'), "the board push comes after the read-back");
   const wf = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "public-registry.yml"), "utf8");
   for (const s of ["RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}", "MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}", "VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}"]) assert.ok(wf.includes(s), s);
+});
+
+const NOW = Date.parse("2026-12-25T03:00:00Z");
+const job = (runner_name, labels, status, completed_at = null) => ({ runner_name, labels, status, completed_at });
+/** AI-Vault as it is: the runner list is refused, jobs can be read. */
+const vaultApi = (jobs, calls = []) => async (url, opts) => {
+  calls.push(url);
+  if (/\/actions\/runners/.test(url)) return res(403, {});
+  if (/runs\?status=in_progress/.test(url)) return res(200, { workflow_runs: [{ id: 1 }] });
+  if (/runs\?status=completed/.test(url)) return res(200, { workflow_runs: [{ id: 2 }, { id: 1 }] });
+  return res(200, { jobs: jobs[/runs\/(\d+)\/jobs/.exec(url)[1]] || [] });
+};
+const VAULT = { private_repo: "arpeggi5150/AI-Vault" };
+
+test("each platform needs its own runner: an online Windows machine does not serve macOS jobs", async () => {
+  const both = async () => res(200, { runners: [{ name: "R7", status: "online", labels: [{ name: "Windows" }] }, { name: "Mac", status: "offline", labels: [{ name: "macOS" }] }] });
+  const r = await runnerScope({ private_repo: "ZeeCreations/X" }, { platforms: ["windows", "mac", "web"], fetchFn: both, env: { RUNNERS_TOKEN: "x" } });
+  assert.strictEqual(r.ok, false); assert.strictEqual(r.platforms.windows.ok, true); assert.strictEqual(r.platforms.macos.ok, false);
+  assert.deepStrictEqual(platformsOf(["mac", "Windows", "web", "macos"]), ["windows", "macos"]);
+});
+
+test("runner list refused: the repo's own jobs are the proof, per platform (AI-Vault run 51712353347)", async () => {
+  const jobs = { 1: [job("R7-WIN11", ["self-hosted", "Windows"], "in_progress")], 2: [job("", ["self-hosted", "macOS"], "completed", "2026-12-25T02:00:00Z")] };
+  const calls = [], cache = new Map(), opts = { fetchFn: vaultApi(jobs, calls), env: { VAULT_APP_TOKEN: "app" }, now: NOW, cache };
+  const w = await runnerScope(VAULT, { ...opts, platforms: ["windows"] });
+  assert.strictEqual(w.ok, true); assert.match(w.why, /R7-WIN11 is running a job of this repo now/);
+  const n = calls.length; await runnerScope(VAULT, { ...opts, platforms: ["windows"] });
+  assert.strictEqual(calls.length, n, "one run asks once per repo");
+  const m = await runnerScope(VAULT, { ...opts, platforms: ["windows", "macos"] });
+  assert.strictEqual(m.ok, false); assert.match(m.why, /macOS: no self-hosted runner took a job/);
+  const none = await runnerScope(VAULT, { fetchFn: async () => res(403, {}), env: { VAULT_APP_TOKEN: "app" }, now: NOW });
+  assert.strictEqual(none.ok, false); assert.match(none.why, /unverified/);
+});
+
+test("a job proves a runner only if self-hosted, labelled, taken by a runner, and at most 24 hours old", () => {
+  const L = ["self-hosted", "Windows"], at = "2026-12-25T01:00:00Z";
+  assert.strictEqual(jobProof([job("A", L, "completed", at)], "windows", NOW).name, "A");
+  assert.strictEqual(jobProof([job("A", L, "completed", "2026-12-23T01:00:00Z")], "windows", NOW), null);
+  assert.strictEqual(jobProof([job("", L, "completed", at), job(null, L, "queued")], "windows", NOW), null);
+  assert.strictEqual(jobProof([job("GitHub Actions 1", ["windows-latest"], "completed", at)], "windows", NOW), null);
+  assert.strictEqual(jobProof([job("A", ["self-hosted"], "completed", at)], "windows", NOW), null);
+});
+
+test("a failed board push stays owed until it lands; the daily audit does not push releases from before the rule", () => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "board-"));
+  assert.strictEqual(readBoardRecord(dir, "x"), null);
+  writeBoardRecord(dir, "x", { version: "1.0.0", ok: false, why: "HTTP 502" });
+  assert.strictEqual(boardOwed(readBoardRecord(dir, "x"), "1.0.0", { audit: true }), true);
+  writeBoardRecord(dir, "x", { version: "1.0.0", ok: true });
+  assert.strictEqual(boardOwed(readBoardRecord(dir, "x"), "1.0.0"), false);
+  assert.strictEqual(boardOwed(readBoardRecord(dir, "x"), "1.0.1", { audit: true }), true);
+  assert.strictEqual(boardOwed(null, "1.0.0"), true); assert.strictEqual(boardOwed(null, "1.0.0", { audit: true }), false);
+  fs.rmSync(dir, { recursive: true });
 });
