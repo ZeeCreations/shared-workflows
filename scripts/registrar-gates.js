@@ -128,7 +128,7 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
     }
   }
   const ok = want.every((p) => out[p].ok);
-  return { ok, repo, scope, platforms: out, total: st.total, online: st.online, idle: st.idle, names: st.names, why: want.map((p) => out[p].why).join("; ") };
+  return { ok, repo, scope, platforms: out, runners: list.runners || null, total: st.total, online: st.online, idle: st.idle, names: st.names, why: want.map((p) => out[p].why).join("; ") };
 }
 
 /**

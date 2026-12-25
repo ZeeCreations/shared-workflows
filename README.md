@@ -273,7 +273,11 @@ or choose a web host. Setup, the central publisher and the Registrar do it:
 - **Release route** (`scripts/setup-route.js`, part of the Setup check): the program is in the AI-Vault library; its
   public repo exists and the publisher's App reaches it; its manifest names a web site in the shared Firebase project
   (`web.firebase_site`, `web.firebase_project`) or says `web.kind: "self-hosted"`; and its workflows hold no secret that
-  this repo already has (board, Firebase, signing, publishing, Vault, Notion, runners).
+  this repo already has (board, Firebase, signing, publishing, Vault, Notion, runners). It also fails when the build repo
+  does not exist (Muse makes it, never Zee), and when a job asks for a runner label that no online runner has. A library
+  (`kind: "library"`) needs no web site.
+- **Labels**: `sm-build` is only for a job that starts a new, unsigned program (the installer build and its tests). Web,
+  plan and staging jobs ask for `[self-hosted, Windows]`, so any free PC takes them.
 - **Release**: the Registrar checks the same two things. Org repos use the org's runners. A personal-account repo
   (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.
 - **Board**: the token (`MASTER_BOARD_TOKEN`) lives in this repo only, the address in `merge-bot/config.json`. Program

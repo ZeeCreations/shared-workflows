@@ -9,6 +9,8 @@
 //   4. Program-held secrets: the app's workflows use none that the central pipeline already holds.
 //   5. Build disk: each job that checks code out on a build machine uses job-temp (or machine-care), so its test files
 //      can't fill that machine and nobody has to clear a disk.
+//   6. Build labels: every label set its jobs ask for (e.g. sm-build) is held by an online runner that serves the repo,
+//      so no job waits for a label that somebody would have to add. Only when the caller could read the runner list.
 // Read-only. Never prints a token or a secret's value.
 "use strict";
 const { stageRepoOf } = require("./publisher");
@@ -61,9 +63,30 @@ function diskVerdict(files) {
   return { ok: true, why: files.length ? "every build machine job cleans up after itself" : "no workflows yet" };
 }
 
+/** The label sets that the jobs of one workflow text ask for on self-hosted machines; expressions are left out. Pure. */
+function labelSets(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), sets = [];
+  const clean = (list) => list.map((s) => s.replace(/\s+#.*$/, "").trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  for (const m of code.matchAll(/^    runs-on:[ \t]*\[([^\]\n]*)\]/gm)) sets.push(clean(m[1].split(",")));
+  for (const m of code.matchAll(/^    runs-on:[ \t]*(?:#.*)?\n((?:[ ]{4,}-[ ].*(?:\n|$))+)/gm)) sets.push(clean(m[1].split("\n").map((l) => l.replace(/^\s*-\s+/, ""))));
+  for (const m of code.matchAll(/^    runs-on:[ \t]*(self-hosted)[ \t]*(?:#.*)?$/gm)) sets.push([m[1]]);
+  return sets.filter((s) => s.includes("self-hosted") && !s.some((l) => l.includes("${{")));
+}
+/** Verdict on the build labels. runners = the org runners that serve the repo. Pure. */
+function labelVerdict(files, runners) {
+  const online = runners.filter((r) => r?.status === "online").map((r) => ({ name: r.name, labels: (r.labels || []).map((l) => String(l?.name || l).toLowerCase()) }));
+  const seen = new Map();
+  for (const f of files) for (const s of labelSets(f.text)) seen.set(s.join(", "), s);
+  const rows = [...seen].map(([key, s]) => [key, online.filter((r) => s.every((l) => r.labels.includes(l.toLowerCase()))).map((r) => r.name)]);
+  const bad = rows.filter(([, n]) => !n.length).map(([k]) => `[${k}]`);
+  if (bad.length) return { ok: false, why: `no online runner that serves this repo has ${bad.join(" or ")}: ask only for labels a runner has (sm-build only for a job that starts a new, unsigned program)` };
+  return { ok: true, why: rows.length ? rows.map(([k, n]) => `[${k}]: ${n.join(", ")}`).join("; ") : "no fixed self-hosted labels to check" };
+}
+
 /** Verdict on the web route, from the manifest. Pure. */
 function webVerdict(m) {
   const w = m.web || {};
+  if (m.kind === "library" && !w.firebase_site) return { ok: true, why: "a library: no web version" };
   if (NO_PUBLIC_SITE.has(w.kind)) return { ok: true, why: `${w.kind}: nothing to host` };
   if (!w.firebase_site) return { ok: false, why: `the manifest names no web.firebase_site (standard: a site in ${FIREBASE_PROJECT}; the publisher makes it), or web.kind "self-hosted"` };
   if (!SITE_RE.test(w.firebase_site)) return { ok: false, why: `web.firebase_site "${w.firebase_site}" is not a Hosting site id` };
@@ -72,7 +95,7 @@ function webVerdict(m) {
 }
 
 /** All rows: [what, ok, why][]. env: ORG_APP_TOKEN (App, ZeeCreations), VAULT_APP_TOKEN (App, AI-Vault). */
-async function routeRows({ app, repo, env, fetchFn = fetch, reachFn = reach }) {
+async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reachFn = reach }) {
   const rows = [], add = (what, v) => rows.push([what, v.ok, v.why]);
   const get = async (url, token, raw) => {
     const headers = { Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-setup-check", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
@@ -80,6 +103,10 @@ async function routeRows({ app, repo, env, fetchFn = fetch, reachFn = reach }) {
   };
   const api = (p, token, raw) => get(`https://api.github.com/repos/${p}`, token, raw);
   const tokenFor = (r) => (r.toLowerCase().startsWith("zeecreations/") ? env.ORG_APP_TOKEN : env.VAULT_APP_TOKEN);
+
+  // 0. The build repo itself. Making it is part of setup, so it is the first thing named.
+  const built = await api(repo, tokenFor(repo));
+  if (built.status === 404) add("build repo", { ok: false, why: `${repo} does not exist, or the publisher's App is not installed on it: Muse makes it (private) as part of setup` });
 
   // 1. Library entry
   let reg = null, m = null, entry = null;
@@ -131,8 +158,9 @@ async function routeRows({ app, repo, env, fetchFn = fetch, reachFn = reach }) {
     const own = filesOf(files, { id: app, m, shared }), unread = { ok: false, why: `could not read ${miss}: unverified` };
     add("program-held secrets", miss ? unread : secretVerdict(own));
     add("build disk", miss ? unread : diskVerdict(own));
+    if (runners) add("build labels", miss ? unread : labelVerdict(own, runners));
   }
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
