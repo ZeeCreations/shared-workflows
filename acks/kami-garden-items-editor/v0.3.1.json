@@ -1,0 +1,12 @@
+{
+ "app": "kami-garden-items-editor",
+ "tag": "v0.3.1",
+ "version": "0.3.1",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51693873621",
+ "at": "2026-12-25T00:29:07.918Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "v0.3.1"
+ ]
+}
