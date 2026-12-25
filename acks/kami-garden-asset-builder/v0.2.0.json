@@ -1,0 +1,10 @@
+{
+ "app": "kami-garden-asset-builder",
+ "tag": "v0.2.0",
+ "version": "0.2.0",
+ "result": "already-registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51830815088",
+ "at": "2026-12-25T18:42:20.404Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
