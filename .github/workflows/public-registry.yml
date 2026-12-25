@@ -305,7 +305,9 @@ jobs:
         if: ${{ always() && steps.registrar.outcome != 'skipped' }}
         run: |
           [ -f registrar-report.json ] || { echo "No registrar report."; exit 0; }
-          for i in 1 2 3 4 5 6; do
+          # GitHub serves a cached copy of this file for up to 5 minutes, whatever the ?t= says. Two minutes of tries failed
+          # runs whose registration was fine (Homebrew 1.6.0, KiD.17 0.8.0, Dec 25 2026), so this waits out the cache.
+          for i in $(seq 1 20); do
             if curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/registry/public-registry.json?t=$(date +%s)" -o sm-view.json \
               && node -e '
                 const { registeredIn } = require("./scripts/await-registration.js");
