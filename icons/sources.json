@@ -105,6 +105,10 @@
   "v": "91e19f1a9bea",
   "from": "PrintPerfect-0.1.0-win-x64.exe"
  },
+ "perfectcore": {
+  "key": "ZeeCreations/PerfectCore-Releases@v0.1.0#5",
+  "note": "no icon inside its release v0.1.0"
+ },
  "kami-garden-camera-editor": {
   "key": "ZeeCreations/Kami-Garden-Camera-Editor-Releases@v0.1.0#5",
   "file": "kami-garden-camera-editor.png",
