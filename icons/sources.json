@@ -100,10 +100,10 @@
   "from": "GearPerfect-0.2.0-win-x64.exe"
  },
  "starperfect": {
-  "key": "ZeeCreations/StarPerfect-Releases@v0.1.0#5",
+  "key": "ZeeCreations/StarPerfect-Releases@v0.2.0#5",
   "file": "starperfect.png",
   "v": "89da86cce966",
-  "from": "StarPerfect-0.1.0-win-x64.exe"
+  "from": "StarPerfect-0.2.0-win-x64.exe"
  },
  "printperfect": {
   "key": "ZeeCreations/PrintPerfect-Releases@v0.1.0#5",
