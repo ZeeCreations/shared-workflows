@@ -123,4 +123,8 @@ test("a portable -win-x64.zip is the Windows download (Arcana Suite v0.1.0, Dec 
   const { downloadsOf } = require("../scripts/public-registry.js");
   const a = (name) => ({ name, browser_download_url: `https://x/${name}` });
   assert.deepStrictEqual(downloadsOf({ assets: [a("Arcana-Suite-0.1.0-win-x64.zip")] }, "0.1.0"), { windows: "https://x/Arcana-Suite-0.1.0-win-x64.zip" });
+  // A library's tarball is its one download (PerfectCore 0.1.0 failed the read-back gate without it); apps never get one.
+  const lib = { assets: [a("perfectcore-0.1.0.tgz"), a("perfectcore-0.1.0-schema-docs.zip"), a("SHA256SUMS")] };
+  assert.deepStrictEqual(downloadsOf(lib, "0.1.0", "library"), { library: "https://x/perfectcore-0.1.0.tgz" });
+  assert.deepStrictEqual(downloadsOf(lib, "0.1.0", "electron"), {});
 });

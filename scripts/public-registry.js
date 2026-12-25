@@ -49,7 +49,7 @@ function checkGenre(m, lists) {
   return { genre: g, ok: true, problem: null };
 }
 /** Direct download link per platform from the release (the same choice the Registrar makes). Pure. */
-function downloadsOf(release, version) {
+function downloadsOf(release, version, kind) {
   if (!release?.assets?.length) return {};
   const names = release.assets.map((a) => a.name);
   const url = (n) => release.assets.find((a) => a.name === n)?.browser_download_url || null;
@@ -64,6 +64,9 @@ function downloadsOf(release, version) {
   if (mac) out.macos = url(mac);
   if (lin) out.linux = url(lin);
   if (web) out.web_zip = url(web);
+  // A library (kind "library", e.g. PerfectCore) has no installer: its versioned package tarball is the download.
+  const lib = kind === "library" ? pick(/\.tgz$/i) : null;
+  if (lib) out.library = url(lib);
   return out;
 }
 /** The flat, complete record every reader uses (issue #55 §1). Pure. */
@@ -73,7 +76,7 @@ function cardOf(entry, m, lists) {
     platforms: Array.isArray(m?.platforms) ? m.platforms : [], status: m?.status ?? null };
   if (entry.public) {
     c.description = String(m?.description || "");
-    c.downloads = downloadsOf(entry.release, String(entry.release?.tag_name || "").replace(/^.*?v(?=\d)/, ""));
+    c.downloads = downloadsOf(entry.release, String(entry.release?.tag_name || "").replace(/^.*?v(?=\d)/, ""), m?.kind);
     c.web_url = /^https:\/\//.test(String(m?.web?.url || "")) ? String(m.web.url) : null;
   }
   if (!g.ok) c.genre_problem = g.problem;
