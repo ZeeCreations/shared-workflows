@@ -11,7 +11,8 @@
 //      can't fill that machine and nobody has to clear a disk.
 //   6. Test results: a job that keeps its workspace between builds empties the old test results first (fresh-results,
 //      which job-temp also runs), so no test reads an earlier build's result as its own.
-//   7. Build labels: every label set its jobs ask for (e.g. sm-build) is held by an online runner that serves the repo,
+//   7. Cancel: no build machine job ignores a cancel (always() in its "if"), or a superseded run holds up the next one.
+//   8. Build labels: every label set its jobs ask for (e.g. sm-build) is held by an online runner that serves the repo,
 //      so no job waits for a label that somebody would have to add. Only when the caller could read the runner list.
 // Read-only. Never prints a token or a secret's value.
 "use strict";
@@ -83,6 +84,30 @@ function keptVerdict(files) {
   const bad = files.flatMap((f) => keptJobs(f.text).map((j) => `${j} (${f.name})`));
   if (bad.length) return { ok: false, why: `the workspace is kept between builds, so a test could read an earlier build's result: add ZeeCreations/shared-workflows/.github/actions/fresh-results@main right after checkout in: ${bad.join(", ")}` };
   return { ok: true, why: files.length ? "no job can read an earlier build's test results" : "no workflows yet" };
+}
+
+/**
+ * Build machine jobs of one workflow text that ignore a cancel: `always()` in the job's own `if`. GitHub cancels a run by
+ * asking each job's `if` again, and always() still says yes, so a job that waits for a machine keeps waiting. The run
+ * that replaces it stays "pending" and never joins the line (Web AI Hub run 51753963684, Dec 25 2026: hours, until a
+ * force-cancel). `!cancelled()` runs after a skipped or failed job just the same, but lets a cancel through.
+ * Left out: a job that only runs for a release (it looks at outputs.publish), and one that already asks for "cancelled".
+ * Pure.
+ */
+function stubbornJobs(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), at = code.search(/^jobs:\s*$/m);
+  if (at < 0) return [];
+  const cond = (j) => (j.match(/^    if:([\s\S]*?)(?=^ {4}[A-Za-z_-]+:|(?![\s\S]))/m) || [])[1] || "";
+  return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1)
+    .filter((j) => /^    runs-on:/m.test(j) && /self-hosted|^    runs-on:.*\$\{\{/m.test(j))
+    .filter((j) => /\balways\(\)/.test(cond(j)) && !/cancelled/.test(cond(j)) && !/outputs\.publish\s*==\s*'true'/.test(cond(j)))
+    .map((j) => j.match(/^  ([\w-]+):/)[1]);
+}
+/** Verdict on jobs that ignore a cancel. Pure. */
+function stubbornVerdict(files) {
+  const bad = files.flatMap((f) => stubbornJobs(f.text).map((j) => `${j} (${f.name})`));
+  if (bad.length) return { ok: false, why: `these jobs ignore a cancel and then hold up the next build: write !cancelled() instead of always() in the job's "if" in: ${bad.join(", ")}` };
+  return { ok: true, why: files.length ? "every build machine job lets a cancel through" : "no workflows yet" };
 }
 
 /**
@@ -202,10 +227,11 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
     add("program-held secrets", miss ? unread : secretVerdict(own));
     add("build disk", miss ? unread : diskVerdict(own));
     add("test results", miss ? unread : keptVerdict(own));
+    add("cancel", miss ? unread : stubbornVerdict(own));
     add("Windows shell", miss ? unread : shellVerdict(own));
     if (runners) add("build labels", miss ? unread : labelVerdict(own, runners));
   }
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

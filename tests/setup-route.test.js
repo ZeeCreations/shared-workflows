@@ -19,7 +19,7 @@ const run = async (o = {}, repo = "ZeeCreations/New-App") => Object.fromEntries(
 test("a program on the central route passes every row", async () => {
   const r = await run({ files: { "build.yml": "env:\n  T: ${{ secrets.GITHUB_TOKEN }}" } });
   assert.deepStrictEqual(Object.entries(r).filter(([, v]) => !v.ok), []);
-  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk", "test results", "Windows shell"]);
+  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk", "test results", "cancel", "Windows shell"]);
 });
 test("not in the library: says so and stops", async () => {
   const r = await run({ listed: false });
@@ -118,4 +118,12 @@ test("a Windows job on PowerShell 7 is named; Windows PowerShell, Mac and Linux 
   const top = ["defaults:", "  run:", "    shell: pwsh", "jobs:", "  build:", "    runs-on: windows-latest", "    steps: []"].join("\n");
   assert.deepEqual(pwshJobs(top), ["build"]);
   assert.equal(shellVerdict([]).ok, true);
+});
+
+test("a build machine job must let a cancel through", () => {
+  const { stubbornJobs, stubbornVerdict } = require("../scripts/setup-route");
+  const job = (name, cond, on = "[self-hosted, macOS]") => `  ${name}:\n    needs: plan\n${cond ? `    if: ${cond}\n` : ""}    runs-on: ${on}\n    steps:\n      - if: always()\n        run: x\n`;
+  const text = `jobs:\n${job("mac", "always() && needs.plan.result == 'success'")}${job("folded", ">-\n      always() &&\n      needs.plan.result == 'success'")}${job("good", "${{ !cancelled() && needs.plan.result == 'success' }}")}${job("plain", "")}${job("gate", "always() && needs.mac.result != 'cancelled'")}${job("publish", "always() && needs.plan.outputs.publish == 'true'")}${job("cloud", "always()", "ubuntu-latest")}`;
+  assert.deepEqual(stubbornJobs(text), ["mac", "folded"]); assert.deepEqual(stubbornJobs(text.replace(/\n/g, "\r\n")), ["mac", "folded"]);
+  assert.match(stubbornVerdict([{ name: "ci.yml", text }]).why, /!cancelled\(\).*mac \(ci\.yml\)/); assert.equal(stubbornVerdict([]).ok, true);
 });
