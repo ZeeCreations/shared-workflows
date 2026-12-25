@@ -1,0 +1,10 @@
+{
+ "app": "kami-garden-world-map-editor",
+ "tag": "v0.3.0",
+ "version": "0.3.0",
+ "result": "already-registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51824713556",
+ "at": "2026-12-25T17:52:29.422Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
