@@ -1,0 +1,12 @@
+{
+ "app": "peopledex",
+ "tag": "v0.1.1",
+ "version": "0.1.1",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51832737605",
+ "at": "2026-12-25T19:01:56.749Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "v0.1.1"
+ ]
+}
