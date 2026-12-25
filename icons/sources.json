@@ -28,9 +28,9 @@
   "from": "CommandCenter-0.3.6-test.160-setup.exe"
  },
  "kami-garden-character-builder": {
-  "key": "ZeeCreations/Kami-Garden-Character-Builder-Releases@v0.1.0#5",
+  "key": "ZeeCreations/Kami-Garden-Character-Builder-Releases@v0.2.0#5",
   "file": "kami-garden-character-builder.png",
-  "v": "5760c4dbb344",
+  "v": "5d7cc1911b50",
   "from": "windows-CharacterBuilder.exe"
  },
  "web-ai-hub": {
