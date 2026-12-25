@@ -1,0 +1,18 @@
+{
+ "app": "kami-garden-level-designer",
+ "tag": "kami-garden-level-designer-v0.2.0",
+ "version": "0.2.0",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51826015117",
+ "at": "2026-12-25T18:05:24.061Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "kami-garden-level-designer",
+   "tag": "kami-garden-level-designer-v0.2.0",
+   "reason": "release kami-garden-level-designer-v0.2.0 is not public in ZeeCreations/Kami-Garden-Level-Designer-Releases"
+  }
+ ],
+ "published": []
+}
