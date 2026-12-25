@@ -1,0 +1,18 @@
+{
+ "app": "kami-garden",
+ "tag": "kami-garden-v1.2.3568",
+ "version": "1.2.3568",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51839376657",
+ "at": "2026-12-25T19:54:23.637Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: runner scope",
+   "app": "kami-garden",
+   "tag": "v1.2.3568",
+   "reason": "Windows: ALIENWARE-R9-AIV-1 is running a job of this repo now; macOS: no self-hosted runner took a job of arpeggi5150/AI-Vault in the last 24 hours"
+  }
+ ],
+ "published": []
+}
