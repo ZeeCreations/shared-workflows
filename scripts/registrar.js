@@ -62,7 +62,7 @@ function sourcePrefix(manifest) {
 /** The installers of a release, by platform, as register.js patterns ({version} in place of the version). Pure.
  *  zips: also count <App>-<version>-windows.zip / -mac[-arm64].zip when there is no .exe / .dmg (portable builds).
  *  → [{ platform, asset_name, extra_assets }] (windows first, then macos). */
-function installersOf(assets, version, { zips = false } = {}) {
+function installersOf(assets, version, { zips = false, library = false } = {}) {
   // <platform>-<file> assets (windows-CharacterBuilder.exe) are single files of a delta update, never the download:
   // the audit backfill once pointed the Character Builder's Apps row at one (Dec 21 2026).
   const all = (assets || []).map((a) => a && a.name).filter((n) => n && !/^(windows|macos|mac|linux)-/i.test(n));
@@ -72,6 +72,13 @@ function installersOf(assets, version, { zips = false } = {}) {
   const names = withVersion.some((n) => /\.(exe|msi|dmg)$/i.test(n)) ? withVersion : all;
   const pat = (n) => n.split(version).join("{version}");
   const out = [];
+  // A library (manifest kind "library", e.g. PerfectCore) has no installer: its download is the versioned package
+  // tarball, registered once as platform "library" (no Windows/Mac row columns; manifest downloads.library).
+  if (library) {
+    const tgz = withVersion.find((n) => /\.tgz$/i.test(n));
+    if (tgz) out.push({ platform: "library", asset_name: pat(tgz), extra_assets: "" });
+    return out;
+  }
   const exes = names.filter((n) => /\.exe$/i.test(n) && !/blockmap/i.test(n));
   const win = exes.find((n) => /setup/i.test(n)) || exes[0] || names.find((n) => /\.msi$/i.test(n)) || (zips && names.find((n) => /-windows\.zip$/i.test(n)));
   if (win) out.push({ platform: "windows", asset_name: pat(win), extra_assets: "" });
@@ -95,7 +102,7 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     const version = tagVersionPlain(`v${tagName.slice(sp.length)}`);
     if (!version) return { action: "skip", why: `release ${tagName} has no version after ${sp}`, tag: tagName };
     const rv = String(entry?.registered?.version || manifest?.registered?.version || "");
-    const installers = installersOf(release.assets, version, { zips: true });
+    const installers = installersOf(release.assets, version, { zips: true, library: manifest.kind === "library" });
     const base = { version, tag: tagName, installers, source_versioned: true };
     if (rv && compareVersions(version, rv) < 0) return { action: "current", why: `registered ${rv} > release ${version}` };
     if (rv && compareVersions(version, rv) === 0) {
@@ -103,7 +110,7 @@ function decide(manifest, release, now = Date.now(), entry = null) {
       if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, ...base };
       return { action: "current", why: `registered ${rv} = release ${version}` };
     }
-    if (!installers.length) return { action: "skip", why: `release ${tagName} has no installer (.exe / .dmg / -windows.zip / -mac.zip)`, tag: tagName };
+    if (!installers.length) return { action: "skip", why: `release ${tagName} has no installer (.exe / .dmg / -windows.zip / -mac.zip, or a library's <name>-<version>.tgz)`, tag: tagName };
     return { action: "register", why: `release ${version} > registered ${rv || "none"} (source at ${manifest.version || "?"})`, ...base };
   }
   // Vault-versioned: a plain v<version> tag, or a prefixed one (<name>-v<version>). Both take the normal path (manifest
@@ -119,12 +126,12 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     // (Web AI Hub publishes Windows and Mac from two workflows): each platform is read back, and one that does not read
     // back is registered then. Older releases are left to the daily drift audit (no Notion calls every 5 minutes).
     const age = now - Date.parse(release.published_at || "");
-    const installers = installersOf(release.assets, version, { zips: true });
+    const installers = installersOf(release.assets, version, { zips: true, library: manifest.kind === "library" });
     if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers, ...tagged };
     return { action: "current", why: `manifest ${mv} = release ${version}` };
   }
-  const installers = installersOf(release.assets, version, { zips: true });
-  if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg / -windows.zip / -mac.zip)`, tag: release.tag_name };
+  const installers = installersOf(release.assets, version, { zips: true, library: manifest.kind === "library" });
+  if (!installers.length) return { action: "skip", why: `release ${release.tag_name} has no installer (.exe / .dmg / -windows.zip / -mac.zip, or a library's <name>-<version>.tgz)`, tag: release.tag_name };
   return { action: "register", why: `release ${version} > manifest ${mv || "none"}`, version, tag: release.tag_name, installers, ...tagged };
 }
 

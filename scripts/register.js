@@ -126,7 +126,7 @@ async function main() {
   const assetPattern = env("ASSET_NAME", true);
   const dryRun = (process.env.DRY_RUN || "") === "true";
   const vaultDir = process.env.VAULT_DIR || "vault";
-  if (!["windows", "macos"].includes(platform)) throw new Error(`PLATFORM must be windows|macos, got ${platform}`);
+  if (!["windows", "macos", "library"].includes(platform)) throw new Error(`PLATFORM must be windows|macos|library, got ${platform}`);
   if (!process.env.NOTION_TOKEN) throw new Error("Missing required env NOTION_TOKEN");
 
   const pkg = readJson("package.json", {});
@@ -147,7 +147,8 @@ async function main() {
   const downloadUrl = releasesRepo ? releaseUrls(releasesRepo, version, tag).file(asset) : "";
   if (!downloadUrl) throw new Error("No releasesRepo in host.config.json, cannot build a download URL");
   const today = todayPhoenix();
-  const downloadProp = platform === "windows" ? "Download Windows" : "Download Mac";
+  // A library has no Windows/Mac download column: its tarball link lives in the manifest (downloads.library).
+  const downloadProp = platform === "windows" ? "Download Windows" : platform === "macos" ? "Download Mac" : null;
   // Set by registrar.js when this public release carries the web zip the publisher deployed and read back live.
   const webUrl = /^https:\/\//.test(process.env.WEB_URL || "") ? process.env.WEB_URL : "";
 
@@ -259,14 +260,14 @@ async function main() {
   const appRow = appRows.find((r) => plainText(r.properties["Name"]) === appName);
   const appProps = {
     Version: rich(version),
-    [downloadProp]: urlProp(downloadUrl),
+    ...(downloadProp ? { [downloadProp]: urlProp(downloadUrl) } : {}),
     Status: sel("Built"),
     ...(webUrl ? { "Web App": sel("Yes"), "Web App Link": urlProp(webUrl) } : {}),
   };
   if (privateRepo) appProps["Repo"] = urlProp(`https://github.com/${privateRepo}`);
   if (appRow) {
     if (!dryRun) await notion(`/pages/${appRow.id}`, "PATCH", { properties: appProps });
-    console.log(`  Apps row: updated "${appName}" (${downloadProp} set${webUrl ? `, Web App Yes ${webUrl}` : ""})`);
+    console.log(`  Apps row: updated "${appName}" (${downloadProp ? `${downloadProp} set` : "library: no download column"}${webUrl ? `, Web App Yes ${webUrl}` : ""})`);
   } else if (process.env.NO_CREATE === "true") {
     throw new Error(`no Apps row named "${appName}" (audit backfill never creates rows: rename the row or the manifest name)`);
   } else {
@@ -274,7 +275,7 @@ async function main() {
       Name: title(appName),
       Status: sel("Built"),
       Version: rich(version),
-      [downloadProp]: urlProp(downloadUrl),
+      ...(downloadProp ? { [downloadProp]: urlProp(downloadUrl) } : {}),
       Function: rich(description),
       Type: sel("Software"),
       "Level of development": sel("Demo"),

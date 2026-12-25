@@ -18,6 +18,8 @@ function downloadKey(asset) {
     return "mac";
   }
   if (/\.(appimage|deb|rpm)$/.test(a)) return "linux";
+  // A library (kind "library", e.g. PerfectCore): the versioned package tarball is its one download.
+  if (/\.tgz$/.test(a)) return "library";
   return null;
 }
 
