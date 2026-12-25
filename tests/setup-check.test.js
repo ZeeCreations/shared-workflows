@@ -37,6 +37,11 @@ test("a failing runner scope still fails setup, and the board gets a blocked car
   assert.match(sent[0].data.next_action, /no online self-hosted runner/); assert.ok(sent[0].event_id.endsWith("-blocked"));
 });
 
+test("board: false looks and pushes no card, whatever the result", async () => {
+  const push = async () => { throw new Error("pushed"); };
+  assert.strictEqual((await check({ ...base, board: false, fetchFn: org(["Windows"]), push })).ok, false);
+  assert.strictEqual((await check({ ...base, board: false, fetchFn: org(["Windows", "macOS"]), push })).ok, true);
+});
 test("a missing release route fails setup and the blocked card names it", async () => {
   const sent = [];
   const r = await check({ ...base, fetchFn: org(["Windows", "macOS"]), route: async () => [["web route", false, "no web.firebase_site"]], push: async (ev) => { sent.push(ev); return { ok: true, status: 200 }; } });

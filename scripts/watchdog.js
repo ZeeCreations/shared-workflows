@@ -33,6 +33,23 @@ function history(jobs) {
   for (const j of jobs) for (const s of j.steps || []) { if (s.conclusion !== "success" || !s.started_at || !s.completed_at) continue; const k = `${j.name}\n${s.name}`; if (!m.has(k)) m.set(k, []); m.get(k).push(Date.parse(s.completed_at) - Date.parse(s.started_at)); }
   return (job, step) => middle(m.get(`${job}\n${step}`) || []);
 }
+/** The app a job waits to see registered, from the job name await-registration.yml gives it, or "". */
+const waitsFor = (job) => (["queued", "in_progress"].includes(job.status) && (/(?:^| \/ )await-registration \(([a-z0-9][a-z0-9-]{0,63})\)$/.exec(job.name || "") || [])[1]) || "";
+/** Starts the Registrar once for each release that waits on it: not when a run for that app began after the job did. A run
+ *  that failed is not started again; running the release's failed job again makes a new job, and so a new start. */
+async function startRegistrar({ owed, here, repo, log = console.log }) {
+  if (!owed.length) return [];
+  const url = `/repos/${repo}/actions/workflows/public-registry.yml`;
+  const r = await here.request("GET", `${url}/runs?per_page=100`); if (r.status !== 200) throw new Error(`the Registrar's runs could not be read: HTTP ${r.status}`);
+  const started = [];
+  for (const { app, since } of owed) {
+    if (started.includes(app) || r.json.workflow_runs.some((x) => x.display_title === `Registrar: ${app}` && Date.parse(x.created_at) >= Date.parse(since))) continue;
+    const s = await here.request("POST", `${url}/dispatches`, { body: { ref: "main", inputs: { only: app } } });
+    if (s.status >= 300) { log(`::warning title=Registrar::not started for ${app}: HTTP ${s.status}`); continue; }
+    started.push(app); log(`Registrar started for ${app}: its release waits for it.`);
+  }
+  return started;
+}
 const mins = (ms) => `${Math.max(0, Math.round(ms / MIN))} min`;
 const line = (f) => (f.kind === "waiting"
   ? `- **${f.repo}**, ${f.run}, job \`${f.job}\`: no runner has taken it for ${mins(f.ms)}. It waits for \`${f.runner}\`. ${f.url}`
@@ -43,7 +60,7 @@ const holds = (busy) => `**Busy now**\n${busy.map((b) => `- \`${b.runner}\`: ${b
 
 async function scan({ gh, now = Date.now(), log = console.log }) {
   const list = []; for (let p = 1; p < 10; p++) { const r = await gh.request("GET", `/installation/repositories?per_page=100&page=${p}`); if (r.status !== 200) throw new Error(`repositories: HTTP ${r.status}`); list.push(...r.json.repositories); if (r.json.repositories.length < 100) break; }
-  const found = []; const blind = []; const busy = []; let live = 0;
+  const found = []; const blind = []; const busy = []; const owed = []; let live = 0;
   for (const repo of list.filter((r) => !r.archived && !r.disabled && now - Date.parse(r.pushed_at) < 14 * 24 * 60 * MIN)) {
     const name = repo.full_name; const runs = [];
     for (const st of ["in_progress", "queued"]) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
@@ -56,11 +73,12 @@ async function scan({ gh, now = Date.now(), log = console.log }) {
         past.set(run.workflow_id, history(jobs));
       }
       for (const j of jr.json.jobs) if (j.status === "in_progress" && j.runner_name && (j.labels || []).includes("self-hosted")) { const s = (j.steps || []).find((x) => x.status === "in_progress"); busy.push({ runner: j.runner_name, repo: name, run: run.name, step: s ? s.name : j.name, ms: now - Date.parse(j.started_at), url: j.html_url }); }
+      for (const j of jr.json.jobs) { const app = waitsFor(j); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
       found.push(...look({ repo: name, run, jobs: jr.json.jobs, now, usual: past.get(run.workflow_id) || (() => null) }));
     }
   }
   log(`${list.length} repos, ${live} running or waiting, ${found.length} flagged${blind.length ? `; could not read: ${blind.join(", ")}` : ""}`);
-  return { found, blind, live, busy };
+  return { found, blind, live, busy, owed };
 }
 /** One issue, changed in place; a comment only when something new is stuck, so nobody is told twice. */
 async function report({ found, busy = [], here, repo, run, log = console.log }) {
@@ -75,10 +93,12 @@ async function report({ found, busy = [], here, repo, run, log = console.log }) 
   return fresh.length ? "added" : "same";
 }
 async function once(e) {
-  const { found, blind, live, busy } = await scan({ gh: client(e.WATCH_TOKEN) });
+  const { found, blind, live, busy, owed } = await scan({ gh: client(e.WATCH_TOKEN) });
   if (blind.length && !live) throw new Error("the watchdog can't read any run: the App needs Actions: read");
-  if (e.DRY === "true") { console.log(`${found.map(line).join("\n") || "nothing is stuck"}\n${holds(busy)}`); return; }
-  console.log(await report({ found, busy, here: client(e.GITHUB_TOKEN), repo: e.GITHUB_REPOSITORY, run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` }));
+  if (e.DRY === "true") { console.log(`Releases waiting for the Registrar: ${owed.map((o) => o.app).join(", ") || "none"}\n${found.map(line).join("\n") || "nothing is stuck"}\n${holds(busy)}`); return; }
+  const here = client(e.GITHUB_TOKEN);
+  try { await startRegistrar({ owed, here, repo: e.GITHUB_REPOSITORY }); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
+  console.log(await report({ found, busy, here, repo: e.GITHUB_REPOSITORY, run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` }));
 }
 /** ROUNDS looks, 10 minutes apart. One bad look is only logged; when none worked the run fails. */
 async function main({ e = process.env, look1 = once, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
@@ -90,4 +110,4 @@ async function main({ e = process.env, look1 = once, wait = (ms) => new Promise(
   if (!good) throw last;
 }
 if (require.main === module) main().catch((e) => { console.error(`watchdog: ${e.message}`); process.exit(1); });
-module.exports = { main, look, history, limitFor, scan, report, TITLE };
+module.exports = { main, look, history, limitFor, scan, report, waitsFor, startRegistrar, TITLE };

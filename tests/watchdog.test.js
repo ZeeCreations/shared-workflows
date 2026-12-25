@@ -1,0 +1,59 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const { scan, startRegistrar, waitsFor } = require("../scripts/watchdog.js");
+
+const wf = (f) => fs.readFileSync(path.join(__dirname, "../.github/workflows", f), "utf8");
+const T = "2026-12-25T07:00:00Z", LATER = "2026-12-25T07:05:00Z", BEFORE = "2026-12-25T06:55:00Z";
+/** A fake GitHub for this repo: the Registrar's runs, and the starts it was asked for. */
+function hub(runs = [], status = 204) {
+  const starts = [];
+  return { starts, request: async (method, url, { body } = {}) => (method === "GET" ? { status: 200, json: { workflow_runs: runs } } : (starts.push([url, body]), { status })) };
+}
+const go = (here, owed = [{ app: "my-app", since: T }]) => startRegistrar({ owed, here, repo: "o/r", log: () => {} });
+
+test("a job names the app it waits for only while it is queued or running", () => {
+  const name = "register / await-registration (my-app)";
+  assert.strictEqual(waitsFor({ name, status: "queued" }), "my-app");
+  assert.strictEqual(waitsFor({ name, status: "in_progress" }), "my-app");
+  assert.strictEqual(waitsFor({ name, status: "completed" }), "");
+  assert.strictEqual(waitsFor({ name: "register / await-registration", status: "queued" }), "");
+  assert.strictEqual(waitsFor({ name: "build (my-app)", status: "queued" }), "");
+});
+
+test("a waiting release starts the Registrar once, for its app only", async () => {
+  const here = hub([{ display_title: "Registrar: other-app", created_at: LATER }, { display_title: "Registrar: my-app", created_at: BEFORE }]);
+  assert.deepStrictEqual(await go(here, [{ app: "my-app", since: T }, { app: "my-app", since: T }]), ["my-app"]);
+  assert.deepStrictEqual(here.starts, [["/repos/o/r/actions/workflows/public-registry.yml/dispatches", { ref: "main", inputs: { only: "my-app" } }]]);
+});
+
+test("a run for the app since the job began is enough, also when it failed", async () => {
+  const here = hub([{ display_title: "Registrar: my-app", created_at: LATER, conclusion: "failure" }]);
+  assert.deepStrictEqual(await go(here), []);
+  assert.strictEqual(here.starts.length, 0);
+});
+
+test("a refused start is not counted as started; nothing waiting asks GitHub nothing", async () => {
+  assert.deepStrictEqual(await go(hub([], 403)), []);
+  assert.deepStrictEqual(await startRegistrar({ owed: [], here: { request: () => assert.fail("no call expected") }, repo: "o/r" }), []);
+});
+
+test("scan finds a release that waits, with the time its job began", async () => {
+  const now = Date.parse(LATER);
+  const answers = {
+    "/installation/repositories?per_page=100&page=1": { repositories: [{ full_name: "o/app", private: true, pushed_at: T }] },
+    "/repos/o/app/actions/runs?status=in_progress&per_page=50": { workflow_runs: [{ id: 1, workflow_id: 2, path: ".github/workflows/release.yml", created_at: BEFORE }] },
+    "/repos/o/app/actions/runs?status=queued&per_page=50": { workflow_runs: [] },
+    "/repos/o/app/actions/runs/1/jobs?per_page=100": { jobs: [{ name: "register / await-registration (my-app)", status: "queued", created_at: T, labels: ["self-hosted"] }] },
+  };
+  const r = await scan({ gh: { request: async (_m, url) => ({ status: 200, json: answers[url] }) }, now, log: () => {} });
+  assert.deepStrictEqual(r.owed, [{ app: "my-app", since: T }]);
+});
+
+test("the workflows give the names the Watchdog and the heartbeat read", () => {
+  assert.match(wf("await-registration.yml"), /name: await-registration \(\$\{\{ inputs\.app_slug \}\}\)/);
+  assert.match(wf("public-registry.yml"), /^run-name: .*format\('Registrar: \{0\}'/m);
+  assert.match(wf("publisher-heartbeat.yml"), /!\/\^Registrar: \/\.test\(r\.display_title/);
+});

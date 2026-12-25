@@ -7,7 +7,7 @@
 //      "pick a host" step.
 //   3. Master Board push: the program's card, pushed with the token this repo holds. Program repos need no board secret.
 //      A program whose push landed before (board/<app>.json on the registry branch) is not pushed over.
-// Env: APP (id), NAME, NOTE (optional context for a blocked card), REPO (owner/name it is built in), PLATFORMS ("windows,macos"), RUNNERS_TOKEN, VAULT_APP_TOKEN,
+// Env: BOARD ("false" = only look, push no card), APP (id), NAME, NOTE (optional context for a blocked card), REPO (owner/name it is built in), PLATFORMS ("windows,macos"), RUNNERS_TOKEN, VAULT_APP_TOKEN,
 //      ORG_APP_TOKEN, VAULT_TOKEN, MASTER_BOARD_TOKEN, MASTER_BOARD_URL (default merge-bot/config.json board.target).
 "use strict";
 const path = require("path");
@@ -30,7 +30,7 @@ function blockedEvent({ id, name, runId, now, why, what = "runner scope", note =
   return { ...ev, event_id: `${ev.event_id}-blocked`, data: { ...ev.data, lane: "blocked", status_line: line.slice(0, 200), waiting_on: "Claude", next_action: String(why || `${what} unverified`).slice(0, 200) } };
 }
 
-async function check({ app, name, repo, platforms, note = "", env, url, fetchFn = fetch, push = boardPush, route = routeRows, log = console.log }) {
+async function check({ app, name, repo, platforms, note = "", board = true, env, url, fetchFn = fetch, push = boardPush, route = routeRows, log = console.log }) {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(app || "")) return { ok: false, rows: [["input", false, `bad app id "${app}"`]] };
   if (!buildRepoOf({ private_repo: repo })) return { ok: false, rows: [["input", false, `bad repo "${repo}"`]] };
   const want = platformsOf(String(platforms || "windows,macos").split(",").map((s) => s.trim()));
@@ -39,6 +39,7 @@ async function check({ app, name, repo, platforms, note = "", env, url, fetchFn 
   if (s.platforms) for (const p of want) rows.push([`runner scope, ${p}`, s.platforms[p].ok, s.platforms[p].why]);
   else rows.push(["runner scope", false, s.why]);
   rows.push(...(await route({ app, repo, env, fetchFn })));
+  if (!board) { for (const [what, ok, why] of rows) log(`${ok ? "PASS" : "FAIL"} ${what}: ${why}`); log("Board not touched (board: false), so its push is not proven."); return { ok: rows.every((r) => r[1]), rows }; }
   let rec = null;
   try { const r = await fetchFn(`${RECORD}${app}.json`); if (r.ok) rec = await r.json(); } catch { /* no record: push */ }
   if (rec?.ok) rows.push(["Master Board push", true, `landed before: v${rec.version} at ${rec.at}`]);
@@ -56,7 +57,7 @@ async function check({ app, name, repo, platforms, note = "", env, url, fetchFn 
 
 async function main() {
   const e = process.env, cfg = require(path.join(__dirname, "..", "merge-bot", "config.json"));
-  const r = await check({ app: (e.APP || "").trim(), name: (e.NAME || "").trim() || e.APP, repo: (e.REPO || "").trim(), platforms: e.PLATFORMS, note: (e.NOTE || "").trim().slice(0, 120), env: e, url: e.MASTER_BOARD_URL || cfg.board?.target });
+  const r = await check({ app: (e.APP || "").trim(), name: (e.NAME || "").trim() || e.APP, repo: (e.REPO || "").trim(), platforms: e.PLATFORMS, note: (e.NOTE || "").trim().slice(0, 120), board: e.BOARD !== "false", env: e, url: e.MASTER_BOARD_URL || cfg.board?.target });
   if (e.GITHUB_STEP_SUMMARY) require("fs").appendFileSync(e.GITHUB_STEP_SUMMARY, `### Setup check: ${e.APP} (${e.REPO})\n\n| Check | Result | Evidence |\n| --- | --- | --- |\n${r.rows.map(([a, ok, c]) => `| ${a} | ${ok ? "pass" : "FAIL"} | ${String(c).replace(/\|/g, "/")} |`).join("\n")}\n`);
   if (!r.ok) { console.log("::error::Setup is not done: see the FAIL lines. Muse or Claude fixes these; they are never a Needs You item for Zee."); process.exit(1); }
 }
