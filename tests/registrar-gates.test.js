@@ -9,6 +9,7 @@ const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json
 /** Org runner groups + repo visibility answered like GitHub; everything else goes to fetchFn. */
 const withGroups = (fetchFn, { allowsPublic = true, isPrivate = true, visibility = "all", listed = [] } = {}) => async (url, opts) => {
   if (/\/actions\/runner-groups\?/.test(url)) return res(200, { runner_groups: [{ id: 1, name: "Default", visibility, allows_public_repositories: allowsPublic }] });
+  if (/\/runner-groups\/1\/runners/.test(url)) { const r = await fetchFn(url, opts); return r; }
   if (/\/runner-groups\/1\/repositories/.test(url)) return res(200, { repositories: listed.map((f) => ({ full_name: f })) });
   if (/^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+$/.test(url)) return res(200, { private: isPrivate });
   return fetchFn(url, opts);
