@@ -9,9 +9,9 @@
   "v": "85e8016c3b69",
   "from": "CommandCenter-0.3.6-test.163-setup.exe"
  },
- "save-manager": {
+ "command-center-save-manager": {
   "key": "arpeggi5150/Command-Center-Releases@command-center-v0.3.6-test.163#5",
-  "file": "save-manager.png",
+  "file": "command-center-save-manager.png",
   "v": "85e8016c3b69",
   "from": "CommandCenter-0.3.6-test.163-setup.exe"
  },

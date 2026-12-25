@@ -1,0 +1,18 @@
+{
+ "app": "tabgarden",
+ "tag": "tabgarden-v1.0.2",
+ "version": "1.0.1",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51839366399",
+ "at": "2026-12-25T19:54:09.721Z",
+ "source": "workflow_dispatch",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "tabgarden",
+   "tag": "tabgarden-v1.0.2",
+   "reason": "release tabgarden-v1.0.2 is not public in arpeggi5150/TabGarden-Releases"
+  }
+ ],
+ "published": []
+}
