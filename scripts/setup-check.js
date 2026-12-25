@@ -38,7 +38,7 @@ async function check({ app, name, repo, platforms, note = "", board = true, env,
   const rows = [], s = await runnerScope({ private_repo: repo }, { platforms: want, fetchFn, env });
   if (s.platforms) for (const p of want) rows.push([`runner scope, ${p}`, s.platforms[p].ok, s.platforms[p].why]);
   else rows.push(["runner scope", false, s.why]);
-  rows.push(...(await route({ app, repo, env, fetchFn })));
+  rows.push(...(await route({ app, repo, env, fetchFn, runners: s.runners })));
   if (!board) { for (const [what, ok, why] of rows) log(`${ok ? "PASS" : "FAIL"} ${what}: ${why}`); log("Board not touched (board: false), so its push is not proven."); return { ok: rows.every((r) => r[1]), rows }; }
   let rec = null;
   try { const r = await fetchFn(`${RECORD}${app}.json`); if (r.ok) rec = await r.json(); } catch { /* no record: push */ }

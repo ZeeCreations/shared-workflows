@@ -56,3 +56,30 @@ test("build disk: a job that checks code out on a build machine needs job-temp",
   assert.deepEqual(diskJobs(`jobs:\n${job("matrix", "${{ matrix.on }}", out)}`), ["matrix"]);
   assert.match(diskVerdict([{ name: "ci.yml", text }]).why, /bad \(ci\.yml\)/); assert.equal(diskVerdict([]).ok, true);
 });
+
+test("build labels: every fixed label set needs one online runner that has all of them", () => {
+  const { labelSets, labelVerdict } = require("../scripts/setup-route");
+  const text = "jobs:\n  a:\n    runs-on: [self-hosted, Windows, sm-build] # installer\n  b:\n    runs-on:\n      - self-hosted\n      - \"macOS\" # the Mac\n    steps: []\n  c:\n    runs-on: ubuntu-latest\n  d:\n    runs-on: ${{ fromJSON(inputs.on) }}\n  # runs-on: [self-hosted, old]\n";
+  assert.deepEqual(labelSets(text), [["self-hosted", "Windows", "sm-build"], ["self-hosted", "macOS"]]);
+  assert.deepEqual(labelSets(text.replace(/\n/g, "\r\n")), labelSets(text));
+  const r = (name, status, ...l) => ({ name, status, labels: ["self-hosted", ...l].map((n) => ({ name: n })) });
+  const files = [{ name: "build.yml", text }], mac = r("Mac", "online", "macOS");
+  assert.match(labelVerdict(files, [r("PC", "online", "Windows", "sm-build"), mac]).why, /sm-build\]: PC; \[self-hosted, macOS\]: Mac/);
+  for (const pc of [r("PC", "online", "Windows"), r("PC", "offline", "Windows", "sm-build")]) { const v = labelVerdict(files, [pc, mac]); assert.equal(v.ok, false); assert.match(v.why, /has \[self-hosted, Windows, sm-build\]:/); }
+  assert.equal(labelVerdict([], []).ok, true);
+});
+test("a library needs no web site; a site it does name is still checked", () => {
+  assert.equal(webVerdict({ kind: "library" }).ok, true);
+  assert.equal(webVerdict({ kind: "library", web: { firebase_site: "lib-site", firebase_project: "other" } }).ok, false);
+});
+test("a build repo that does not exist is named first, as setup's job", async () => {
+  const inner = gh({ listed: false });
+  const fetchFn = async (url) => (/repos\/ZeeCreations\/New-App$/.test(url) ? { ok: false, status: 404 } : inner(url));
+  const rows = await routeRows({ app: "new-app", repo: "ZeeCreations/New-App", env: { ORG_APP_TOKEN: "o", VAULT_APP_TOKEN: "v" }, fetchFn, reachFn: async () => ({ ok: true, repos: [] }) });
+  assert.equal(rows[0][0], "build repo"); assert.equal(rows[0][1], false); assert.match(rows[0][2], /Muse makes it/);
+});
+test("the runner list reaches the label row", async () => {
+  const text = "jobs:\n  a:\n    runs-on: [self-hosted, Windows, sm-build]\n";
+  const rows = await routeRows({ app: "new-app", repo: "ZeeCreations/New-App", env: { ORG_APP_TOKEN: "o", VAULT_APP_TOKEN: "v" }, runners: [], fetchFn: gh({ files: { "b.yml": text } }), reachFn: async () => ({ ok: true, repos: ["zeecreations/new-app", "zeecreations/new-app-releases"] }) });
+  assert.deepEqual(rows.at(-1).slice(0, 2), ["build labels", false]);
+});
