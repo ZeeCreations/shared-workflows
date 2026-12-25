@@ -17,7 +17,8 @@ permissions:
   issues: write
   actions: write # starts its own next run, and the Registrar for a waiting release
 concurrency:
-  group: watchdog
+  # A dry look has its own group, so it neither waits for the chain nor pushes the chain's next run out of the queue.
+  group: watchdog${{ inputs.dry == true && '-dry' || '' }}
   cancel-in-progress: false
 jobs:
   watch:
