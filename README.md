@@ -243,20 +243,22 @@ so they always load as CommonJS.
 
 ## Secrets
 
-Org secrets do NOT work for private repos on the free plan, so each secret
-lives per repo (Team $4/mo would unlock org secrets). Every app repo needs
-all three; this repo needs all three too (for the scheduled runs).
+App repos hold **no secret**. On GitHub Free, organization secrets reach public repos only, so every secret lives here,
+once, for every program, and the work that needs one runs here. The **Setup check** lists them by name, set or missing.
 
-| Secret | What it is | Scope |
-| --- | --- | --- |
-| `VAULT_TOKEN` | Fine-grained PAT "Shared-Pipeline-VAULT" | Contents: Read and write on `arpeggi5150/AI-Vault` only. Expires Dec 1, 2027. |
-| `NOTION_TOKEN` | Notion API token connection "Shared Pipeline" | Read/Update/Insert content; granted the Projects and Apps databases. No expiry. |
-| `RUNNERS_TOKEN` | Fine-grained PAT "Shared-Pipeline-RUNNERS" | Org Self-hosted runners: Read on `ZeeCreations`. Expires Dec 2, 2027. (Administration: Read alone does NOT work for the runners endpoint — proven Dec 2, 2026, Web AI Hub run #13 got a 403.) |
+| Secret | Used for |
+| --- | --- |
+| `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY` | The Publisher App: staged drafts, public releases, AI-Vault, reading runs |
+| `NOTION_TOKEN` | Projects and Apps rows |
+| `RUNNERS_TOKEN` | Reads the org's self-hosted runners |
+| `MASTER_BOARD_TOKEN` | Master Board cards |
+| `UPDATE_SIGNING_KEY`, `FIREBASE_SERVICE_ACCOUNT` | Signed update feeds, web deploys |
+| `NOTION_TEST_TOKEN` | **Sandbox check** only: a test Notion workspace, never the real one |
 
-Tokens are made once, by a human in the browser — GitHub will not let a
-machine mint its own token. The value is shown once at creation; save it in
-every repo that needs it in the same session, because it can never be read
-back again.
+Muse sets a missing one here by the approved route: never in a chat, never in an app repo, never Zee.
+
+**Sandbox check** (`sandbox-check.yml`): runs an app's `acceptance/sandbox.test.ts` from its `main` against the test Notion
+workspace, on a GitHub-hosted machine. The log shows only counts, because app repos are private and this log is public.
 
 ## Runner scope and Master Board push (hard rule, Dec 24 2026)
 
@@ -281,12 +283,10 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
    job ever runs. (Set Dec 1, 2026 after run #11 of Web AI Hub died this
    way.)
 
-1. Add the three secrets above to the app repo (Settings → Secrets and
-   variables → Actions).
-2. In the app's Windows build workflow, add the plan job first, make the build job `needs: plan`, gate the publish
-   step on `needs.plan.outputs.publish == 'true'`, and after the build job add register + verify (below). Keep
-   `cancel-in-progress` off for main (`${{ github.ref != 'refs/heads/main' }}`) so a second merge never cancels a
-   release half-way.
+1. Run the **Setup check** workflow for the program. It must pass before the build starts. Add no secret to the app repo.
+2. Give the release workflow a plan job first, `needs: plan` on the build jobs, and publish steps gated on
+   `needs.plan.outputs.publish == 'true'`. The builds stage their files in a draft release of the app repo and upload
+   `stage-ready.json` last. Keep `cancel-in-progress` off for main, so a second merge never cancels a release half-way.
 
 ```yaml
   plan:
@@ -294,54 +294,18 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
     with:
       asset_name: My-App-{version}-win-x64.exe
       manual_publish: ${{ inputs.publish == true }}
-      # Mac workflow: runs_on: '["self-hosted","macOS"]' and the .dmg asset name
-
-  register:
-    needs: [plan, windows]
-    if: needs.plan.outputs.publish == 'true'
-    uses: ZeeCreations/shared-workflows/.github/workflows/register.yml@main
-    with:
-      app_slug: my-app
-      platform: windows
-      asset_name: My-App-{version}-win-x64.exe
-    secrets:
-      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
-      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
-
-  verify-registration:
-    needs: [plan, register]
-    if: needs.plan.outputs.publish == 'true'
-    uses: ZeeCreations/shared-workflows/.github/workflows/check-registration.yml@main
-    with:
-      app_slug: my-app
-      platform: windows
-      asset_name: My-App-{version}-win-x64.exe
-    secrets:
-      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
-      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
 ```
 
-3. In the app's Mac build workflow, add a runner gate as the first job and
-   make the Mac job depend on it (only for publish runs — the `if: always()`
-   condition lets normal push/PR builds run without the gate):
+3. End it with the Registrar step. Nobody starts the Registrar by hand: the Watchdog sees this job, also while it waits
+   for a runner, and starts the Registrar for the app within about 10 minutes.
 
 ```yaml
-  check-mac-runner:
-    if: inputs.publish
-    uses: ZeeCreations/shared-workflows/.github/workflows/check-runners.yml@main
-    with:
-      runners: "Zees-MacBook-Neo"
-    secrets:
-      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
-
-  mac:
-    needs: check-mac-runner
-    if: always() && (needs.check-mac-runner.result == 'success' || needs.check-mac-runner.result == 'skipped')
-    # ... rest of the mac job unchanged
+  register:
+    needs: [plan, macos]   # the last job that stages files
+    if: needs.plan.outputs.publish == 'true'
+    uses: ZeeCreations/shared-workflows/.github/workflows/await-registration.yml@main
+    with: { app_slug: my-app }
 ```
-
-   Then add `register` + `verify-registration` jobs to the Mac workflow the
-   same way as Windows, with `platform: macos` and the `.dmg` asset name.
 
 4. Hard rule (Dec 21 2026): the release workflow is not done until it has the Registrar step (`await-registration.yml`,
    or `register.yml` + `check-registration.yml` here). The daily registration audit fails on any program without it.

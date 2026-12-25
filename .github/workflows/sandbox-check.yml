@@ -1,0 +1,55 @@
+# Sandbox check: an app's sync test against the test Notion workspace (Zee's rule, Dec 24 2026: secrets live here only).
+# App repos are private, so the organization's secrets never reach them. This runs the app's acceptance/sandbox.test.ts from
+# its main branch here instead, where NOTION_TEST_TOKEN is. By hand only; no pull request can start it.
+# This log is public and the app's code is not, so the test's own output is never printed: only counts are.
+name: Sandbox check
+on:
+  workflow_dispatch:
+    inputs:
+      repo: { description: "The app's repo in ZeeCreations (name only)", type: string, required: true }
+permissions:
+  contents: read
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: NOTION_TEST_TOKEN is set here
+        env: { SET: "${{ secrets.NOTION_TEST_TOKEN != '' }}", REPO: "${{ inputs.repo }}" }
+        run: |
+          [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::repo is a name only, without the owner"; exit 1; }
+          [ "$SET" = true ] || { echo "::error::NOTION_TEST_TOKEN is not set in shared-workflows. Owner: Muse, once, here only."; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, path: pipeline }
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
+        run: bash pipeline/scripts/app-key.sh
+      - name: App token that can only read this one repo
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: ${{ inputs.repo }}
+          permission-contents: read
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { repository: "ZeeCreations/${{ inputs.repo }}", ref: main, token: "${{ steps.app.outputs.token }}", persist-credentials: false, path: app }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version-file: app/.nvmrc }
+      - name: Install (no secret in this step)
+        working-directory: app
+        env: { ELECTRON_SKIP_BINARY_DOWNLOAD: "1" }
+        run: npm ci --no-audit --no-fund > "$RUNNER_TEMP/install.txt" 2>&1 || { echo "::error::npm ci failed"; exit 1; }
+      - name: Sandbox test
+        working-directory: app
+        env: { NOTION_TEST_TOKEN: "${{ secrets.NOTION_TEST_TOKEN }}" }
+        run: npx --no-install vitest run --config vitest.acceptance.config.ts acceptance/sandbox.test.ts --reporter=json --outputFile="$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/test.txt" 2>&1 || true
+      - name: Result (a skipped test is not a pass)
+        run: |
+          node -e '
+            let r; try { r = JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/result.json", "utf8")); } catch { console.log("::error::the test did not run"); process.exit(1); }
+            const skipped = r.numPendingTests + (r.numTodoTests || 0), line = `Sandbox test: ${r.numPassedTests} passed, ${r.numFailedTests} failed, ${skipped} skipped`;
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            const ok = r.success && r.numPassedTests > 0 && !skipped; console.log(ok ? line : `::error::${line}`); process.exit(ok ? 0 : 1);'
