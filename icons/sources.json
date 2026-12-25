@@ -81,6 +81,12 @@
   "key": "ZeeCreations/Arcana-Suite-Releases@v0.1.0#5",
   "note": "no icon inside its release v0.1.0"
  },
+ "perfect-suite": {
+  "key": "ZeeCreations/Perfect-Suite-Releases@v0.1.0#5",
+  "file": "perfect-suite.png",
+  "v": "a078de26260a",
+  "from": "Perfect-Suite-0.1.0-win-x64.exe"
+ },
  "patchperfect": {
   "key": "ZeeCreations/PatchPerfect-Releases@v0.3.0#5",
   "file": "patchperfect.png",
