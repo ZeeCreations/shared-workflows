@@ -89,12 +89,6 @@
   "v": "2f8d77e3128e",
   "from": "GearPerfect-0.2.0-win-x64.exe"
  },
- "worldperfect": {
-  "key": "ZeeCreations/WorldPerfect-Releases@v0.1.0#5",
-  "file": "worldperfect.png",
-  "v": "4e4ffdba6ddb",
-  "from": "WorldPerfect-0.1.0-win-x64.exe"
- },
  "starperfect": {
   "key": "ZeeCreations/StarPerfect-Releases@v0.1.0#5",
   "file": "starperfect.png",
