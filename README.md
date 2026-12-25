@@ -207,6 +207,8 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
   uses it right after checkout. The Setup check fails without either, and **GitHub App check** lists every repo that
   still lacks it. It can't see a runner that takes "the app exited with 0" for a pass: a test runner must also require
   the result file.
+- **`full-tree`** — restores the checkout when an earlier job left a partial one (`sparse-checkout`) in the workspace, which
+  `actions/checkout` does not undo. `job-temp` starts it. A partial checkout belongs in its own folder (`path:`).
 - **`machine-care`** — nobody clears a build machine's disk by hand (Zee, Dec 24 2026). `job-temp` starts it: it removes
   the folders of known tests from the system temp folder (name and contents must match `rules.js`, and nothing in them
   changed for 7 hours) and warns when less than 15 GB is free. `machine-care.yml` in Batcave-Security-AI also runs it

@@ -1,0 +1,17 @@
+# full-tree: a build never works on the partial checkout that another job left in this machine's workspace.
+#
+# Why (Dec 25 2026): a release job checked out two files only (sparse-checkout) in the workspace that the next builds
+# reuse. actions/checkout then turns sparse checkout off in one place while the setting stays on in .git/config, so later
+# builds got only those two files ("Cannot find module ./package.json", GearPerfect 0.2.0; "tools/ci-windows-tools.mjs",
+# StarPerfect 0.2.0).
+#
+# Restores the missing committed files. Acts only when the partial checkout is older than this job: a job that asked for
+# one itself keeps it. Changed and untracked files (node_modules, caches) are not touched.
+#
+# job-temp starts it, so a job that has job-temp right after checkout needs nothing else.
+# A JavaScript action on purpose: the runner brings its own Node, so it needs no setup-node, Git Bash or PowerShell file.
+name: full-tree
+description: Restores the full checkout when an earlier job left a partial one in this workspace
+runs:
+  using: node24
+  main: index.js
