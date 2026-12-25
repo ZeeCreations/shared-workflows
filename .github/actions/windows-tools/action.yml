@@ -1,0 +1,24 @@
+# windows-tools: Git Bash and the GitHub CLI on any Windows runner, so a job is not tied to the one PC that has them.
+#
+# Why (Software-Manager issue #82, Dec 24 2026): the i5 and LuisV-PC had neither, so jobs failed there and everything
+# queued on R7 instead. An installed copy is used first; otherwise one pinned, hash-checked portable copy per PC, shared
+# by all its runners. Nothing is installed and no administrator is needed. After setup-node, before the first bash step:
+#
+#   - uses: actions/setup-node@v4
+#     with: { node-version: 22 }
+#   - uses: ZeeCreations/shared-workflows/.github/actions/windows-tools@main
+#   - run: npm ci
+#     shell: bash
+#
+# It does not make a PC able to build installers: Smart App Control (LuisV-PC) still refuses new, unsigned programs.
+name: windows-tools
+description: Git Bash and the GitHub CLI on any Windows runner, without installing anything
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Windows'
+      shell: node {0}
+      env:
+        TOOLS_JS: ${{ github.action_path }}/../../../scripts/windows-tools.js
+      run: |
+        require(require('path').resolve(process.env.TOOLS_JS)).main().catch((e) => { console.log(`::error title=windows-tools::${e.message}`); process.exitCode = 1; });
