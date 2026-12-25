@@ -250,6 +250,20 @@ machine mint its own token. The value is shown once at creation; save it in
 every repo that needs it in the same session, because it can never be read
 back again.
 
+## Runner scope and Master Board push (hard rule, Dec 24 2026)
+
+No program asks Zee to register a runner, push a card, or add `MASTER_BOARD_*` secrets. Setup and the Registrar do it:
+
+- **Setup**: run the **Setup check** workflow here (`app`, `name`, `repo`, `platforms`). It fails unless a self-hosted
+  runner serves that exact repo for each platform and the program's card landed on the Master Board.
+- **Release**: the Registrar checks the same two things. Org repos use the org's runners. A personal-account repo
+  (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.
+- **Board**: the token (`MASTER_BOARD_TOKEN`) lives in this repo only, the address in `merge-bot/config.json`. Program
+  workflows never push and hold no board secret. The last push of each program is `board/<app>.json` on `registry`.
+- **Daily audit**: both columns for every program, in the issue "Registration audit found gaps".
+
+A program thread that shows one of these as Needs You is a setup defect: fix it here or on the runner machine.
+
 ## Onboarding a new app
 
 0. In this repo (`ZeeCreations/shared-workflows`), Settings → Actions →

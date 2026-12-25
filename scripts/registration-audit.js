@@ -9,13 +9,19 @@
 //   2. Registration: the registrar's read-back of its newest public release (registrar-report.json audit_results:
 //      ok / fixed (backfilled) / registered / gap).
 //   3. Software Manager visible: the raw public-registry.json (no sign-in) shows it at that version and release.
+//   4. Runner scope (Zee hard rule, Dec 24 2026): a self-hosted runner serves the build repo, for every platform the
+//      manifest names (registrar-gates.js).
+//   5. Master Board push: this repo holds the token and address, and the program's last push did not fail. A program
+//      with no push yet gets its first one with its next release.
 // Writes registration-audit.md + registration-audit.json, exit 1 when any app has a gap.
-// Env: VAULT_DIR, APP_TOKEN (ZeeCreations App installation), VAULT_REPO_TOKEN (AI-Vault), REPORT (registrar report),
+// Env: VAULT_DIR, APP_TOKEN (ZeeCreations App installation), VAULT_REPO_TOKEN (AI-Vault), RUNNERS_TOKEN,
+//      MASTER_BOARD_TOKEN, OUT_DIR (registry branch), REPORT (registrar report),
 //      PUBLIC_REGISTRY (URL or file), OUTPUT (default registration-audit.md).
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const { registeredIn } = require("./await-registration");
+const { runnerScope, readBoardRecord } = require("./registrar-gates");
 
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 
@@ -37,6 +43,13 @@ function stepVerdict(files, { id, publicRepo, shared }) {
   if (!rel.length) return { ok: false, why: shared ? "no release workflow names this app" : "no workflows" };
   const hit = rel.map((f) => ({ f: f.name, how: hasRegistrarStep(f.text) })).find((x) => x.how);
   return hit ? { ok: true, why: `${hit.f}: ${hit.how}` } : { ok: false, why: `no Registrar step in ${rel.map((f) => f.name).join(", ")}` };
+}
+
+/** Master Board verdict for one app. rec: its board/<app>.json. Pure. */
+function boardVerdict(rec, { url, token }) {
+  if (!url || !token) return { ok: false, why: `the Registrar has no Master Board ${url ? "token" : "address"}` };
+  if (!rec) return { ok: true, why: "wired; first push with its next release" };
+  return rec.ok ? { ok: true, why: `landed ${rec.version} (${rec.at})` } : { ok: false, why: `push of ${rec.version} failed: ${rec.why}` };
 }
 
 async function workflows(repo, token) {
@@ -70,7 +83,9 @@ async function main() {
   }
   const perRepo = new Map();
   for (const a of apps) perRepo.set(a.build.toLowerCase(), (perRepo.get(a.build.toLowerCase()) || 0) + 1);
-  const cache = new Map();
+  const cache = new Map(), scopeCache = new Map();
+  let boardUrl = process.env.MASTER_BOARD_URL || ""; if (!boardUrl) try { boardUrl = require("../merge-bot/config.json").board?.target || ""; } catch { /* none */ }
+  const scopeEnv = { RUNNERS_TOKEN: process.env.RUNNERS_TOKEN, VAULT_APP_TOKEN: process.env.VAULT_REPO_TOKEN };
   const rows = [];
   for (const a of apps) {
     const row = { id: a.id, step: null, registration: null, sm: null };
@@ -93,19 +108,23 @@ async function main() {
     if (!smApp?.release) row.sm = { ok: !!smApp, why: smApp ? "listed (no release)" : "not in the public registry" };
     else if (ar?.version) { const v = registeredIn(sm, a.id, ar.version); row.sm = { ok: v.ok, why: v.words }; }
     else row.sm = { ok: false, why: `listed at ${smApp.manifest?.version}, release ${smApp.release.tag_name}, registration not proven` };
+    // 4 + 5. The two gates of the Registrar, for every program (not only the ones that release today).
+    const sc = await runnerScope({ private_repo: a.build }, { platforms: a.m.platforms, env: scopeEnv, cache: scopeCache });
+    row.runners = { ok: sc.ok, why: sc.why };
+    row.board = boardVerdict(readBoardRecord(process.env.OUT_DIR || "out", a.id), { url: boardUrl, token: process.env.MASTER_BOARD_TOKEN });
     rows.push(row);
   }
-  const gaps = rows.filter((r) => !r.step.ok || !r.registration.ok || !r.sm.ok);
+  const gaps = rows.filter((r) => !r.step.ok || !r.registration.ok || !r.sm.ok || !r.runners.ok || !r.board.ok);
   const cell = (c) => `${c.ok ? "✅" : "❌"} ${String(c.why).replace(/\|/g, "/")}`;
   const md = [`# Registration audit ${new Date().toISOString()}`, "",
     `${rows.length} programs with public builds; ${gaps.length} with a gap. Backfilled this run: ${(rep.audit_results || []).filter((x) => /fixed|registered/.test(x.result)).map((x) => `${x.id} ${x.version}`).join(", ") || "none"}.`, "",
-    "| Program | Registrar step in release workflow | Registration read-back | Software Manager visible |", "| --- | --- | --- | --- |",
-    ...rows.map((r) => `| ${r.id} | ${cell(r.step)} | ${cell(r.registration)} | ${cell(r.sm)} |`)].join("\n") + "\n";
+    "| Program | Registrar step in release workflow | Registration read-back | Software Manager visible | Runner scope | Master Board push |", "| --- | --- | --- | --- | --- | --- |",
+    ...rows.map((r) => `| ${r.id} | ${cell(r.step)} | ${cell(r.registration)} | ${cell(r.sm)} | ${cell(r.runners)} | ${cell(r.board)} |`)].join("\n") + "\n";
   fs.writeFileSync(process.env.OUTPUT || "registration-audit.md", md);
   fs.writeFileSync((process.env.OUTPUT || "registration-audit.md").replace(/\.md$/, ".json"), JSON.stringify({ rows, gaps: gaps.map((g) => g.id) }, null, 1) + "\n");
   console.log(md);
   if (gaps.length) { console.log(`::error::Registration audit: ${gaps.length} program(s) with a gap: ${gaps.map((g) => g.id).join(", ")}`); process.exit(1); }
 }
 
-module.exports = { hasRegistrarStep, stepVerdict };
+module.exports = { hasRegistrarStep, stepVerdict, boardVerdict };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

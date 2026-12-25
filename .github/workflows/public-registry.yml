@@ -50,7 +50,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: [data/genres.json, scripts/registry-reader.js, scripts/publisher.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
+    paths: [data/genres.json, scripts/registry-reader.js, scripts/publisher.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/registrar-gates.js, scripts/register.js, scripts/gate.js, .github/workflows/public-registry.yml]
 permissions:
   contents: write
   issues: write
@@ -182,6 +182,7 @@ jobs:
           ONLY: ${{ needs.event.outputs.app }}
           REPORT: registrar-report.json
           AUDIT: ${{ env.AUDIT }}
+          OUT_DIR: out  # board/<app>.json: did each program's last Master Board push land
           # Gates (Zee hard rule, Dec 24 2026): runner scope of each app's build repo, and the Master Board push
           RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
@@ -263,7 +264,10 @@ jobs:
             if git push -q origin HEAD:registry; then echo "Registry branch pushed."; exit 0; fi
             echo "registry push rejected ($i): rebuilding on the newest registry branch"
             ack=""; [ -n "$EVENT_TAG" ] && ack="acks/$EVENT_APP/$EVENT_TAG.json" && cp "$ack" "$RUNNER_TEMP/ack.json"
+            # The Master Board records this run wrote (board/<app>.json) are kept too.
+            rm -rf "$RUNNER_TEMP/board"; for f in $(git diff --name-only HEAD^ HEAD -- board); do mkdir -p "$RUNNER_TEMP/board" && cp "$f" "$RUNNER_TEMP/board/"; done
             git fetch -q --depth 1 origin registry && git reset -q --hard FETCH_HEAD || exit 1
+            [ -d "$RUNNER_TEMP/board" ] && mkdir -p board && cp "$RUNNER_TEMP"/board/* board/
             [ -n "$ack" ] && mkdir -p "$(dirname "$ack")" && cp "$RUNNER_TEMP/ack.json" "$ack"
             cd "$GITHUB_WORKSPACE" && OUT_DIR=out node scripts/public-registry.js >/dev/null || exit 1
             sleep $((i * 4))
@@ -309,6 +313,9 @@ jobs:
           VAULT_DIR: vault
           APP_TOKEN: ${{ steps.org-token.outputs.token }}
           VAULT_REPO_TOKEN: ${{ steps.vault-token.outputs.token || secrets.VAULT_TOKEN }}
+          RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+          MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
+          OUT_DIR: out
           REPORT: registrar-report.json
           OUTPUT: registration-audit.md
         run: node scripts/registration-audit.js
@@ -332,7 +339,7 @@ jobs:
               if (hit) { await github.rest.issues.createComment({ ...context.repo, issue_number: hit.number, body: `Clean audit: ${run}` }); await github.rest.issues.update({ ...context.repo, issue_number: hit.number, state: "closed" }); }
               return;
             }
-            const body = `Registration audit ${new Date().toISOString().slice(0, 10)}: ${run}\n\nRule (Zee Dec 21 2026): every release includes the Registrar step, and no release is complete without manifest + Notion + registry + Software Manager read-back. Gaps below were not auto-fixable (backfills are listed at the top).\n\n${rep.slice(0, 60000) || "(no report: see the run)"}`;
+            const body = `Registration audit ${new Date().toISOString().slice(0, 10)}: ${run}\n\nRule (Zee Dec 21 2026): every release includes the Registrar step, and no release is complete without manifest + Notion + registry + Software Manager read-back. Gaps below were not auto-fixable (backfills are listed at the top). Runner scope and Master Board gaps are setup defects: Muse or Claude fixes them, they are never a Needs You item for Zee.\n\n${rep.slice(0, 60000) || "(no report: see the run)"}`;
             if (hit) await github.rest.issues.update({ ...context.repo, issue_number: hit.number, body });
             else await github.rest.issues.create({ ...context.repo, title, body, labels: ["registration-audit"], assignees: ["arpeggi5150"] });
       - name: Report in the summary

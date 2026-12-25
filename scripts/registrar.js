@@ -26,7 +26,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
-const { runnerScope, registrationEvent, boardGate } = require("./registrar-gates");
+const { runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed } = require("./registrar-gates");
 const { boardPush } = require("./merge-bot");
 
 const RECENT_MS = 6 * 3600000;
@@ -165,6 +165,14 @@ async function main() {
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const audit = process.env.AUDIT === "true";
+  const outDir = path.resolve(process.env.OUT_DIR || "out"), scopeCache = new Map();
+  // Gate 2 (Zee hard rule, Dec 24 2026): the registration is pushed to the Master Board, and only a landed push counts.
+  const pushBoard = async (id, m, d) => {
+    const b = await boardGate(registrationEvent({ id, name: m.name, version: d.version, tag: d.tag, repo: m.public_repo, runId: process.env.GITHUB_RUN_ID || "local" }), { url: process.env.MASTER_BOARD_URL || boardTarget(), token: process.env.MASTER_BOARD_TOKEN, push: boardPush });
+    console.log(`  Master Board: ${b.ok ? "ok" : "FAIL"}: ${b.why}`);
+    writeBoardRecord(outDir, id, { version: d.version, tag: d.tag, ok: b.ok, why: b.why, at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID || "local" });
+    return b;
+  };
   const pushedTag = only ? (process.env.EVENT_TAG || "").trim() : "";
   const pushed = { checked: 0, skipped: "", tags: null, repo: "" };
   const report = { at: new Date().toISOString(), dry, audit, checked: 0, registered: [], skipped: [], failed: [], audit_results: [] };
@@ -197,7 +205,7 @@ async function main() {
     if (d.action === "verify" && !process.env.NOTION_TOKEN) continue;
     // Gate 1 (Zee hard rule, Dec 24 2026): the app's build repo must have an online runner in scope. Read-only, so a
     // dry run checks it too. A clean read-back (verify, nothing to do) is not a registration and is not gated.
-    const scope = await runnerScope(m);
+    const scope = await runnerScope(m, { platforms: d.installers.map((i) => i.platform), cache: scopeCache });
     report.runner_scope = report.runner_scope || [];
     report.runner_scope.push({ id, repo: scope.repo, ok: scope.ok, online: scope.online ?? 0, idle: scope.idle ?? 0, why: scope.why });
     console.log(`  runner scope: ${scope.ok ? "ok" : "FAIL"}: ${scope.why}`);
@@ -217,6 +225,15 @@ async function main() {
     const tagEnv = { ...(webUrl ? { WEB_URL: webUrl } : {}), ...(d.source_versioned ? { TAG: d.tag, SOURCE_VERSIONED: "true" } : d.prefixed ? { TAG: d.tag } : {}), ...(audit ? { NO_CREATE: "true" } : {}) };
     if (d.action === "verify") {
       todo = d.installers.filter((i) => { console.log(`  read back ${i.platform}`); return !run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, ...tagEnv }).ok; });
+      if (!todo.length && boardOwed(readBoardRecord(outDir, id), d.version, { audit })) {
+        const b = await pushBoard(id, m, d);
+        if (!b.ok) {
+          fs.rmSync(work, { recursive: true, force: true });
+          report.failed.push({ id, version: d.version, step: `Master Board push: ${b.why}` }); console.log(`::error::${id} v${d.version}: Master Board push: ${b.why}`);
+          if (audit) report.audit_results.push({ id, version: d.version, result: "gap", why: `Master Board push: ${b.why}` });
+          continue;
+        }
+      }
       if (!todo.length) { fs.rmSync(work, { recursive: true, force: true }); if (audit) report.audit_results.push({ id, version: d.version, result: "ok" }); continue; }
       console.log(`  ${todo.map((i) => i.platform).join(" + ")} did not read back: registering ${todo.length === 1 ? "it" : "them"}`);
     }
@@ -237,12 +254,7 @@ async function main() {
       if (!run("gate.js", work, { APP_SLUG: id, PLATFORM: i.platform, ASSET_NAME: i.asset_name, EXTRA_ASSETS: i.extra_assets, VAULT_DIR: vault, ...tagEnv }).ok) { ok = false; step = `read-back ${i.platform}`; break; }
     }
     fs.rmSync(work, { recursive: true, force: true });
-    // Gate 2 (Zee hard rule, Dec 24 2026): the registration is pushed to the Master Board, and only a landed push counts.
-    if (ok) {
-      const b = await boardGate(registrationEvent({ id, name: m.name, version: d.version, tag: d.tag, repo: m.public_repo, runId: process.env.GITHUB_RUN_ID || "local" }), { url: process.env.MASTER_BOARD_URL || boardTarget(), token: process.env.MASTER_BOARD_TOKEN, push: boardPush });
-      console.log(`  Master Board: ${b.ok ? "ok" : "FAIL"}: ${b.why}`);
-      if (!b.ok) { ok = false; step = `Master Board push: ${b.why}`; }
-    }
+    if (ok) { const b = await pushBoard(id, m, d); if (!b.ok) { ok = false; step = `Master Board push: ${b.why}`; } }
     if (ok) report.registered.push({ id, version: d.version, tag: d.tag, platforms: todo.map((i) => i.platform) });
     else { report.failed.push({ id, version: d.version, step }); console.log(`::error::${id} v${d.version}: ${step} failed`); }
     if (audit) report.audit_results.push({ id, version: d.version, result: ok ? (d.action === "verify" ? "fixed (backfilled)" : "registered") : "gap", why: ok ? "" : step });
