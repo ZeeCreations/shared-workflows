@@ -3,6 +3,8 @@
 # GitHub did not start a */10 schedule once in its first two hours (Dec 24 2026), which breaks "within 20 minutes". So one
 # run looks every 10 minutes for 40 minutes (its token lasts an hour) and then starts the next; the schedule only starts it again if that chain
 # ever breaks. One run at a time. To stop it: Actions, Watchdog, Disable workflow. Public repo: these minutes are free.
+# It also starts the Registrar for a release that waits on it (await-registration.yml), so no app repo holds a key for that
+# and nobody starts it by hand. Once per waiting job, never again for the same one.
 name: Watchdog
 on:
   schedule:
@@ -13,7 +15,7 @@ on:
 permissions:
   contents: read
   issues: write
-  actions: write # starts its own next run, nothing else
+  actions: write # starts its own next run, and the Registrar for a waiting release
 concurrency:
   group: watchdog
   cancel-in-progress: false

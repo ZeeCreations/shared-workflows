@@ -25,6 +25,9 @@
 # Runs on GitHub-hosted ubuntu (this repo is public, so its minutes are free; a public repo never runs on the
 # self-hosted runners). Never runs for pull requests.
 name: Registrar + public registry
+# A run for one app is named after it, so the Watchdog sees that a waiting release already has its run, and the heartbeat
+# does not take it for the daily run. Empty = GitHub's usual name.
+run-name: "${{ (github.event.client_payload.app || inputs.only) && format('Registrar: {0}', github.event.client_payload.app || inputs.only) || '' }}"
 on:
   schedule:
     - cron: "41 12 * * *"     # daily safety net (05:41 Phoenix): staged drafts, missed pushes, registration audit
