@@ -1,0 +1,35 @@
+# Board status card (reusable by hand): put one program's work state on its Master Board card through the central
+# board token. By hand only; no pull request can start it. The token never leaves this repo.
+name: Board status card
+on:
+  workflow_dispatch:
+    inputs:
+      project_id: { description: "Board project id (e.g. web-ai-hub)", type: string, required: true }
+      name: { description: "Program name on the board", type: string, default: "" }
+      lane: { description: "cooking, blocked, done, ...", type: string, default: "cooking" }
+      status_line: { description: "What is true now (max 200 chars)", type: string, required: true }
+      next_action: { description: "What happens next (max 200 chars)", type: string, default: "" }
+      waiting_on: { description: "Who the card waits on", type: string, default: "" }
+      evidence: { description: "Evidence links, space-separated https URLs", type: string, default: "" }
+permissions:
+  contents: read
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - name: Push the card
+        env:
+          PROJECT_ID: ${{ inputs.project_id }}
+          NAME: ${{ inputs.name }}
+          LANE: ${{ inputs.lane }}
+          STATUS_LINE: ${{ inputs.status_line }}
+          NEXT_ACTION: ${{ inputs.next_action }}
+          WAITING_ON: ${{ inputs.waiting_on }}
+          EVIDENCE: ${{ inputs.evidence }}
+          MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
+        run: node scripts/board-status.js
