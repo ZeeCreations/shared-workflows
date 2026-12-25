@@ -76,6 +76,10 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
     with: { app_slug: my-app }
   ```
   It needs no key: the Watchdog starts the Registrar for the waiting app, in ZeeCreations repos and in AI-Vault.
+- **Embedded engines** (kind `embedded-engine`, App Library Protocol §0.1 exception, e.g. Sound Engine Suite, Dec 25 2026):
+  no `-Releases` repo, no release. Every Registrar run reads back the Vault registration (registry entry, manifest kind,
+  `hosts`, `version` = its `VERSION` file) and sends the program's Master Board card once per version with the central
+  `MASTER_BOARD_TOKEN`. Nobody pushes a card by hand. One program now: Actions → Run workflow with "only" = its id.
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
 - **Prefixed tags of Vault-versioned apps** (Dec 21 2026 audit: `song-sense-v1.0.1`, `tab-garden-v1.0.0`,
   `utility-suite-v0.1.1`, `money-grows-v0.1.1`, `homebrew-catalog-v1.4.2`): a `<name>-v<version>` tag on an app whose

@@ -27,7 +27,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
 const { WIN_ZIP } = require("./manifest-downloads");
-const { runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed } = require("./registrar-gates");
+const { runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, embeddedReadBack } = require("./registrar-gates");
 const { boardPush } = require("./merge-bot");
 
 const RECENT_MS = 6 * 3600000;
@@ -176,7 +176,7 @@ async function main() {
   const outDir = path.resolve(process.env.OUT_DIR || "out"), scopeCache = new Map();
   // Gate 2 (Zee hard rule, Dec 24 2026): the registration is pushed to the Master Board, and only a landed push counts.
   const pushBoard = async (id, m, d) => {
-    const b = await boardGate(registrationEvent({ id, name: m.name, version: d.version, tag: d.tag, repo: m.public_repo, runId: process.env.GITHUB_RUN_ID || "local" }), { url: process.env.MASTER_BOARD_URL || boardTarget(), token: process.env.MASTER_BOARD_TOKEN, push: boardPush });
+    const b = await boardGate(registrationEvent({ id, name: m.name, version: d.version, tag: d.tag, repo: m.public_repo, runId: process.env.GITHUB_RUN_ID || "local", statusLine: d.statusLine, evidence: d.evidence }), { url: process.env.MASTER_BOARD_URL || boardTarget(), token: process.env.MASTER_BOARD_TOKEN, push: boardPush });
     console.log(`  Master Board: ${b.ok ? "ok" : "FAIL"}: ${b.why}`);
     writeBoardRecord(outDir, id, { version: d.version, tag: d.tag, ok: b.ok, why: b.why, at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID || "local" });
     return b;
@@ -189,6 +189,23 @@ async function main() {
     if (!id || (only && id !== only)) continue;
     let m;
     try { m = JSON.parse(fs.readFileSync(path.join(vault, String(e.manifest_path || "")), "utf8")); } catch { continue; }
+    if (!REPO_RE.test(String(m.public_repo || "")) && m.kind === "embedded-engine") {
+      // Embedded engine (no -Releases repo): read back the Vault registration, then send its board card once per version.
+      report.checked++;
+      let vf = null;
+      const vfile = String(m.version_source?.file || "");
+      if (vfile) { try { vf = fs.readFileSync(path.join(vault, String(e.vault_path || m.vault_path || ""), vfile), "utf8"); } catch { vf = null; } }
+      const rb = embeddedReadBack(m, e, vf);
+      console.log(`\n== ${id}: ${rb.ok ? "ok" : "FAIL"}: ${rb.why}`);
+      if (!rb.ok) { report.failed.push({ id, version: rb.version, step: "embedded-engine read-back", error: rb.why }); if (audit) report.audit_results.push({ id, version: rb.version, result: "gap", why: rb.why }); continue; }
+      if (!dry && boardOwed(readBoardRecord(outDir, id), rb.version)) {
+        const manifestUrl = `https://github.com/arpeggi5150/AI-Vault/blob/main/${String(e.manifest_path || "")}`;
+        const b = await pushBoard(id, m, { version: rb.version, tag: "", statusLine: `registered v${rb.version} (embedded engine, ships in ${m.hosts.join(", ")}; read back)`, evidence: [{ url: manifestUrl, label: "app-manifest.json" }] });
+        if (!b.ok) { report.failed.push({ id, version: rb.version, step: `Master Board push: ${b.why}` }); console.log(`::error::${id} v${rb.version}: Master Board push: ${b.why}`); if (audit) report.audit_results.push({ id, version: rb.version, result: "gap", why: `Master Board push: ${b.why}` }); continue; }
+      }
+      if (audit) report.audit_results.push({ id, version: rb.version, result: "ok" });
+      continue;
+    }
     if (!REPO_RE.test(String(m.public_repo || ""))) continue;
     report.checked++;
     if (pushedTag) { pushed.checked++; pushed.repo = m.public_repo; }
