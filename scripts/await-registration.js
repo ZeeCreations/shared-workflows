@@ -4,8 +4,11 @@
 // app at this version with this release, which happens only after the central registrar registered it AND read it back
 // (manifest, registry, Projects row, Apps row). Fails the release run when that does not happen in time.
 // Env: APP_SLUG (required), VERSION (default: ./package.json version, else git HEAD:package.json), TIMEOUT_MIN (default 40), EVERY_S (default 60),
-//      PUBLIC_REGISTRY (default the shared-workflows registry branch file).
+//      PUBLIC_REGISTRY (default the shared-workflows registry branch file), GITHUB_TOKEN (the caller's own read token).
+// A release can get its second platform later (Windows first, then the Mac). The version alone then says "registered"
+// while the Mac link is still the old one, so every installer in the public release now must be linked too.
 const fs = require("fs");
+const { unlinked, installersOf } = require("./registrar.js");
 const URL_DEFAULT = "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json";
 
 /** Is this app registered at this version in the public registry? Pure. → { ok, words } */
@@ -44,6 +47,22 @@ function registeredIn(doc, id, version) {
   return { ok: true, words: `${id} ${tag}: registered and read back (public registry generated ${doc.generated_at})` };
 }
 
+/** Installers the public release holds now that the registry does not link yet. release: GitHub's own answer. Pure. → names */
+function notLinked(doc, id, version, release) {
+  const a = (doc?.apps || []).find((x) => x.id === id), m = a?.manifest || {};
+  return unlinked(m, release, version, installersOf(release.assets, version, { zips: true, library: m.kind === "library" }));
+}
+/** GitHub's newest word on the release the registry names, or null when it can't be read (then the version decides). */
+async function liveRelease(doc, id, token, fetchFn = fetch) {
+  const r = (doc?.apps || []).find((x) => x.id === id)?.release; if (!r?.repo) return null;
+  try {
+    const res = await fetchFn(`https://api.github.com/repos/${r.repo}/releases/tags/${encodeURIComponent(r.tag_name)}`, { headers: { Accept: "application/vnd.github+json", "User-Agent": "zee-await", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+    if (res.ok) return await res.json();
+    console.log(`::warning title=Await registration::the files of ${r.repo} ${r.tag_name} could not be read (HTTP ${res.status}); only the version is checked`);
+  } catch (err) { console.log(`::warning title=Await registration::the files of ${r.repo} could not be read (${err.message}); only the version is checked`); }
+  return null;
+}
+
 /** The caller's package.json version. A self-hosted runner can leave the caller's workspace as a sparse checkout
  * without package.json (PatchPerfect run 50748534888, Weather/Level/World releases: "ENOENT ... package.json"), so
  * fall back to the committed file, which git can always read. */
@@ -66,7 +85,12 @@ async function main() {
     let r;
     try {
       const res = await fetch(`${url}?t=${Date.now()}`, { headers: { "Cache-Control": "no-cache" } });
-      r = res.ok ? registeredIn(await res.json(), id, version) : { ok: false, words: `public registry answered ${res.status}` };
+      const doc = res.ok ? await res.json() : null;
+      r = doc ? registeredIn(doc, id, version) : { ok: false, words: `public registry answered ${res.status}` };
+      if (r.ok) {
+        const live = await liveRelease(doc, id, process.env.GITHUB_TOKEN), late = live ? notLinked(doc, id, version, live) : [];
+        if (late.length) r = { ok: false, words: `${id} ${version} is registered, but not yet with ${late.join(", ")}` };
+      }
     } catch (err) { r = { ok: false, words: `public registry not reachable (${err.message})` }; }
     console.log(`[${new Date().toISOString()}] check ${n}: ${r.words}`);
     if (r.ok) return;
@@ -77,5 +101,5 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn, recordGap, callerVersion, main };
+module.exports = { registeredIn, notLinked, liveRelease, recordGap, callerVersion, main };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

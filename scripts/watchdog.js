@@ -34,8 +34,25 @@ function history(jobs) {
   for (const j of jobs) for (const s of j.steps || []) { if (s.conclusion !== "success" || !s.started_at || !s.completed_at) continue; const k = `${j.name}\n${s.name}`; if (!m.has(k)) m.set(k, []); m.get(k).push(Date.parse(s.completed_at) - Date.parse(s.started_at)); }
   return (job, step) => middle(m.get(`${job}\n${step}`) || []);
 }
-/** The app a job waits to see registered, from the job name await-registration.yml gives it, or "". */
-const waitsFor = (job) => (["queued", "in_progress"].includes(job.status) && (/(?:^| \/ )await-registration \(([a-z0-9][a-z0-9-]{0,63})\)$/.exec(job.name || "") || [])[1]) || "";
+/** The app a job waits for the Registrar with, or "": from the job name await-registration.yml gives it. home is the app
+ *  this repo builds (homes below). It is used for a caller pinned to an older await-registration.yml, whose job name has no
+ *  app, and for a job in a step "Wait for the central publisher": the Registrar's run also publishes the staged draft. */
+const waitsFor = (job, home = "") => {
+  if (!["queued", "in_progress"].includes(job.status)) return "";
+  const named = /(?:^| \/ )await-registration(?: \(([a-z0-9][a-z0-9-]{0,63})\))?$/.exec(job.name || "");
+  if (named) return named[1] || home;
+  return (job.steps || []).some((s) => s.status === "in_progress" && /^wait for the central publisher\b/i.test(s.name || "")) ? home : "";
+};
+/** Public registry → Map(build repo → app id), by the <repo>-Releases name. A repo that builds several apps is left out. */
+function homes(doc) {
+  const m = new Map();
+  for (const a of doc?.apps || []) { const r = String(a.manifest?.public_repo || a.release?.repo || ""); if (!r.endsWith("-Releases")) continue; const k = r.slice(0, -9).toLowerCase(); m.set(k, m.has(k) ? "" : a.id); }
+  return m;
+}
+async function readHomes(repo, fetchFn = fetch) {
+  try { const r = await fetchFn(`https://raw.githubusercontent.com/${repo}/registry/public-registry.json`); if (!r.ok) throw new Error(`HTTP ${r.status}`); return homes(await r.json()); }
+  catch (x) { console.log(`::warning title=Registrar::the public registry could not be read (${x.message}): only jobs that name their app are seen`); return new Map(); }
+}
 /** Starts the Registrar once for each release that waits on it: not when a run for that app began after the job did. A run
  *  that failed is not started again; running the release's failed job again makes a new job, and so a new start. */
 async function startRegistrar({ owed, here, repo, log = console.log }) {
@@ -51,12 +68,13 @@ async function startRegistrar({ owed, here, repo, log = console.log }) {
   }
   return started;
 }
-/** The releases of one repo that wait for the Registrar (AI-Vault: a personal account, so not in the App's list above). */
-async function waitingIn({ gh, name }) {
+/** The releases of one repo that wait for the Registrar (AI-Vault: a personal account, so not in the App's list above; and
+ *  the quick looks). */
+async function waitingIn({ gh, name, home = "" }) {
   const runs = new Map(); const owed = [];
   const get = async (path) => { const r = await gh.request("GET", `/repos/${name}/actions/${path}`); if (r.status !== 200) throw new Error(`${name}: ${path.split("?")[0]} could not be read: HTTP ${r.status}`); return r.json; };
   for (const st of ["in_progress", "queued"]) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) runs.set(r.id, r);
-  for (const run of runs.values()) for (const j of (await get(`runs/${run.id}/jobs?per_page=100`)).jobs) { const app = waitsFor(j); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
+  for (const run of runs.values()) for (const j of (await get(`runs/${run.id}/jobs?per_page=100`)).jobs) { const app = waitsFor(j, home); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
   return owed;
 }
 const mins = (ms) => `${Math.max(0, Math.round(ms / MIN))} min`;
@@ -67,12 +85,13 @@ const line = (f) => (f.kind === "waiting"
 /** What the own test machines are doing now, so a waiting job's cause can be seen. A machine that is missing here has no job: idle, or off. */
 const holds = (busy) => `**Busy now**\n${busy.map((b) => `- \`${b.runner}\`: ${b.repo}, ${b.run}, step ${b.step}, job running for ${mins(b.ms)}. ${b.url}`).join("\n") || "- no test machine has a job"}`;
 
-async function scan({ gh, now = Date.now(), log = console.log }) {
+async function scan({ gh, now = Date.now(), log = console.log, home = new Map() }) {
   const list = []; for (let p = 1; p < 10; p++) { const r = await gh.request("GET", `/installation/repositories?per_page=100&page=${p}`); if (r.status !== 200) throw new Error(`repositories: HTTP ${r.status}`); list.push(...r.json.repositories); if (r.json.repositories.length < 100) break; }
-  const found = []; const blind = []; const busy = []; const owed = []; let live = 0;
+  const found = []; const blind = []; const busy = []; const owed = []; const active = []; let live = 0;
   for (const repo of list.filter((r) => !r.archived && !r.disabled && now - Date.parse(r.pushed_at) < 14 * 24 * 60 * MIN)) {
     const name = repo.full_name; const runs = [];
     for (const st of ["in_progress", "queued"]) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
+    if (runs.length) active.push(name);
     const past = new Map();
     for (const run of new Map(runs.map((r) => [r.id, { ...r, name: publicName(repo, r) }])).values()) {
       live++; const jr = await gh.request("GET", `/repos/${name}/actions/runs/${run.id}/jobs?per_page=100`); if (jr.status !== 200) { blind.push(`${name} run ${run.id}`); continue; }
@@ -82,12 +101,12 @@ async function scan({ gh, now = Date.now(), log = console.log }) {
         past.set(run.workflow_id, history(jobs));
       }
       for (const j of jr.json.jobs) if (j.status === "in_progress" && j.runner_name && (j.labels || []).includes("self-hosted")) { const s = (j.steps || []).find((x) => x.status === "in_progress"); busy.push({ runner: j.runner_name, repo: name, run: run.name, step: s ? s.name : j.name, ms: now - Date.parse(j.started_at), url: j.html_url }); }
-      for (const j of jr.json.jobs) { const app = waitsFor(j); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
+      for (const j of jr.json.jobs) { const app = waitsFor(j, home.get(name.toLowerCase())); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
       found.push(...look({ repo: name, run, jobs: jr.json.jobs, now, usual: past.get(run.workflow_id) || (() => null) }));
     }
   }
   log(`${list.length} repos, ${live} running or waiting, ${found.length} flagged${blind.length ? `; could not read: ${blind.join(", ")}` : ""}`);
-  return { found, blind, live, busy, owed };
+  return { found, blind, live, busy, owed, active };
 }
 /** One issue, changed in place; a comment only when something new is stuck, so nobody is told twice. */
 async function report({ found, busy = [], here, repo, run, log = console.log }) {
@@ -102,24 +121,40 @@ async function report({ found, busy = [], here, repo, run, log = console.log }) 
   return fresh.length ? "added" : "same";
 }
 async function once(e) {
-  const { found, blind, live, busy, owed } = await scan({ gh: client(e.WATCH_TOKEN) });
+  const home = await readHomes(e.GITHUB_REPOSITORY);
+  const { found, blind, live, busy, owed, active } = await scan({ gh: client(e.WATCH_TOKEN), home });
   // AI-Vault's trouble must not stop the look at the other repos, so it is only a warning.
   if (!e.VAULT_WATCH_TOKEN) console.log(`::warning title=Registrar::no App token for ${VAULT}: its waiting releases are not seen`);
   else try { owed.push(...await waitingIn({ gh: client(e.VAULT_WATCH_TOKEN), name: VAULT })); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
   if (blind.length && !live) throw new Error("the watchdog can't read any run: the App needs Actions: read");
-  if (e.DRY === "true") { console.log(`Releases waiting for the Registrar: ${owed.map((o) => o.app).join(", ") || "none"}\n${found.map(line).join("\n") || "nothing is stuck"}\n${holds(busy)}`); return; }
+  if (e.DRY === "true") { console.log(`Releases waiting for the Registrar: ${owed.map((o) => o.app).join(", ") || "none"}\n${found.map(line).join("\n") || "nothing is stuck"}\n${holds(busy)}`); return { home, active }; }
   const here = client(e.GITHUB_TOKEN);
   try { await startRegistrar({ owed, here, repo: e.GITHUB_REPOSITORY }); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
   console.log(await report({ found, busy, here, repo: e.GITHUB_REPOSITORY, run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` }));
+  return { home, active };
 }
-/** ROUNDS looks, 10 minutes apart. One bad look is only logged; when none worked the run fails. */
-async function main({ e = process.env, look1 = once, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
-  const rounds = Math.max(1, Number(e.ROUNDS) || 1); let good = 0; let last;
+/** Between two full looks: only for releases that wait for the Registrar, and only in the repos that had a run at the last
+ *  full look (a release builds for longer than that before it waits). A build machine is held while a release waits. */
+async function quick(e, { home, active }) {
+  const watch = client(e.WATCH_TOKEN), owed = [];
+  const places = active.map((name) => ({ gh: watch, name, home: home.get(name.toLowerCase()) }));
+  if (e.VAULT_WATCH_TOKEN) places.push({ gh: client(e.VAULT_WATCH_TOKEN), name: VAULT });
+  for (const p of places) try { owed.push(...await waitingIn(p)); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
+  await startRegistrar({ owed, here: client(e.GITHUB_TOKEN), repo: e.GITHUB_REPOSITORY });
+}
+/** ROUNDS looks, 10 minutes apart, with a quick look every 2 minutes in between. One bad look is only logged; when none
+ *  worked the run fails. */
+async function main({ e = process.env, look1 = once, look2 = quick, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const rounds = Math.max(1, Number(e.ROUNDS) || 1); let good = 0; let last; let seen = null;
   for (let n = 0; n < rounds; n++) {
-    if (n) await wait(10 * MIN); console.log(`${new Date().toISOString()} look ${n + 1} of ${rounds}`);
-    try { await look1(e); good++; } catch (x) { last = x; console.log(`::warning title=Watchdog::${x.message}`); }
+    if (n) for (let q = 1; q <= 5; q++) {
+      await wait(2 * MIN);
+      if (q < 5 && seen) try { await look2(e, seen); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
+    }
+    console.log(`${new Date().toISOString()} look ${n + 1} of ${rounds}`);
+    try { seen = await look1(e) || null; good++; } catch (x) { last = x; console.log(`::warning title=Watchdog::${x.message}`); }
   }
   if (!good) throw last;
 }
 if (require.main === module) main().catch((e) => { console.error(`watchdog: ${e.message}`); process.exit(1); });
-module.exports = { main, look, history, limitFor, scan, report, waitsFor, waitingIn, startRegistrar, TITLE };
+module.exports = { main, homes, look, history, limitFor, scan, report, waitsFor, waitingIn, startRegistrar, TITLE };

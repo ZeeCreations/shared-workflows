@@ -4,7 +4,7 @@
 # release run if it does not within timeout_minutes.
 # Inputs: app_slug; version (blank = the caller's package.json); runs_on (JSON, default the Windows runner).
 # No key or token: the Watchdog here sees this job, queued or running, in every ZeeCreations repo and in AI-Vault, and
-# starts the Registrar for its app within about 10 minutes (scripts/watchdog.js).
+# starts the Registrar for its app within a few minutes (scripts/watchdog.js).
 name: Await registration
 on:
   workflow_call:
@@ -56,6 +56,7 @@ jobs:
           APP_SLUG: ${{ inputs.app_slug }}
           VERSION: ${{ inputs.version }}
           TIMEOUT_MIN: ${{ inputs.timeout_minutes }}
+          GITHUB_TOKEN: ${{ github.token }} # read only: which files the public release holds
         # Run by node itself: the usual shell writes a .ps1 file, which some of our Windows runners refuse.
         shell: node {0}
         run: |

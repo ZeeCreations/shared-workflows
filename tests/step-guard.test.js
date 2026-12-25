@@ -80,7 +80,7 @@ test("watchdog: one issue, no repeats, closed when clear; unreadable repos are n
 });
 test("watchdog: looks again every 10 minutes, survives one bad look, fails when none worked", async () => {
   const waits = []; let n = 0; const wait = async (ms) => { waits.push(ms); }; const e = { ROUNDS: "3" };
-  await watch({ e, wait, look1: async () => { if (++n === 2) throw new Error("HTTP 502"); } }); assert.equal(n, 3); assert.deepEqual(waits, [600000, 600000]);
+  await watch({ e, wait, look1: async () => { if (++n === 2) throw new Error("HTTP 502"); } }); assert.equal(n, 3); assert.equal(waits.reduce((a, b) => a + b), 2 * 600000);
   await assert.rejects(watch({ e, wait, look1: async () => { throw new Error("no access"); } }), /no access/);
 });
 test("watchdog: a private program's change title never reaches the public report", async () => {
