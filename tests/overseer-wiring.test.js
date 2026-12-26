@@ -12,6 +12,11 @@ test("the agreed blocks are accepted", () => {
   assert.deepStrictEqual(wiringProblems(HUB), []);
   assert.deepStrictEqual(wiringProblems({ v: 1, clients: [{ id: "board", kind: "board", target: "unraid" }], server: { target: "unraid", part: "master-board", feed: "update-unraid-core.json" } }), []);
 });
+test("a program that joins by itself names no file", () => {
+  const join = (config) => wiringProblems({ v: 1, clients: [{ id: "kid17-{machine}", kind: "kid17", target: "pc", config }] });
+  assert.deepStrictEqual(join({ format: "join" }), []);
+  assert.match(join({ format: "join", path: { windows: "%APPDATA%/KiD.17/x.json" } })[0], /unknown field "path"/);
+});
 test("anything unknown is refused and named", () => {
   assert.match(change(HUB, (o) => { o.v = 2; })[0], /v is 2/);
   assert.match(change(HUB, (o) => { o.clients[0].kind = "owner"; })[0], /"owner" is not a client kind/);
@@ -20,6 +25,8 @@ test("anything unknown is refused and named", () => {
   assert.match(change(HUB, (o) => { o.clients[0].token = "ovk1_x"; })[0], /unknown field "token"/);
   assert.match(change(HUB, (o) => { o.clients[0].id = "worker"; })[0], /needs \{machine\}/);
   assert.match(change(HUB, (o) => { o.server.part = "plex"; })[0], /"plex" is not one of/);
+  assert.match(change(HUB, (o) => { o.server.feed = "../x.json"; })[0], /not the name of an update list/);
+  assert.deepStrictEqual(change(HUB, (o) => { o.server.feed = "wah-overseer-seed.json"; }), []);
 });
 test("a file or script outside the app's own folders is refused", () => {
   for (const p of ["C:/Windows/x.json", "%APPDATA%/../x.json", "~/a/../../x", "/etc/passwd"]) assert.strictEqual(change(HUB, (o) => { o.clients[0].config.path.windows = p; }).length, 1, p);

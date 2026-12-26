@@ -2,18 +2,19 @@
 // where their address and key go. Software Manager reads it from the public registry and wires only what is declared here:
 //   { "v": 1,
 //     "clients": [ { "id": "kid17-{machine}", "kind": "kid17", "target": "pc" | "unraid", "agent"?: "<script in the app>",
-//                    "config"?: { "format": "json" | "env" | "sealed", "path": { "windows", "macos", "unraid" },
+//                    "config"?: { "format": "json" | "env" | "sealed" | "join", "path": { "windows", "macos", "unraid" },
 //                                 "keys"?: { "url", "client", "token" },   json and env: where each value goes (dotted path)
 //                                 "key"?: { "windows", "macos" } } } ],    sealed: the public key file the app publishes
+//                                 join: nothing else. The program asks the overseer for its key by itself and keeps it.
 //     "server": { "target": "unraid", "part": "overseer", "feed": "update-manifest-unraid-overseer.json" } }
 //   - {machine} is the computer's name in lower case. The object holds places, never an address, a key or a token.
 //   - One wrong field drops the whole object from the public registry, with the reason as a warning. Nothing is guessed.
 "use strict";
 const KINDS = ["master-board", "board", "kid17", "controlperfect", "solnet", "claude-lane", "worker", "hotkey", "viewer"]; // overseer/daemon/bus.js, without owner
-const TARGETS = ["pc", "unraid"], FORMATS = ["json", "env", "sealed"], SYSTEMS = ["windows", "macos", "unraid"];
+const TARGETS = ["pc", "unraid"], FORMATS = ["json", "env", "sealed", "join"], SYSTEMS = ["windows", "macos", "unraid"];
 const PARTS = ["overseer", "master-board", "software-manager"]; // the three services Software Manager runs on Unraid
 const ID = /^[a-z0-9]([a-z0-9._-]|\{machine\}){1,40}$/;
-const FEED = /^update-[a-z0-9.-]+\.json$/;
+const FEED = /^[a-z0-9][a-z0-9.-]*\.json$/; // a signed list on the public release: update-….json, or wah-overseer-seed.json
 const FILE = /^(%(APPDATA|LOCALAPPDATA)%\/|~\/|\/mnt\/)[^\\:*?"<>|\0]+$/;
 const KEY = /^[A-Za-z_][\w-]*(\.[A-Za-z_][\w-]*)*$/;
 const inside = (p) => !/(^|\/)\.{1,2}(\/|$)/.test(p);
@@ -31,6 +32,7 @@ function paths(o, at) {
 function config(c, at) {
   if (!isObj(c)) return [`${at} is not an object`];
   if (!FORMATS.includes(c.format)) return [`${at} has an unknown format "${c.format}"`];
+  if (c.format === "join") return extra(c, ["format"], at);
   const why = [...extra(c, ["format", "path", c.format === "sealed" ? "key" : "keys"], at), ...paths(c.path, `${at}.path`)];
   if (c.format === "sealed") return [...why, ...paths(c.key, `${at}.key`)];
   if (!isObj(c.keys) || !c.keys.url || !c.keys.token) return [...why, `${at}.keys must say where url and token go`];
