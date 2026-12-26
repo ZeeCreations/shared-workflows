@@ -227,7 +227,7 @@ function registrationEvent({ id, name, version, tag, repo, runId = "local", now 
     facet: "work",
     target: { project_id: `sof-app-${String(id).toLowerCase()}` },
     project: { name: `SOF · ${name || id}` },
-    data: { lane: "done", status_line: (statusLine || `registered v${version} (read back)`).slice(0, 200), waiting_on: "", next_action: "" },
+    data: { lane: "done", status_line: (statusLine || `registered v${version} (read back)`).slice(0, 200), waiting_on: "", next_action: "", decision: null }, // the board merges pushes: null drops an old question
     evidence: evidence || (tag && repo ? [{ url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`, label: `${tag}` }] : []),
   };
 }
@@ -237,7 +237,7 @@ async function boardGate(ev, { url, token, push }) {
   if (!url) return { ok: false, why: "no Master Board target (merge-bot/config.json board.target): push missing" };
   if (!token) return { ok: false, why: "MASTER_BOARD_TOKEN is not available to the registrar: push missing" };
   const r = await push(ev, { url, token, log: () => {} });
-  return r?.ok ? { ok: true, why: `Master Board push landed (HTTP ${r.status})` } : { ok: false, why: `Master Board push not verified (${r?.why || "no answer"})` };
+  return r?.ok ? { ok: true, why: `Master Board push landed (HTTP ${r.status}${r.outcome ? `, ${r.outcome}` : ""})` } : { ok: false, why: `Master Board push not verified (${r?.why || "no answer"})` };
 }
 
 // The landed (or failed) push of each program, one small file on the registry branch: board/<app>.json. Without it, a run

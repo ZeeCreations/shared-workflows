@@ -16,3 +16,8 @@ test("board status card: refuses a project id that isn't one, and an empty statu
   assert.throws(() => statusEvent({ projectId: "Bad Id", statusLine: "x" }), /not a board project id/);
   assert.throws(() => statusEvent({ projectId: "web-ai-hub", statusLine: " " }), /status_line is empty/);
 });
+
+test("board status card: a card that no longer waits on Zee drops its old question; one that does keeps it", () => {
+  assert.strictEqual(statusEvent({ projectId: "a", lane: "done", statusLine: "x" }).data.decision, null);
+  assert.ok(!("decision" in statusEvent({ projectId: "a", lane: "waiting_zee", statusLine: "x" }).data));
+});
