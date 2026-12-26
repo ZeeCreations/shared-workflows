@@ -177,6 +177,12 @@
   "v": "5d7cc1911b50",
   "from": "LootEditor.exe"
  },
+ "kami-garden-mech-builder": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mech-builder-v0.1.0#5",
+  "file": "kami-garden-mech-builder.png",
+  "v": "5d7cc1911b50",
+  "from": "MechBuilder.exe"
+ },
  "kami-garden-mechanic-editor": {
   "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mechanic-editor-v0.2.0#5",
   "file": "kami-garden-mechanic-editor.png",

@@ -1,9 +1,9 @@
 {
  "app": "microperfect",
- "version": "0.2.0",
- "tag": "v0.2.0",
+ "version": "0.2.1",
+ "tag": "v0.2.1",
  "ok": true,
- "why": "Master Board push landed (HTTP 201)",
- "at": "2026-12-25T20:44:35.230Z",
- "run": "51844709373"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-26T08:53:56.010Z",
+ "run": "51923812229"
 }
