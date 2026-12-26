@@ -1,9 +1,9 @@
 {
  "app": "patchperfect",
- "version": "0.3.2",
- "tag": "v0.3.2",
+ "version": "0.4.0",
+ "tag": "v0.4.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-26T13:43:15.942Z",
- "run": "51955419988"
+ "at": "2026-12-26T14:46:22.643Z",
+ "run": "51962538174"
 }
