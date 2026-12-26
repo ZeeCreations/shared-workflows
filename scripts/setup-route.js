@@ -191,9 +191,11 @@ function labelSets(text) {
   for (const m of code.matchAll(/^    runs-on:[ \t]*(self-hosted)[ \t]*(?:#.*)?$/gm)) sets.push([m[1]]);
   return sets.filter((s) => s.includes("self-hosted") && !s.some((l) => l.includes("${{")));
 }
-/** Verdict on the build labels. runners = the org runners that serve the repo. Pure. */
+/** Verdict on the build labels. runners = the org runners that serve the repo. "mac-open" is on and off the Mac by design
+ *  (mac-line.js), so a Mac always counts as having it. Pure. */
 function labelVerdict(files, runners) {
   const online = runners.filter((r) => r?.status === "online").map((r) => ({ name: r.name, labels: (r.labels || []).map((l) => String(l?.name || l).toLowerCase()) }));
+  for (const r of online) if (r.labels.includes("macos")) r.labels.push("mac-open");
   const seen = new Map();
   for (const f of files) for (const s of labelSets(f.text)) seen.set(s.join(", "), s);
   const rows = [...seen].map(([key, s]) => [key, online.filter((r) => s.every((l) => r.labels.includes(l.toLowerCase()))).map((r) => r.name)]);

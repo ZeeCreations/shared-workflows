@@ -8,6 +8,7 @@
 // (the same for AI-Vault: only its releases that wait for the Registrar are looked for), GITHUB_TOKEN (issues here).
 "use strict";
 const { client } = require("./gh-api.js");
+const { macLine } = require("./mac-line.js");
 const MIN = 60000; const TITLE = "Test machines: a step is stuck"; const VAULT = "arpeggi5150/AI-Vault";
 const middle = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const limitFor = (usual) => (usual == null ? 20 * MIN : Math.max(usual * 2, usual + 5 * MIN));
@@ -143,16 +144,20 @@ async function quick(e, { home, active }) {
   for (const p of places) try { owed.push(...await waitingIn(p)); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
   await startRegistrar({ owed, here: client(e.GITHUB_TOKEN), repo: e.GITHUB_REPOSITORY });
 }
+/** Urgent work first on the MacBook (mac-line.js). Its trouble must not stop the looks. */
+async function macFirst(e) { try { await macLine(e); } catch (x) { console.log(`::warning title=Mac line::${x.message}`); } }
 /** ROUNDS looks, 10 minutes apart, with a quick look every 2 minutes in between. One bad look is only logged; when none
  *  worked the run fails. */
-async function main({ e = process.env, look1 = once, look2 = quick, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+async function main({ e = process.env, look1 = once, look2 = quick, first = macFirst, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const rounds = Math.max(1, Number(e.ROUNDS) || 1); let good = 0; let last; let seen = null;
   for (let n = 0; n < rounds; n++) {
     if (n) for (let q = 1; q <= 5; q++) {
       await wait(2 * MIN);
+      if (q < 5) await first(e);
       if (q < 5 && seen) try { await look2(e, seen); } catch (x) { console.log(`::warning title=Registrar::${x.message}`); }
     }
     console.log(`${new Date().toISOString()} look ${n + 1} of ${rounds}`);
+    await first(e);
     try { seen = await look1(e) || null; good++; } catch (x) { last = x; console.log(`::warning title=Watchdog::${x.message}`); }
   }
   if (!good) throw last;
