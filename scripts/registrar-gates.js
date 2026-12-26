@@ -8,9 +8,12 @@
 //      self-hosted runner with the platform's label is running one now, or finished one in the last 24 hours. Any
 //      online runner with the label counts, whichever machine it is. No build repo named, no token, no such runner, or
 //      GitHub refuses both = unverified = fail.
-//      One exception: a platform the app ships for but does not build on. When its own release workflow has no job there
-//      and visibly makes those files on another platform (Kami Garden's Mac version, made on Windows), that other
-//      platform needs the runner instead. When the workflow can't be read or doesn't say, the gate fails (build-platforms.js).
+//      A Mac file can come from a Windows computer (Godot exports Kami Garden's Mac zip on R7; AI-Vault has no Mac
+//      runner). The manifest then says so, "built_on": { "macos": "windows" }, and the computer that really builds that
+//      file is the one that must be proven. No entry, or an unknown one = its own platform.
+//      Without an entry, for every app (Zee, Dec 25 2026): a platform the app ships for but has no runner on is looked up in
+//      its own release workflow. No job there, and those files visibly made on another platform: that platform needs the
+//      runner instead. When the workflow has a job there, can't be read or doesn't say, the gate fails (build-platforms.js).
 //   2. Master Board push, AFTER the read-back passed: one schema-1.0 "work" event for the registration, pushed to the
 //      board (merge-bot's boardPush and board target). Only HTTP 200/201 counts; no target, no MASTER_BOARD_TOKEN, a
 //      refusal or no answer = fail.
@@ -47,6 +50,12 @@ function platformsOf(list) {
   const out = new Set();
   for (const p of Array.isArray(list) ? list : []) { const v = String(p).toLowerCase(); if (/^win/.test(v)) out.add("windows"); else if (/^(mac|osx|darwin)/.test(v)) out.add("macos"); }
   return ["windows", "macos"].filter((p) => out.has(p));
+}
+/** The runner platforms that build these files: a file's own platform, or what the manifest's built_on names. Pure. */
+function buildersOf(m, platforms) {
+  const map = m?.built_on && typeof m.built_on === "object" && !Array.isArray(m.built_on) ? m.built_on : {};
+  const on = Object.fromEntries(Object.entries(map).map(([file, runner]) => [platformsOf([file])[0], platformsOf([runner])[0]]).filter(([f, r]) => f && r));
+  return platformsOf(platformsOf(platforms).map((p) => on[p] || p));
 }
 const hasLabel = (labels, platform) => labels.some((l) => String(l).toLowerCase() === LABEL[platform].toLowerCase());
 const HEADERS = (token) => ({ Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-registrar" });
@@ -90,7 +99,7 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
   const repo = buildRepoOf(m);
   if (!repo) return { ok: false, repo: "", why: "the manifest names no build repo (private_repo), so its runner scope cannot be checked" };
   const org = repo.split("/")[0].toLowerCase() === ORG.toLowerCase(), scope = org ? "org" : "repo";
-  const want = platformsOf(platforms);
+  const want = buildersOf(m, platforms);
   if (!want.length) want.push("windows");
   const tokens = [...new Set((org ? [env.RUNNERS_TOKEN] : [env.VAULT_APP_TOKEN, env.VAULT_TOKEN]).filter(Boolean))];
   if (!tokens.length) return { ok: false, repo, scope, why: `no token to read ${org ? `${ORG}'s` : `${repo}'s`} runners (${org ? "RUNNERS_TOKEN" : "VAULT_APP_TOKEN / VAULT_TOKEN"}), so the runner scope is unverified` };
@@ -262,4 +271,4 @@ function embeddedReadBack(m = {}, entry = null, versionFile = null) {
   return { ok: true, why: `embedded engine v${version} in ${m.hosts.join(", ")}`, version };
 }
 
-module.exports = { embeddedReadBack, personalHint, groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };
+module.exports = { buildersOf, embeddedReadBack, personalHint, groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };

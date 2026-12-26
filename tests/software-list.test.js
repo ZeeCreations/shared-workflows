@@ -28,3 +28,9 @@ test("a new row uses only options the list has", () => {
   assert.ok(!p.Status); assert.deepStrictEqual(p.Platforms.multi_select, [{ name: "Windows" }, { name: "Mac" }]);
   assert.strictEqual(p.Web.url, "https://n.web.app");
 });
+test("a list the integration can't open is named as an access problem, in one line; other errors stay as they are", () => {
+  const { reasonOf } = require("../scripts/software-list.js");
+  const r = reasonOf('Notion POST /databases/x/query: 404 {"code":"object_not_found",\n"message":"Could not find database"}', "Registrar");
+  assert.match(r, /integration "Registrar" behind NOTION_TOKEN has no access/); assert.ok(!r.includes("\n"));
+  assert.strictEqual(reasonOf("a: Version did not\nread back"), "a: Version did not read back");
+});

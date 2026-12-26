@@ -23,7 +23,8 @@ test("a running job's folder stays: changed in the last 7 hours", () => {
 });
 test("a folder that holds anything else stays, and so does every other name", () => {
   const m = machine(); m.put("feed-abc123", `f-${hash}`, "notes.txt"); m.put("kid17-upd-abc123", "My photos/a"); m.put("feed-back", "a"); m.put("feed", "a"); m.put("kid17-updates", "a"); m.put("holiday", "a");
-  assert.equal(m.go().removed, 0); for (const n of ["feed-abc123/notes.txt", "kid17-upd-abc123/My photos/a", "feed-back/a", "feed/a", "kid17-updates/a", "holiday/a"]) assert.ok(m.has(n), n);
+  assert.equal(m.go().removed, 0); assert.ok(m.said.some((x) => x.includes('not make: "notes.txt"')));
+  for (const n of ["feed-abc123/notes.txt", "kid17-upd-abc123/My photos/a", "feed-back/a", "feed/a", "kid17-updates/a", "holiday/a"]) assert.ok(m.has(n), n);
 });
 test("a link is never followed", { skip: process.platform === "win32" }, () => {
   const m = machine(), other = machine(); other.put("install", "keep"); fs.symlinkSync(other.root, path.join(m.root, "kid17-upd-abc123"));

@@ -1,0 +1,39 @@
+# Board note: puts what a release waits for, or its evidence links, on the program's Master Board card (scripts/board-note.js).
+# By hand only (Muse or Claude, never Zee); no pull request can start it. Inputs and logs are PUBLIC.
+name: Board note
+on:
+  workflow_dispatch:
+    inputs:
+      app: { description: "App id (as in the App Library registry)", type: string, required: true }
+      name: { description: "Program name on the board", type: string, default: "" }
+      lane: { description: "Where the card stands", type: choice, options: [blocked, cooking, done], required: true }
+      status: { description: "Status line (max 200 characters)", type: string, required: true }
+      waiting_on: { description: "Exact blocker (needed for blocked, max 200)", type: string, default: "" }
+      next_action: { description: "What happens next (max 200)", type: string, default: "" }
+      evidence: { description: "Links: label=https://... | label=https://... (needed for done)", type: string, default: "" }
+permissions:
+  contents: read
+concurrency:
+  group: board-note-${{ inputs.app }}
+  cancel-in-progress: false
+jobs:
+  note:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: "22" }
+      - name: Push the card
+        env:
+          APP: ${{ inputs.app }}
+          NAME: ${{ inputs.name }}
+          LANE: ${{ inputs.lane }}
+          STATUS: ${{ inputs.status }}
+          WAITING_ON: ${{ inputs.waiting_on }}
+          NEXT_ACTION: ${{ inputs.next_action }}
+          EVIDENCE: ${{ inputs.evidence }}
+          MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
+        run: node scripts/board-note.js

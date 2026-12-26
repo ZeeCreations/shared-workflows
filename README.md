@@ -81,7 +81,8 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
   `hosts`, `version` = its `VERSION` file) and sends the program's Master Board card once per version with the central
   `MASTER_BOARD_TOKEN`. Nobody pushes a card by hand. One program now: Actions → Run workflow with "only" = its id.
 - **Notion list "ZeeCreations Software"** (`scripts/software-list.js`): every Registrar run sets the Version of the app it
-  is for, a full run checks every row and adds a missing program. Nobody edits a version there by hand.
+  is for, a full run checks every row and adds a missing program. Nobody edits a version there by hand. When it can't, the
+  run stays green and the issue "Notion software list is not updated" says why; the next good full run closes it.
 - **Lane times** (`lane-times.yml`, twice a day): the last releases of the lanes in `data/lanes.json`, measured from
   GitHub's own job times and written into the optimization record (issue #107). No lane fills in a number by hand.
 - **Daily drift audit** (`drift-check.yml`): gaps open/update the issue **"Drift audit found gaps"**; a clean audit closes it.
@@ -105,6 +106,12 @@ Kami Garden's merge train bumps `games/ProjectChaos/app-manifest.json` `version`
 that build is public, and its public builds are tagged `kami-garden-v<version>` with `-windows.zip` / `-mac.zip`
 files. The registrar used to skip it ("prefixed tag: register it by hand") and read "manifest ahead = still
 building", so Kami was never registered (Projects row stuck at 1.2.164, Apps row at 1.2.187).
+
+**`built_on`** (optional, manifest): the registrar asks that a self-hosted runner is there for every platform a release has
+files for. A Mac file that a Windows computer makes says so with `"built_on": { "macos": "windows" }`; then the Windows
+runner is the one that is checked. Without it, a Mac file needs a Mac runner, unless
+the app's own release workflow has no Mac job and names its Mac files in a job on another system (`scripts/build-platforms.js`).
+When that can't be told, the check fails.
 
 An app is **source-versioned** when its manifest's `release.tag_prefix` is set and is not plain `v`. For those:
 
@@ -298,6 +305,8 @@ workspace, on a GitHub-hosted machine. The log shows only counts, because app re
 No program asks Zee to register a runner, push a card, add or make a secret or signing key, publish or delete a release,
 or choose a web host. Setup, the central publisher and the Registrar do it:
 
+- **Card by hand**: the **Board note** workflow puts what a release waits for, or its evidence links, on the program's
+  Master Board card. Muse or Claude runs it; its inputs are public. The Registrar still pushes its own card at registration.
 - **Setup**: run the **Setup check** workflow here (`app`, `name`, `repo`, `platforms`). It fails unless a self-hosted
   runner serves that exact repo for each platform, the release route below is complete, and the program's card landed on
   the Master Board.
