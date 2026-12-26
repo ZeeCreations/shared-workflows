@@ -53,7 +53,7 @@ test("baked record: every field a reader needs, fingerprint stable, tiny fingerp
   const a = doc.apps[0];
   for (const k of ["id", "name", "description", "genre", "kind", "version", "platforms", "downloads", "status", "manifest_path", "vault_path"]) assert.ok(a[k] !== undefined, k);
   assert.match(a.downloads.windows, /Setup\.exe$/); assert.match(a.downloads.macos, /arm64\.dmg$/);
-  assert.strictEqual(doc.schema, "zee-public-registry/1"); assert.strictEqual(doc.schema_version, "1.1.0");
+  assert.strictEqual(doc.schema, "zee-public-registry/1"); assert.strictEqual(doc.schema_version, "1.2.0");
   assert.strictEqual(doc.fingerprint.sha256, fingerprintOf(doc));
   assert.ok(Buffer.byteLength(JSON.stringify(fpFile(doc))) < 400);
   assert.deepStrictEqual(doc.genre_gaps, []);
