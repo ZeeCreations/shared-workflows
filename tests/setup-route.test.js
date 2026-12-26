@@ -19,7 +19,7 @@ const run = async (o = {}, repo = "ZeeCreations/New-App") => Object.fromEntries(
 test("a program on the central route passes every row", async () => {
   const r = await run({ files: { "build.yml": "env:\n  T: ${{ secrets.GITHUB_TOKEN }}" } });
   assert.deepStrictEqual(Object.entries(r).filter(([, v]) => !v.ok), []);
-  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk", "test results", "cancel", "Windows shell"]);
+  assert.deepStrictEqual(Object.keys(r), ["library entry", "release route", "web route", "program-held secrets", "build disk", "test results", "cancel", "artifact storage", "Windows shell"]);
 });
 test("not in the library: says so and stops", async () => {
   const r = await run({ listed: false });
@@ -126,4 +126,16 @@ test("a build machine job must let a cancel through", () => {
   const text = `jobs:\n${job("mac", "always() && needs.plan.result == 'success'")}${job("folded", ">-\n      always() &&\n      needs.plan.result == 'success'")}${job("good", "${{ !cancelled() && needs.plan.result == 'success' }}")}${job("plain", "")}${job("gate", "always() && needs.mac.result != 'cancelled'")}${job("publish", "always() && needs.plan.outputs.publish == 'true'")}${job("cloud", "always()", "ubuntu-latest")}`;
   assert.deepEqual(stubbornJobs(text), ["mac", "folded"]); assert.deepEqual(stubbornJobs(text.replace(/\n/g, "\r\n")), ["mac", "folded"]);
   assert.match(stubbornVerdict([{ name: "ci.yml", text }]).why, /!cancelled\(\).*mac \(ci\.yml\)/); assert.equal(stubbornVerdict([]).ok, true);
+});
+
+test("no job may depend on GitHub's shared artifact storage", () => {
+  const { artifactJobs, artifactVerdict } = require("../scripts/setup-route");
+  const j = (name, ...steps) => `  ${name}:\n    runs-on: [self-hosted, Windows]\n    steps:\n      - uses: actions/checkout@v4\n${steps.join("")}      - run: echo done\n`;
+  const up = "      - uses: actions/upload-artifact@v4\n        with: { name: a, path: b }\n", may = "      - name: Keep\n        continue-on-error: true\n        uses: actions/upload-artifact@v4\n";
+  const down = "      - uses: actions/download-artifact@v4\n        continue-on-error: true\n";
+  const text = `on: push\njobs:\n${j("bad", up)}${j("mixed", may, up)}${j("ok", may)}${j("next", down)}${j("none")}  call:\n    uses: ./.github/workflows/x.yml\n`;
+  assert.deepEqual(artifactJobs(text), [["bad", "upload"], ["mixed", "upload"], ["next", "download"]]); assert.deepEqual(artifactJobs(text.replace(/\n/g, "\r\n")).length, 3);
+  const v = artifactVerdict([{ name: "b.yml", text }]); assert.equal(v.ok, false); assert.match(v.why, /artifact, in: next \(b\.yml\); add .* in: bad \(b\.yml\), mixed/); assert.equal(artifactVerdict([]).ok, true);
+  const fs = require("node:fs"), dir = require("node:path").join(__dirname, "../.github/workflows");
+  for (const f of fs.readdirSync(dir)) assert.deepEqual(artifactJobs(fs.readFileSync(`${dir}/${f}`, "utf8")), [], f);
 });

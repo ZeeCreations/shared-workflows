@@ -221,6 +221,11 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
   `!cancelled()` instead: it also runs after a skipped or failed job. The Setup check fails on it; **GitHub App check**
   lists such jobs and the runs that are held up right now. Clear one with
   `gh api -X POST repos/<repo>/actions/runs/<id>/force-cancel`, only for your own program's superseded run.
+- **Full artifact storage must stop nothing** (Dec 26 2026): GitHub gives all private repos together one small pot for
+  Actions artifacts, and says "Artifact storage quota has been hit" when it is full. Hand a build to the next job through
+  the staged draft release (`release-upload`), never `download-artifact`, and give each `upload-artifact` step
+  `continue-on-error: true`. The Setup check refuses anything else; **GitHub App check** lists such jobs and what fills
+  the pot, by repo. It deletes nothing.
 - **Known false red: R7's graphics process** crashed twice under load during window tests (Web AI Hub run 51776727890,
   Dec 25 2026), and that run's updater test failed. The log says "The GPU process has crashed". Run the failed job again
   when R7 is quieter. The gate stays: without a green run nothing is released.
