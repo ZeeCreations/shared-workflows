@@ -13,7 +13,7 @@
 name: machine-care
 description: Removes known test leftovers from this build machine and reports its free disk space
 inputs:
-  mode: { description: "clean, or report (removes nothing and lists what is there)", required: false, default: clean }
+  mode: { description: "clean, or report (removes nothing and lists what fills the disk, build caches too)", required: false, default: clean }
   low-gb: { description: "Below this many GB free the machine counts as low", required: false, default: "15" }
   room-gb: { description: "Below this many GB free, built files of other programs that are older than a day go too", required: false, default: "60" }
 outputs:

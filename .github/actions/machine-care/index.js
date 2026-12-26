@@ -82,9 +82,18 @@ function sizeOf(dir, until) {
   return { sum, whole: !todo.length };
 }
 
-/** For report mode: what fills the temp folders and the runner's work folder, biggest first. */
-function biggest(roots, log, budget = 90e3) {
+/** Caches that build tools keep in the runner's account. Named one by one: listing all of ~/Library makes macOS ask the user. */
+function cacheDirs(home = os.homedir(), env = process.env, platform = process.platform) {
+  const tools = ["electron", "electron-builder", "ms-playwright", "node-gyp", "go-build", "pip", "Homebrew", "Yarn"];
+  const base = platform === "darwin" ? path.join(home, "Library", "Caches") : platform === "win32" ? env.LOCALAPPDATA : "";
+  return [...[".npm", ".cache", ".cargo", ".rustup", ".gradle", ".electron-gyp", "go"].map((n) => path.join(home, n)),
+    ...(base ? [...tools, ...(platform === "win32" ? ["npm-cache"] : [])].map((n) => path.join(base, n)) : [])];
+}
+
+/** For report mode: what fills the temp folders, the runner's work folder and the build caches, biggest first. */
+function biggest(roots, log, caches = [], budget = 240e3) {
   const until = Date.now() + budget, sums = new Map(); let whole = true;
+  for (const dir of caches) if (fs.existsSync(dir)) { const r = sizeOf(dir, until); whole = whole && r.whole; sums.set(dir, { n: 1, sum: r.sum }); }
   for (const root of roots) {
     let list = []; try { list = fs.readdirSync(root, { withFileTypes: true }); } catch { continue; }
     for (const e of list) {
@@ -98,7 +107,7 @@ function biggest(roots, log, budget = 90e3) {
   if (!whole) log("  (time ran out: the real sizes are bigger)");
 }
 
-function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free = freeOf, rules = RULES, log = console.log } = {}) {
+function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free = freeOf, rules = RULES, log = console.log, caches = cacheDirs() } = {}) {
   const clean = (env.INPUT_MODE || "clean") !== "report", low = Number(env["INPUT_LOW-GB"]) || 15;
   const disk = env.RUNNER_WORKSPACE || os.homedir(), before = free(disk);
   const found = roots.flatMap((r) => find(r, now, rules)); let removed = 0, kept = 0;
@@ -112,7 +121,7 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
     if (!clean) { log(`could go: ${dir}, built files older than a day`); continue; }
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); removed++; log(`removed: ${dir}, built files older than a day`); } catch (e) { log(`left: ${dir} (${e.code || e.message})`); }
   }
-  if (!clean) biggest([...roots, ...(env.RUNNER_WORKSPACE ? [path.dirname(env.RUNNER_WORKSPACE)] : [])], log);
+  if (!clean) biggest([...roots, ...(env.RUNNER_WORKSPACE ? [path.dirname(env.RUNNER_WORKSPACE)] : [])], log, caches);
   const after = free(disk);
   const report = { machine: env.RUNNER_NAME || os.hostname(), at: new Date(now).toISOString(), free_gb: gb(after), freed_gb: Math.max(0, gb(after - before)), removed, kept, low: after < low * 1e9 };
   log(`MACHINE-CARE ${JSON.stringify(report)}`); // disk-alert.js reads this line
