@@ -35,9 +35,10 @@ jobs:
             UPDATE_SIGNING_KEY=${{ secrets.UPDATE_SIGNING_KEY != '' }}
             FIREBASE_SERVICE_ACCOUNT=${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
             NOTION_TEST_TOKEN=${{ secrets.NOTION_TEST_TOKEN != '' }}
+            RUNNER_LABELS_TOKEN=${{ secrets.RUNNER_LABELS_TOKEN != '' }}
         run: |
           for s in $HAVE; do [ "${s#*=}" = true ] && echo "SET ${s%%=*}" || echo "MISSING ${s%%=*}"; done | tee -a "$GITHUB_STEP_SUMMARY"
-          for s in $HAVE; do case "$s" in NOTION_TEST_TOKEN=*) ;; *=false) echo "::error::${s%%=*} is not available to shared-workflows. Muse sets it here, once, for every program."; exit 1;; esac; done
+          for s in $HAVE; do case "$s" in NOTION_TEST_TOKEN=*|RUNNER_LABELS_TOKEN=*) ;; *=false) echo "::error::${s%%=*} is not available to shared-workflows. Muse sets it here, once, for every program."; exit 1;; esac; done
       - name: App private key (check, repair paste damage, mask)
         id: app-key
         env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }

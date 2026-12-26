@@ -75,6 +75,18 @@ public unless that exact code passed on that platform.
 that still lack it (`WORKS TWICE`), and **Repeat check** reads the real job times every day and keeps one issue,
 "Programs that do the same work twice".
 
+## Urgent work first on the MacBook (Zee Dec 25 2026)
+
+Self-learning, AI and the overall systems go first, unless Zee says otherwise. GitHub does not give a free machine the
+oldest job, so the Watchdog steers the MacBook with one label, **`mac-open`** (`scripts/mac-line.js`, looked at every 2 minutes):
+
+- An **urgent** program (the list `URGENT` there) asks for `[self-hosted, macOS]`.
+- **Every other** program asks for `[self-hosted, macOS, mac-open]`. While an urgent job waits, the label is off the MacBook, so
+  only urgent work fits. A program that doesn't ask for it yet is not held back.
+
+Nothing is cancelled and a running job goes on. When the Watchdog breaks, it puts the label back first. Take the label over in
+a program's next change, and only once **Runner access** shows it on the MacBook. The Setup check knows that it comes and goes.
+
 ## Test steps that can't hold a machine (Zee Dec 24 2026)
 
 Every test step in every program's workflow goes through **`.github/actions/guarded-step`**: a heartbeat each minute, a
@@ -340,6 +352,7 @@ once, for every program, and the work that needs one runs here. The **Setup chec
 | `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY` | The Publisher App: staged drafts, public releases, AI-Vault, reading runs |
 | `NOTION_TOKEN` | Projects and Apps rows |
 | `RUNNERS_TOKEN` | Reads the org's self-hosted runners |
+| `RUNNER_LABELS_TOKEN` | The Watchdog only: puts `mac-open` on and off the MacBook (org, Self-hosted runners: read and write) |
 | `MASTER_BOARD_TOKEN` | Master Board cards |
 | `UPDATE_SIGNING_KEY`, `FIREBASE_SERVICE_ACCOUNT` | Signed update feeds, web deploys |
 | `NOTION_TEST_TOKEN` | **Sandbox check** only: a test Notion workspace, never the real one |

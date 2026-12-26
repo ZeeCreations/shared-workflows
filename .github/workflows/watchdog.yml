@@ -58,10 +58,15 @@ jobs:
         env:
           WATCH_TOKEN: ${{ steps.app.outputs.token }}
           VAULT_WATCH_TOKEN: ${{ steps.vault.outputs.token }}
+          LABELS_TOKEN: ${{ secrets.RUNNER_LABELS_TOKEN }} # urgent work first on the MacBook (scripts/mac-line.js)
           GITHUB_TOKEN: ${{ github.token }}
           DRY: ${{ inputs.dry == true }}
           ROUNDS: ${{ inputs.dry == true && '1' || '5' }}
         run: node scripts/watchdog.js
+      - name: Open the MacBook to every program again when this run broke
+        if: (failure() || cancelled()) && inputs.dry != true
+        env: { LABELS_TOKEN: "${{ secrets.RUNNER_LABELS_TOKEN }}" }
+        run: node scripts/mac-line.js open
       # Only after a good run: a broken one must not start itself again and again. The hourly schedule tries later.
       - name: Start the next run
         if: success() && inputs.dry != true
