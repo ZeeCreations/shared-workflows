@@ -13,16 +13,23 @@
 // attempt that was cut off: it holds the name and blocks the retry.
 //
 //   node release-upload.js --tag v0.9.1 --dir out/pkg [--repo owner/name] [--parallel 4] [--attempts 5]
-// Needs gh on PATH and GH_TOKEN. Prints one line per file (size, seconds, MB/s, attempts) and a ::notice summary.
+// Needs GH_TOKEN, and gh when the runner has it; without gh, scripts/gh-rest.js makes the same calls. Prints one line per file (size, seconds, MB/s, attempts) and a ::notice summary.
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn, execFileSync } = require("node:child_process");
+const { spawn, spawnSync, execFileSync } = require("node:child_process");
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const TAG = arg("tag"), DIR = arg("dir"), REPO = arg("repo", process.env.GH_REPO || process.env.GITHUB_REPOSITORY || "");
 const PARALLEL = Math.max(1, Number(arg("parallel", 4))), ATTEMPTS = Math.max(1, Number(arg("attempts", 5)));
-const GH = process.env.SM_GH_BIN || "gh"; // tests: a stand-in for gh
+/** gh on PATH or where Homebrew puts it; else the stand-in, run by this same node. → [command, ...first arguments] */
+function ghCommand() {
+  if (process.env.SM_GH_BIN) return [process.env.SM_GH_BIN]; // tests: a stand-in for gh
+  for (const c of (process.env.SM_GH_PLACES || "gh,/opt/homebrew/bin/gh,/usr/local/bin/gh").split(",")) if (spawnSync(c, ["--version"], { stdio: "ignore" }).status === 0) return [c];
+  console.log("release-upload: no gh on this runner, using GitHub's API directly");
+  return [process.execPath, path.join(__dirname, "gh-rest.js")];
+}
+const [GH, ...PRE] = ghCommand();
 const BACKOFF_MS = (process.env.SM_UPLOAD_BACKOFF_MS || "10000,20000,40000,80000").split(",").map(Number);
 const MIN_RATE = Number(process.env.SM_UPLOAD_MIN_RATE || 512 * 1024); // bytes/s: below this an attempt is "crawling"
 const BASE_MS = Number(process.env.SM_UPLOAD_BASE_MS || 120000);
@@ -33,7 +40,7 @@ const mb = (n) => (n / 1048576).toFixed(1);
 
 /** The draft's assets: name → { id, state } */
 function assets() {
-  const out = execFileSync(GH, ["release", "view", TAG, ...R, "--json", "assets", "--jq", ".assets[] | [.name, .state, (.apiUrl // .url // \"\")] | @tsv"], { encoding: "utf8", maxBuffer: 1 << 26 });
+  const out = execFileSync(GH, [...PRE, "release", "view", TAG, ...R, "--json", "assets", "--jq", ".assets[] | [.name, .state, (.apiUrl // .url // \"\")] | @tsv"], { encoding: "utf8", maxBuffer: 1 << 26 });
   const m = new Map();
   for (const l of out.split(/\r?\n/).filter(Boolean)) { const [name, state, url] = l.split("\t"); m.set(name, { state, id: (url || "").split("/").pop() }); }
   return m;
@@ -41,12 +48,12 @@ function assets() {
 function deleteStarter(name) {
   const a = assets().get(name);
   if (!a || a.state !== "starter" || !a.id) return;
-  try { execFileSync(GH, ["api", "-X", "DELETE", `repos/${REPO}/releases/assets/${a.id}`], { stdio: "ignore" }); console.log(`  ${name}: removed the half-uploaded copy a cut-off attempt left (state starter)`); } catch { /* the retry says */ }
+  try { execFileSync(GH, [...PRE, "api", "-X", "DELETE", `repos/${REPO}/releases/assets/${a.id}`], { stdio: "ignore" }); console.log(`  ${name}: removed the half-uploaded copy a cut-off attempt left (state starter)`); } catch { /* the retry says */ }
 }
 /** One gh upload, killed when it runs past its time limit. → { ok, out, timedOut } */
 function uploadOnce(file, clobber, limitMs) {
   return new Promise((resolve) => {
-    const p = spawn(GH, ["release", "upload", TAG, file, ...R, ...(clobber ? ["--clobber"] : [])], { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(GH, [...PRE, "release", "upload", TAG, file, ...R, ...(clobber ? ["--clobber"] : [])], { stdio: ["ignore", "pipe", "pipe"] });
     let out = "", timedOut = false;
     p.stdout.on("data", (d) => { out += d; }); p.stderr.on("data", (d) => { out += d; });
     const t = setTimeout(() => { timedOut = true; try { p.kill("SIGKILL"); } catch { /* gone */ } }, limitMs);
