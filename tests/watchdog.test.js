@@ -91,3 +91,16 @@ test("a quick look reads the jobs of main-branch runs only", async () => {
   assert.deepStrictEqual(await waitingIn({ gh, name: "o/app", home: "my-app", branch: "main" }), [{ app: "my-app", since: T }]);
   assert.deepStrictEqual(calls.filter((c) => c.includes("/jobs")), ["/repos/o/app/actions/runs/1/jobs?per_page=100"]);
 });
+
+test("a finished stage starts the Registrar while the publish job still waits for a computer", () => {
+  const { owedBy } = require("../scripts/watchdog.js"), run = { event: "push", created_at: T }, at = "2026-12-26T07:16:00Z";
+  const stage = (conclusion) => ({ name: "Staging draft complete", status: "completed", steps: [{ name: "Check the staging draft + upload stage-ready.json", conclusion, completed_at: at }] });
+  const queued = { name: "Public release (central publisher)", status: "queued", created_at: at };
+  assert.deepStrictEqual(owedBy(run, [stage("success"), queued], "vigil"), [{ app: "vigil", since: at }]);
+  assert.deepStrictEqual(owedBy(run, [stage("failure"), queued], "vigil"), []);
+  assert.deepStrictEqual(owedBy(run, [stage("success")], "vigil"), [], "nothing waits");
+  assert.deepStrictEqual(owedBy(run, [stage("success"), queued], ""), [], "a repo with several apps is not guessed");
+  assert.deepStrictEqual(owedBy({ ...run, event: "pull_request" }, [stage("success"), queued], "vigil"), []);
+  const wait = { name: "registered / await-registration (vigil)", status: "queued", created_at: T };
+  assert.deepStrictEqual(owedBy(run, [stage("success"), wait], "vigil"), [{ app: "vigil", since: T }], "started once, for the waiting job");
+});
