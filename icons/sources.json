@@ -102,10 +102,10 @@
   "from": "GearPerfect-0.2.0-win-x64.exe"
  },
  "printperfect": {
-  "key": "ZeeCreations/PrintPerfect-Releases@v0.1.0#5",
+  "key": "ZeeCreations/PrintPerfect-Releases@v0.2.0#5",
   "file": "printperfect.png",
   "v": "91e19f1a9bea",
-  "from": "PrintPerfect-0.1.0-win-x64.exe"
+  "from": "PrintPerfect-0.2.0-win-x64.exe"
  },
  "perfectcore": {
   "key": "ZeeCreations/PerfectCore-Releases@v0.1.0#5",
