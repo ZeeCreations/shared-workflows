@@ -190,10 +190,10 @@
   "from": "NpcEnemyAnimalEditor.exe"
  },
  "solution-registry": {
-  "key": "ZeeCreations/Solution-Registry-Releases@v0.1.0#5",
+  "key": "ZeeCreations/Solution-Registry-Releases@v0.2.0#5",
   "file": "solution-registry.ico",
   "v": "ce90aaee2acf",
-  "from": "Solution-Registry-0.1.0-win-x64.exe"
+  "from": "Solution-Registry-0.2.0-win-x64.exe"
  },
  "master-board": {
   "key": "ZeeCreations/Master-Board-Releases@v0.4.1#5",
