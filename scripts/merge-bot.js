@@ -416,13 +416,43 @@ function boardEvent(out, { runId = "local", now = () => new Date().toISOString()
   };
 }
 
+/** The board's JSON answer, or {} when there is none. */
+async function answerOf(r) { try { return (await r.json()) || {}; } catch { return {}; } }
+
+/** Read a program's live cards back: its own id and every card whose id ends in it (an older card can stand next to the
+ *  Registrar's "sof-app-<id>"). Lane and "has an open question" only: these logs are public. The central token may lack
+ *  the board's read scope; that is said, never guessed. → { ok, cards: [{ id, lane, question }] } or { ok: false, why } */
+async function boardRead(id, { url, token, fetchFn = fetch }) {
+  if (!url || !token) return { ok: false, why: "not configured" };
+  try {
+    const r = await fetchFn(new URL("/api/v1/board", url).toString(), { headers: { accept: "application/json", authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
+    if (r.status === 401 || r.status === 403) return { ok: false, why: `the central token may not read the board (HTTP ${r.status})` };
+    if (r.status !== 200) return { ok: false, why: `HTTP ${r.status}` };
+    const app = String(id).replace(/^sof-app-/, "");
+    const cards = ((await answerOf(r)).cards || []).filter((c) => c.id === app || String(c.id).endsWith(`-${app}`));
+    return { ok: true, cards: cards.map((c) => ({ id: c.id, lane: c.lane, question: !!c.decision })) };
+  } catch (e) { return { ok: false, why: e.message }; }
+}
+
+/** One log line for a read-back. Pure. */
+function readLine(b) {
+  if (!b.ok) return `Live card not read back: ${b.why}`;
+  return `Live cards read back: ${b.cards.map((c) => `${c.id} [${c.lane || "no lane"}]${c.question ? " with an open question" : ""}`).join(", ") || "none"}`;
+}
+
 /** Push to the board; a failure warns and retries, and never blocks a merge (the audit ledger is what blocks). */
 async function boardPush(ev, { url, token, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log, tries = 3 }) {
   if (!url || !token) { log("::warning::Master Board push skipped: board.target or MASTER_BOARD_TOKEN not set."); return { ok: false, why: "not configured" }; }
   for (let a = 1; a <= tries; a++) {
     try {
       const r = await fetchFn(new URL("/api/v1/push", url).toString(), { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(ev), signal: AbortSignal.timeout(10000) });
-      if (r.status === 200 || r.status === 201) { log(`Master Board push landed: HTTP ${r.status}, card ${ev?.target?.project_id || "?"} (event ${ev?.event_id || "?"}).`); return { ok: true, status: r.status }; }
+      if (r.status === 200 || r.status === 201) {
+        // 200 alone does not say the card changed: the board also answers 200 when it set the push aside.
+        const said = await answerOf(r), card = said.project_id || ev?.target?.project_id || "?";
+        if (said.status === "triage" || said.status === "ignored_out_of_order") { log(`::warning::Master Board took the push but changed no card: ${said.status}.`); return { ok: false, status: r.status, outcome: said.status, why: `the board changed no card: ${said.status}` }; }
+        log(`Master Board push landed: HTTP ${r.status}, card ${card}${said.status ? ` ${said.status}` : ""} (event ${ev?.event_id || "?"}).`);
+        return { ok: true, status: r.status, outcome: said.status || "", card };
+      }
       if (r.status === 401 || r.status === 403) { log(`::warning::Master Board refused the push (HTTP ${r.status}): check the push token.`); return { ok: false, why: `HTTP ${r.status}` }; }
       log(`Master Board push HTTP ${r.status} (try ${a} of ${tries})`);
     } catch (e) { log(`Master Board push failed: ${e.message} (try ${a} of ${tries})`); }
@@ -459,4 +489,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
 
-module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush, filesGate, docsOnly, pushGate };
+module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush, boardRead, readLine, filesGate, docsOnly, pushGate };

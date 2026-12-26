@@ -369,3 +369,17 @@ test("board: push failure warns and retries, never throws", async () => {
   assert.ok(ok.ok); assert.deepStrictEqual(seen, ["https://mb.example.ts.net:8443/api/v1/push", "Bearer t"]);
   assert.strictEqual((await B.boardPush({}, { url: null, token: "t", log: () => {} })).why, "not configured");
 });
+
+test("board push: the board's answer counts, not the 200 alone", async () => {
+  const push = (body) => B.boardPush({ target: { project_id: "x" } }, { url: "https://mb.example.ts.net:8443", token: "t", fetchFn: async () => ({ status: 200, json: async () => body }), log: () => {} });
+  assert.deepStrictEqual(await push({ status: "applied", project_id: "y" }), { ok: true, status: 200, outcome: "applied", card: "y" });
+  for (const status of ["triage", "ignored_out_of_order"]) { const r = await push({ status, project_id: null }); assert.strictEqual(r.ok, false); assert.match(r.why, new RegExp(status)); }
+});
+
+test("board read-back: every card of the program, no card text, and a refused read is said", async () => {
+  const cards = [{ id: "sof-app-save-manager", lane: "done", decision: null, status_line: "secret" }, { id: "save-manager", lane: "waiting_zee", decision: { question: "q" } }, { id: "vigil", lane: "done" }];
+  const read = (r) => B.boardRead("sof-app-save-manager", { url: "https://mb.example.ts.net:8443", token: "t", fetchFn: async () => r });
+  const line = B.readLine(await read({ status: 200, json: async () => ({ cards }) }));
+  assert.strictEqual(line, "Live cards read back: sof-app-save-manager [done], save-manager [waiting_zee] with an open question");
+  assert.match(B.readLine(await read({ status: 403 })), /not read back: the central token may not read the board/);
+});

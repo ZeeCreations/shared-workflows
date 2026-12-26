@@ -8,7 +8,7 @@ test("a blocked card names its blocker, on the same card the Registrar uses", ()
   const ev = noteEvent({ ...base, lane: "blocked", status: "0.5.0 not public yet", waitingOn: "Mac build: queued for the only Mac" });
   assert.equal(ev.target.project_id, "sof-app-burstshot");
   assert.equal(ev.event_id, "registrar-7-burstshot-note");
-  assert.deepEqual(ev.data, { lane: "blocked", status_line: "0.5.0 not public yet", waiting_on: "Mac build: queued for the only Mac", next_action: "" });
+  assert.deepEqual(ev.data, { lane: "blocked", status_line: "0.5.0 not public yet", waiting_on: "Mac build: queued for the only Mac", next_action: "", decision: null });
   assert.throws(() => noteEvent({ ...base, lane: "blocked", status: "x" }), /exact blocker/);
 });
 

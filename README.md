@@ -307,6 +307,9 @@ or choose a web host. Setup, the central publisher and the Registrar do it:
 
 - **Card by hand**: the **Board note** workflow puts what a release waits for, or its evidence links, on the program's
   Master Board card. Muse or Claude runs it; its inputs are public. The Registrar still pushes its own card at registration.
+  **Board status card** does the same for a card with another id (say `save-manager` next to `sof-app-save-manager`).
+  A push counts only when the board says it changed the card, it drops an old question unless the lane is `waiting_zee`,
+  and both workflows print the program's live cards, or why the token could not read them.
 - **Setup**: run the **Setup check** workflow here (`app`, `name`, `repo`, `platforms`). It fails unless a self-hosted
   runner serves that exact repo for each platform, the release route below is complete, and the program's card landed on
   the Master Board.
