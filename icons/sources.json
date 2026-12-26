@@ -117,6 +117,12 @@
   "v": "5d7cc1911b50",
   "from": "AchievementEditor.exe"
  },
+ "kami-garden-building-designer": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-building-designer-v0.1.0#5",
+  "file": "kami-garden-building-designer.png",
+  "v": "5d7cc1911b50",
+  "from": "BuildingDesigner.exe"
+ },
  "kami-garden-camera-editor": {
   "key": "ZeeCreations/Kami-Garden-Camera-Editor-Releases@v0.2.0#5",
   "file": "kami-garden-camera-editor.png",
