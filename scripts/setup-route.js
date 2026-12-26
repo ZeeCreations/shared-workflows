@@ -113,6 +113,28 @@ function stubbornVerdict(files) {
 }
 
 /**
+ * Build machine jobs of one workflow text that do the same work twice: the workflow runs for a pull request and again for the
+ * merge, and the job never looks at the plan's `skip` (README, "Build once"). Zee, Dec 25 2026: no program ever repeats work.
+ * Left out: a job that only runs for a release or never checks code out. Pure.
+ */
+function twiceJobs(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), at = code.search(/^jobs:\s*$/m);
+  if (at < 0) return [];
+  const on = code.slice(0, at); if (!/\bpull_request\b/.test(on) || !/\bpush\b/.test(on)) return [];
+  const cond = (j) => (j.match(/^    if:([\s\S]*?)(?=^ {4}[A-Za-z_-]+:|(?![\s\S]))/m) || [])[1] || "";
+  return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1)
+    .filter((j) => /^    runs-on:.*(self-hosted|\$\{\{)/m.test(j) && /uses:\s*actions\/checkout@/.test(j))
+    .filter((j) => !/outputs\.(skip|reuse)\b/.test(cond(j)) && !/outputs\.publish\s*==\s*'true'/.test(cond(j)))
+    .map((j) => j.match(/^  ([\w-]+):/)[1]);
+}
+/** Verdict on work done twice. Pure. */
+function twiceVerdict(files) {
+  const bad = files.flatMap((f) => twiceJobs(f.text).map((j) => `${j} (${f.name})`));
+  if (bad.length) return { ok: false, why: `a merge builds and tests the code again that just passed on the pull request: follow "Build once" in the shared-workflows README in: ${bad.join(", ")}` };
+  return { ok: true, why: files.length ? "no job repeats on the merge what the pull request already did" : "no workflows yet" };
+}
+
+/**
  * Jobs of one workflow text that stop when GitHub's artifact storage is full: they download an artifact (a handover
  * between jobs), or upload one in a step without `continue-on-error: true`. The storage is shared by all private repos
  * (KiD17 run 51903243135, Dec 26 2026: "Artifact storage quota has been hit"). As [job, "download" | "upload"]. Pure.
@@ -257,6 +279,7 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
     add("build disk", miss ? unread : diskVerdict(own));
     add("test results", miss ? unread : keptVerdict(own));
     add("cancel", miss ? unread : stubbornVerdict(own));
+    add("work twice", miss ? unread : twiceVerdict(own));
     add("artifact storage", miss ? unread : artifactVerdict(own));
     add("Windows shell", miss ? unread : shellVerdict(own));
     if (runners) add("build labels", miss ? unread : labelVerdict(own, runners));
@@ -264,4 +287,4 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, artifactJobs, artifactVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, twiceJobs, twiceVerdict, artifactJobs, artifactVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

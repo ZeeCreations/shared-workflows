@@ -1,0 +1,23 @@
+# tested-build — build once (hard rule, Zee Dec 25 2026: no program ever does the same work twice). The build that passed on
+# a pull request is the build a merge releases. Three uses, all on the runner's own Node, so nothing needs installing:
+#   mode: plan   which platforms this run can leave out (plan-publish.yml calls it; programs read its outputs there)
+#   mode: keep   last step of a platform's pull request job: remember that this exact code passed, with its release files
+#   mode: use    on a merge, on any computer: put the kept files into the release's staging draft, checked by SHA-256
+# "The same code" is the git tree: one changed byte anywhere and it is built and tested again. See README, "Build once".
+name: tested-build
+description: Release the build that already passed instead of building the same code again
+inputs:
+  mode: { description: "plan | keep | use", required: true }
+  platform: { description: "keep, use: mac | windows | web", required: false, default: "" }
+  suite: { description: "keep: full (everything a release needs) or core", required: false, default: "full" }
+  dir: { description: "keep: the folder with the files a release would upload (empty: only the pass is remembered)", required: false, default: "" }
+  tag: { description: "use: the staging draft's tag, such as v1.2.3", required: false, default: "" }
+  publish: { description: "plan: true when this run publishes", required: false, default: "false" }
+  token: { description: "The run's own token; needs contents: write", required: false, default: "${{ github.token }}" }
+outputs:
+  skip: { description: "plan: platforms that need no machine now, such as ',mac,web,'" }
+  reuse: { description: "plan: platforms whose kept build goes out with this release" }
+  why: { description: "plan: the reason, in words" }
+runs:
+  using: node24
+  main: index.js

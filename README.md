@@ -31,6 +31,50 @@ without all four read-backs is not complete.
   clean audit closes it. `scripts/registration-audit.js`.
 - Secrets stay in GitHub Actions (org secrets, App tokens). Nobody pastes a token anywhere; nothing here prints one.
 
+## Build once (hard rule, Zee Dec 25 2026: no program ever does the same work twice)
+
+The build that passed on the pull request is the build the merge releases. Every program with build machine jobs:
+
+1. **Plan** answers what can be left out. `plan-publish.yml` has two outputs: `skip` (platforms that need no machine now) and
+   `reuse` (platforms whose kept build goes out with this release). Give the plan job `permissions: { contents: write }`,
+   or it can't see the kept builds and leaves nothing out. A program with a workflow per platform reads only its own.
+   ```yaml
+   mac:
+     if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.plan.outputs.skip, ',mac,') }}
+   ```
+2. **Keep**, the last step of each platform job, after every test and the packaging step. Package on a pull request too when
+   `needs.plan.outputs.candidate == 'true'` (its version is not public yet), so there is something to release:
+   ```yaml
+   - if: github.event_name == 'pull_request'
+     continue-on-error: true
+     uses: ZeeCreations/shared-workflows/.github/actions/tested-build@main
+     with: { mode: keep, platform: mac, dir: "${{ needs.plan.outputs.candidate == 'true' && 'out/pkg' || '' }}" }
+   ```
+   A pull request that runs only quick checks says `suite: core`; a release never uses that.
+3. **Use** on the merge, on any computer, so the Mac is not needed:
+   ```yaml
+   mac-ready:
+     needs: [plan, stage-draft]
+     if: ${{ !cancelled() && contains(needs.plan.outputs.reuse, ',mac,') }}
+     runs-on: [self-hosted, Windows]
+     permissions: { contents: write }
+     steps:
+       - uses: ZeeCreations/shared-workflows/.github/actions/tested-build@main
+         with: { mode: use, platform: mac, tag: "v${{ needs.plan.outputs.version }}" }
+   ```
+   The job that writes `stage-ready.json` then needs `mac` or `mac-ready`.
+
+**Which code counts as the same:** the git tree, so every byte. When something else was merged in between, or anything can't
+be read, it is built and tested again. A run started by hand always does everything.
+
+**What a change can't affect** (`untouched` in `scripts/tested-build.js`): text only (`docs/`, `*.md`) needs no machine; files
+named for Windows only leave the Mac out, and the other way round. This never applies to a release: no platform's build goes
+public unless that exact code passed on that platform.
+
+**Who watches:** the Setup check's row "work twice" refuses a new program without this, **GitHub App check** lists the ones
+that still lack it (`WORKS TWICE`), and **Repeat check** reads the real job times every day and keeps one issue,
+"Programs that do the same work twice".
+
 ## Test steps that can't hold a machine (Zee Dec 24 2026)
 
 Every test step in every program's workflow goes through **`.github/actions/guarded-step`**: a heartbeat each minute, a
