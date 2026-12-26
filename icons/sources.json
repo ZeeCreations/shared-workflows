@@ -346,9 +346,9 @@
   "from": "BackupPerfect-0.1.0-win-x64.exe"
  },
  "school-of-life": {
-  "key": "ZeeCreations/SchoolOfLife-Releases@v0.1.0#5",
+  "key": "ZeeCreations/SchoolOfLife-Releases@v0.2.0#5",
   "file": "school-of-life.ico",
   "v": "8461d15d52df",
-  "from": "SchoolOfLife-0.1.0-win-x64.exe"
+  "from": "SchoolOfLife-0.2.0-win-x64.exe"
  }
 }
