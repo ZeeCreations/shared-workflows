@@ -1,9 +1,9 @@
 {
  "app": "peopledex",
- "version": "0.1.1",
- "tag": "v0.1.1",
+ "version": "0.1.2",
+ "tag": "v0.1.2",
  "ok": true,
- "why": "Master Board push landed (HTTP 200)",
- "at": "2026-12-25T19:03:28.280Z",
- "run": "51832858098"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-26T12:34:33.166Z",
+ "run": "51947936101"
 }
