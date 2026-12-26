@@ -4,7 +4,7 @@
 #   vs the public release). Writes drift-report.md as an artifact and into the
 #   job summary. Read-only: fixes nothing, only reports.
 # Runs on GitHub-hosted ubuntu (this repo is public: free minutes, and a public repo never runs on the self-hosted
-# runners). Needs VAULT_TOKEN + NOTION_TOKEN: ZeeCreations org secrets (Dec 13 2026, central registrar).
+# runners). Needs the release App (RELEASE_APP_ID + key) and NOTION_TOKEN: ZeeCreations org secrets.
 # Alert (Zee Dec 13: "daily drift audit catches anything missed"): gaps open or update the issue "Drift audit found
 # gaps" in this repo, with the report; a clean audit closes it.
 name: Drift check
@@ -23,9 +23,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
+        run: bash scripts/app-key.sh
+      - name: App token that can only read AI-Vault
+        id: vault
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: AI-Vault
+          permission-contents: read
       - name: Clone AI-Vault
         env:
-          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          VAULT_TOKEN: ${{ steps.vault.outputs.token }}
         run: |
           git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${VAULT_TOKEN}@github.com/ZeeCreations/AI-Vault.git" vault
           git -C vault sparse-checkout set --no-cone '/programs/' '/games/**/app-manifest.json'
