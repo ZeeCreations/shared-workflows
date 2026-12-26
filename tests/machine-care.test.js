@@ -1,6 +1,6 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
-const { run } = require("../.github/actions/machine-care/index.js");
+const { run, morePlaces } = require("../.github/actions/machine-care/index.js");
 const { parse, reports, wrong, tell, TITLE } = require("../scripts/disk-alert.js");
 const LATER = 8 * 3600e3, hash = "a".repeat(64);
 
@@ -33,6 +33,14 @@ test("a link is never followed", { skip: process.platform === "win32" }, () => {
 });
 test("report mode removes nothing", () => {
   const m = machine(); m.put("wah-upd-abc123", "install/a"); assert.equal(m.go({}, { INPUT_MODE: "report" }).removed, 0); assert.ok(m.has("wah-upd-abc123/install/a"));
+});
+test("report mode looks at the data of programs this runner builds, never at anybody else's", () => {
+  const m = machine(); m.put("runner/_work/Kid17/Kid17", "a"); m.put("runner/_diag", "a.log"); m.put("home/Library/Application Support/KiD 17", "a"); m.put("home/Library/Application Support/Private", "a");
+  const all = morePlaces({ RUNNER_WORKSPACE: path.join(m.root, "runner/_work/Kid17") }, path.join(m.root, "home"), "darwin").map((d) => path.basename(d));
+  assert.ok(all.includes("_diag") && all.includes("KiD 17")); assert.ok(!all.includes("Private") && !all.includes("_work"));
+});
+test("report mode counts loose files in a temp folder", () => {
+  const m = machine(); m.put(".", "big.dmg"); m.go({}, { INPUT_MODE: "report" }); assert.ok(m.said.some((x) => x.endsWith(`${m.root} (loose files)`))); assert.ok(m.has("big.dmg"));
 });
 test("report mode also lists the build caches, and removes nothing there", () => {
   const m = machine(), c = machine(); c.put("electron", "a.zip"); const caches = [path.join(c.root, "electron"), path.join(c.root, "none")];

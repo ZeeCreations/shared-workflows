@@ -90,24 +90,55 @@ function cacheDirs(home = os.homedir(), env = process.env, platform = process.pl
     ...(base ? [...tools, ...(platform === "win32" ? ["npm-cache"] : [])].map((n) => path.join(base, n)) : [])];
 }
 
+/**
+ * More places for report mode: the runner's own folder (logs, old versions), the programs folder and, for programs this
+ * runner builds, the data they keep in the account. Nobody else's data is looked at.
+ */
+function morePlaces(env = process.env, home = os.homedir(), platform = process.platform) {
+  if (!env.RUNNER_WORKSPACE) return [];
+  const work = path.dirname(env.RUNNER_WORKSPACE), runner = path.dirname(work), plain = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const names = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
+  const ours = new Set(names(work).filter((n) => !n.startsWith("_")).map(plain));
+  const data = platform === "darwin" ? path.join(home, "Library", "Application Support") : platform === "win32" ? env.APPDATA : "";
+  const out = names(runner).filter((n) => n !== path.basename(work)).map((n) => path.join(runner, n));
+  if (data) out.push(...names(data).filter((n) => ours.has(plain(n))).map((n) => path.join(data, n)));
+  if (platform === "darwin") {
+    out.push("/Applications", path.join(home, "Applications"));
+    // Beside the temp folder T: C (caches) and X, where Chromium programs keep a copy of themselves while they run.
+    try { const user = path.dirname(execFileSync("/usr/bin/getconf", ["DARWIN_USER_TEMP_DIR"], { encoding: "utf8" }).trim()); for (const k of ["C", "X"]) out.push(...names(path.join(user, k)).map((n) => path.join(user, k, n))); } catch { /* not there */ }
+  }
+  return out;
+}
+
+/** On a Mac: space no folder shows (swap file, snapshots). */
+function macDisk(log) {
+  for (const [cmd, args] of [["/bin/df", ["-g"]], ["/usr/bin/tmutil", ["listlocalsnapshots", "/"]]]) {
+    try { log(execFileSync(cmd, args, { encoding: "utf8", timeout: 30e3, stdio: ["ignore", "pipe", "ignore"] }).trimEnd()); } catch { log(`(${path.basename(cmd)} gave no answer)`); }
+  }
+}
+
 /** For report mode: what fills the temp folders, the runner's work folder and the build caches, biggest first. */
-function biggest(roots, log, caches = [], budget = 240e3) {
+function biggest(roots, log, caches = [], budget = 600e3) {
   const until = Date.now() + budget, sums = new Map(); let whole = true;
   for (const dir of caches) if (fs.existsSync(dir)) { const r = sizeOf(dir, until); whole = whole && r.whole; sums.set(dir, { n: 1, sum: r.sum }); }
   for (const root of roots) {
     let list = []; try { list = fs.readdirSync(root, { withFileTypes: true }); } catch { continue; }
     for (const e of list) {
-      if (!e.isDirectory()) continue;
+      if (!e.isDirectory()) { // loose files count together
+        const key = `${root} (loose files)`, was = sums.get(key) || { n: 0, sum: 0 };
+        try { sums.set(key, { n: was.n + 1, sum: was.sum + fs.lstatSync(path.join(root, e.name)).size }); } catch { /* gone */ }
+        continue;
+      }
       const r = sizeOf(path.join(root, e.name), until); whole = whole && r.whole;
       const key = path.join(root, e.name.replace(/[-.][A-Za-z0-9]{6}$/, "-*")), was = sums.get(key) || { n: 0, sum: 0 };
       sums.set(key, { n: was.n + 1, sum: was.sum + r.sum });
     }
   }
-  for (const [k, v] of [...sums].sort((a, b) => b[1].sum - a[1].sum).slice(0, 25)) log(`  ${gb(v.sum)} GB in ${v.n}: ${k}`);
+  for (const [k, v] of [...sums].sort((a, b) => b[1].sum - a[1].sum).slice(0, 40)) log(`  ${gb(v.sum)} GB in ${v.n}: ${k}`);
   if (!whole) log("  (time ran out: the real sizes are bigger)");
 }
 
-function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free = freeOf, rules = RULES, log = console.log, caches = cacheDirs() } = {}) {
+function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free = freeOf, rules = RULES, log = console.log, caches = [...morePlaces(env), ...cacheDirs()] } = {}) {
   const clean = (env.INPUT_MODE || "clean") !== "report", low = Number(env["INPUT_LOW-GB"]) || 15;
   const disk = env.RUNNER_WORKSPACE || os.homedir(), before = free(disk);
   const found = roots.flatMap((r) => find(r, now, rules)); let removed = 0, kept = 0;
@@ -121,6 +152,7 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
     if (!clean) { log(`could go: ${dir}, built files older than a day`); continue; }
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); removed++; log(`removed: ${dir}, built files older than a day`); } catch (e) { log(`left: ${dir} (${e.code || e.message})`); }
   }
+  if (!clean && process.platform === "darwin") macDisk(log);
   if (!clean) biggest([...roots, ...(env.RUNNER_WORKSPACE ? [path.dirname(env.RUNNER_WORKSPACE)] : [])], log, caches);
   const after = free(disk);
   const report = { machine: env.RUNNER_NAME || os.hostname(), at: new Date(now).toISOString(), free_gb: gb(after), freed_gb: Math.max(0, gb(after - before)), removed, kept, low: after < low * 1e9 };
@@ -130,5 +162,5 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
   return report;
 }
 
-module.exports = { run, find, tempRoots };
+module.exports = { run, find, tempRoots, morePlaces };
 if (require.main === module) { try { run(); } catch (e) { console.log(`::warning title=machine-care::${e.message}`); } }
