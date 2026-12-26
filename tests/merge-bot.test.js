@@ -383,3 +383,12 @@ test("board read-back: every card of the program, no card text, and a refused re
   assert.strictEqual(line, "Live cards read back: sof-app-save-manager [done], save-manager [waiting_zee] with an open question");
   assert.match(B.readLine(await read({ status: 403 })), /not read back: the central token may not read the board/);
 });
+
+test("board: without the read right, the board's own record of the same event is the read-back", async () => {
+  const ev = { event_id: "note-1", target: { project_id: "sof-app-x" } }, sent = [];
+  const back = (again) => B.boardReadBack(ev, { url: "https://mb.example.ts.net:8443", token: "t", fetchFn: async (u, o) => (u.endsWith("/board") ? { status: 403 } : (sent.push(JSON.parse(o.body)), again)) });
+  const says = (body, status = 200) => ({ status, json: async () => body });
+  assert.match(await back(says({ status: "duplicate", project_id: "sof-app-x", first_received_at: "T1" })), /^Push confirmed by the board: sof-app-x took this event at T1\. The live card's text was not read/);
+  assert.deepStrictEqual(sent, [ev]);
+  for (const bad of [says({ status: "applied", project_id: "sof-app-x" }), says({ status: "duplicate", project_id: "sof-app-y", first_received_at: "T1" }), says({}, 500)]) assert.match(await back(bad), /not read back: .*did not confirm the push either/);
+});

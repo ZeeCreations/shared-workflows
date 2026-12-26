@@ -10,7 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const { registrationEvent, boardGate } = require("./registrar-gates");
-const { boardPush, boardRead, readLine } = require("./merge-bot");
+const { boardPush, boardReadBack } = require("./merge-bot");
 const LANES = ["blocked", "cooking", "done"];
 
 /** "label=url" pairs, by line or " | ". → [{ label, url }]; throws on anything but https. Pure. */
@@ -44,7 +44,7 @@ async function main(e = process.env) {
   console.log(JSON.stringify({ card: ev.target.project_id, ...ev.data, evidence: ev.evidence }, null, 1));
   console.log(`${b.ok ? "PASS" : "FAIL"} ${b.why}`);
   if (!b.ok) throw new Error(b.why);
-  console.log(readLine(await boardRead(ev.target.project_id, { url: t("MASTER_BOARD_URL") || cfg.board?.target, token: e.MASTER_BOARD_TOKEN })));
+  console.log(await boardReadBack(ev, { url: t("MASTER_BOARD_URL") || cfg.board?.target, token: e.MASTER_BOARD_TOKEN }));
 }
 
 if (require.main === module) main().catch((err) => { console.log(`::error::${err.message}`); process.exit(1); });

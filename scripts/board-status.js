@@ -4,7 +4,7 @@
 // the program's card. Env: PROJECT_ID, NAME, LANE (cooking|blocked|done|...), STATUS_LINE, NEXT_ACTION, WAITING_ON,
 // EVIDENCE (space-separated https URLs), MASTER_BOARD_TOKEN, MASTER_BOARD_URL (default merge-bot/config.json board.target).
 const path = require("path");
-const { boardPush, boardRead, readLine } = require("./merge-bot");
+const { boardPush, boardReadBack } = require("./merge-bot");
 
 /** The card. The board merges a push over the old card, so a card that no longer waits on Zee drops its old question here. Pure. */
 function statusEvent({ projectId, name, lane = "cooking", statusLine, nextAction = "", waitingOn = "", evidence = [], runId = "local", now = () => new Date().toISOString() }) {
@@ -32,7 +32,7 @@ async function main() {
   const r = await boardPush(ev, { url, token: e.MASTER_BOARD_TOKEN });
   if (!r?.ok) throw new Error(`Master Board push not verified (${r?.why || "no answer"})`);
   console.log(`Master Board push landed (HTTP ${r.status}${r.outcome ? `, ${r.outcome}` : ""}): ${r.card || ev.target.project_id} [${ev.data.lane}] ${ev.data.status_line}`);
-  console.log(readLine(await boardRead(ev.target.project_id, { url, token: e.MASTER_BOARD_TOKEN })));
+  console.log(await boardReadBack(ev, { url, token: e.MASTER_BOARD_TOKEN }));
 }
 
 if (require.main === module) main().catch((x) => { console.error(`board-status.js FAILED: ${x.message}`); process.exit(1); });
