@@ -22,7 +22,9 @@ const { stageRepoOf } = require("./publisher");
 const { reach } = require("./app-check");
 const { loadGenres, checkGenre } = require("./public-registry");
 
-const VAULT = "arpeggi5150/AI-Vault";
+const VAULT = "ZeeCreations/AI-Vault";
+/** AI-Vault moved to the org on Dec 26 2026. Manifests and callers may still use its old name, which GitHub redirects. Pure. */
+const current = (repo) => String(repo || "").replace(/^arpeggi5150\/AI-Vault$/i, VAULT);
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const SITE_RE = /^[a-z0-9][a-z0-9-]{4,61}[a-z0-9]$/;
 const FIREBASE_PROJECT = "gen-lang-client-0776257298"; // the project FIREBASE_SERVICE_ACCOUNT deploys to
@@ -229,6 +231,7 @@ function webVerdict(m) {
 
 /** All rows: [what, ok, why][]. env: ORG_APP_TOKEN (App, ZeeCreations), VAULT_APP_TOKEN (App, AI-Vault). */
 async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reachFn = reach }) {
+  repo = current(repo);
   const rows = [], add = (what, v) => rows.push([what, v.ok, v.why]);
   const get = async (url, token, raw) => {
     const headers = { Accept: raw ? "application/vnd.github.raw" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "zee-setup-check", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
@@ -254,7 +257,7 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
   add("library entry", entryVerdict(m, entry.manifest_path));
 
   // 2. Release route
-  const pub = String(m.public_repo || ""), stage = stageRepoOf(m);
+  const pub = String(m.public_repo || ""), stage = current(stageRepoOf(m));
   const reached = new Map();
   const canReach = async (r) => {
     const t = tokenFor(r); if (!t) return "no App token";

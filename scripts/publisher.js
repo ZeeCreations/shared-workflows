@@ -22,7 +22,7 @@
 // arpeggi5150/AI-Vault (not private_repo, which Software Manager reads as the app's own repo). Many apps stage in
 // that ONE repo, so the draft's tag is "<app id>-v<version>" and stage-ready.json carries { app, public_tag }: a
 // draft is only ever published for the app it names, under public_tag (the plain v<version> the registrar wants).
-// Stage repos outside ZeeCreations are read with VAULT_APP_TOKEN (the App's arpeggi5150 installation).
+// Stage repos outside ZeeCreations are read with VAULT_APP_TOKEN (the App, only AI-Vault).
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -260,7 +260,7 @@ async function main() {
     if (!stageRepo || !REPO_RE.test(publicRepo)) continue;
     const shared = stageCount.get(stageRepo.toLowerCase()) > 1;
     const sg = ghFor(stageRepo);
-    if (!sg) { if (m.stage_repo) console.log(`::warning::${id}: stages in ${stageRepo} but there is no VAULT_APP_TOKEN (install the App on arpeggi5150, only AI-Vault).`); continue; }
+    if (!sg) { if (m.stage_repo) console.log(`::warning::${id}: stages in ${stageRepo} but there is no VAULT_APP_TOKEN (install the App on ZeeCreations, All repositories).`); continue; }
     let rels;
     try {
       const r = await sg.all(`/repos/${stageRepo}/releases`, 2);

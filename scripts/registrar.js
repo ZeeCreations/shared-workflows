@@ -213,7 +213,7 @@ async function main() {
       console.log(`\n== ${id}: ${rb.ok ? "ok" : "FAIL"}: ${rb.why}`);
       if (!rb.ok) { report.failed.push({ id, version: rb.version, step: "embedded-engine read-back", error: rb.why }); if (audit) report.audit_results.push({ id, version: rb.version, result: "gap", why: rb.why }); continue; }
       if (!dry && boardOwed(readBoardRecord(outDir, id), rb.version)) {
-        const manifestUrl = `https://github.com/arpeggi5150/AI-Vault/blob/main/${String(e.manifest_path || "")}`;
+        const manifestUrl = `https://github.com/ZeeCreations/AI-Vault/blob/main/${String(e.manifest_path || "")}`;
         const b = await pushBoard(id, m, { version: rb.version, tag: "", statusLine: `registered v${rb.version} (embedded engine, ships in ${m.hosts.join(", ")}; read back)`, evidence: [{ url: manifestUrl, label: "app-manifest.json" }] });
         if (!b.ok) { report.failed.push({ id, version: rb.version, step: `Master Board push: ${b.why}` }); console.log(`::error::${id} v${rb.version}: Master Board push: ${b.why}`); if (audit) report.audit_results.push({ id, version: rb.version, result: "gap", why: `Master Board push: ${b.why}` }); continue; }
       }

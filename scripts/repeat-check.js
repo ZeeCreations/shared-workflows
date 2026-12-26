@@ -68,10 +68,10 @@ async function report({ here, repo, again, body }) {
 
 async function main() {
   const days = Number(process.env.DAYS || 1), since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 19) + "Z";
-  const jobs = [], unread = [];
+  const jobs = [], unread = [], seen = new Set(); // both tokens reach AI-Vault: read it once
   for (const t of [process.env.APP_TOKEN, process.env.VAULT_APP_TOKEN].filter(Boolean)) {
     const r = await reach(t); if (!r.ok) throw new Error(`the App's repo list could not be read (${r.why})`);
-    for (const repo of r.repos.filter((x) => !x.endsWith("-releases"))) { const j = await readRepo(r.gh, repo, since); if (j) jobs.push(...j); else unread.push(repo); }
+    for (const repo of r.repos.filter((x) => !x.endsWith("-releases") && !seen.has(x))) { seen.add(repo); const j = await readRepo(r.gh, repo, since); if (j) jobs.push(...j); else unread.push(repo); }
     console.log(r.gh.rateLine());
   }
   const rows = table(jobs), lines = [`Since ${since}.`, "", "| Machine | Program | Jobs | All min | Same code again, min | Replaced by a newer version, min |", "| --- | --- | --- | --- | --- | --- |"];

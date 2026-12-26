@@ -3,7 +3,7 @@
 // Run before any brief that depends on it, and in every registrar run.
 //   - APP_TOKEN (ZeeCreations installation): must reach every app's public -Releases repo and private repo
 //     named in AI-Vault programs/software-registry.json manifests.
-//   - VAULT_APP_TOKEN (arpeggi5150 installation): must reach arpeggi5150/AI-Vault.
+//   - VAULT_APP_TOKEN (limited to AI-Vault): must reach ZeeCreations/AI-Vault.
 // Prints one line per repo, the rate limit of each installation token (calls left + reset), and exits 1 when a
 // needed repo is missing. Env: VAULT_DIR (sparse AI-Vault clone with programs/), APP_TOKEN, VAULT_APP_TOKEN.
 "use strict";
@@ -57,11 +57,11 @@ async function main() {
   lines.push(`ZeeCreations installation: ${a.repos.length} repos. ${a.gh.rateLine()}`);
   if (mine) {
     const b = await reach(mine);
-    const ok = b.ok && b.repos.includes("arpeggi5150/ai-vault");
+    const ok = b.ok && b.repos.includes("zeecreations/ai-vault");
     if (!ok) bad++;
-    lines.push(`${ok ? "OK  " : "MISS"} arpeggi5150/AI-Vault (manifests + registry)${b.ok ? "" : `: ${b.why}`}`);
-    lines.push(`arpeggi5150 installation: ${b.repos.length} repos. ${b.gh.rateLine()}`);
-  } else { bad++; lines.push("MISS arpeggi5150/AI-Vault: no installation token (install the App on arpeggi5150, only AI-Vault)."); }
+    lines.push(`${ok ? "OK  " : "MISS"} ZeeCreations/AI-Vault (manifests + registry)${b.ok ? "" : `: ${b.why}`}`);
+    lines.push(`AI-Vault token: ${b.repos.length} repos. ${b.gh.rateLine()}`);
+  } else { bad++; lines.push("MISS ZeeCreations/AI-Vault: no installation token (install the App on ZeeCreations, All repositories)."); }
   for (const l of lines) console.log(l);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### GitHub App check\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`);
   if (bad) { console.log(`::error::GitHub App is missing on ${bad} repo(s) the pipeline needs (see MISS lines).`); process.exit(1); }

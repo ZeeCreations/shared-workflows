@@ -9,7 +9,7 @@
 "use strict";
 const { client } = require("./gh-api.js");
 const { macLine } = require("./mac-line.js");
-const MIN = 60000; const TITLE = "Test machines: a step is stuck"; const VAULT = "arpeggi5150/AI-Vault";
+const MIN = 60000; const TITLE = "Test machines: a step is stuck"; const VAULT = "ZeeCreations/AI-Vault";
 const middle = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const limitFor = (usual) => (usual == null ? 20 * MIN : Math.max(usual * 2, usual + 5 * MIN));
 

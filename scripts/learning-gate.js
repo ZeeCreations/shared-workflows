@@ -7,7 +7,7 @@
 // file names, titles or text of a private repo.
 "use strict";
 const crypto = require("node:crypto");
-const VAULT = "arpeggi5150/AI-Vault"; const LABEL = "learning-auto"; const LIST = "learning-paths.json"; const MAX_FILES = 5; const MAX_LINES = 150;
+const VAULT = "ZeeCreations/AI-Vault"; const LABEL = "learning-auto"; const LIST = "learning-paths.json"; const MAX_FILES = 5; const MAX_LINES = 150;
 const TEST = /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|\.(?:test|spec)\.[a-z]+$/i;
 // Never in the automatic lane, also when an app's own list allows them.
 const NEVER = [
