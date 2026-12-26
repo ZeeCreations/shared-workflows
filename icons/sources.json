@@ -284,5 +284,11 @@
   "file": "business-manager.png",
   "v": "726def2ebe61",
   "from": "Business-Manager-0.3.1-win-x64.exe"
+ },
+ "backupperfect": {
+  "key": "ZeeCreations/BackupPerfect-Releases@v0.1.0#5",
+  "file": "backupperfect.png",
+  "v": "a1fcdc123abb",
+  "from": "BackupPerfect-0.1.0-win-x64.exe"
  }
 }
