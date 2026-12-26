@@ -56,13 +56,14 @@ The build that passed on the pull request is the build the merge releases. Every
    mac-ready:
      needs: [plan, stage-draft]
      if: ${{ !cancelled() && contains(needs.plan.outputs.reuse, ',mac,') }}
-     runs-on: [self-hosted, Windows]
+     runs-on: [self-hosted, Windows, sm-build]   # it moves every file down and up again, so a PC with a good connection
      permissions: { contents: write }
      steps:
        - uses: ZeeCreations/shared-workflows/.github/actions/tested-build@main
          with: { mode: use, platform: mac, tag: "v${{ needs.plan.outputs.version }}" }
    ```
-   The job that writes `stage-ready.json` then needs `mac` or `mac-ready`.
+   The job that writes `stage-ready.json` then needs `mac` or `mac-ready`. When this job fails halfway, run only it again: files
+   that are there already stay (BackupPerfect 0.1.1: 27 minutes and a lost connection on LuisV-PC, 4.5 minutes on another PC).
 
 **Which code counts as the same:** the git tree, so every byte. When something else was merged in between, or anything can't
 be read, it is built and tested again. A run started by hand always does everything.
@@ -383,7 +384,8 @@ or choose a web host. Setup, the central publisher and the Registrar do it:
   does not exist (Muse makes it, never Zee), and when a job asks for a runner label that no online runner has. A library
   (`kind: "library"`) needs no web site.
 - **Labels**: `sm-build` is only for a job that starts a new, unsigned program (the installer build and its tests). Web,
-  plan and staging jobs ask for `[self-hosted, Windows]`, so any free PC takes them.
+  plan and staging jobs ask for `[self-hosted, Windows]`, so any free PC takes them. One exception: the job that stages a kept
+  build (Build once, step 3) asks for it too, for the connection.
 - **Release**: the Registrar checks the same two things. Org repos use the org's runners. A personal-account repo
   (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.
 - **Board**: the token (`MASTER_BOARD_TOKEN`) lives in this repo only, the address in `merge-bot/config.json`. Program

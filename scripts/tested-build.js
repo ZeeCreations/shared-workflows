@@ -12,6 +12,9 @@
 const fs = require("node:fs"); const path = require("node:path"); const crypto = require("node:crypto"); const { execFileSync } = require("node:child_process");
 const { client } = require("./gh-api.js");
 const PLATFORMS = ["mac", "windows", "web"]; const KEEP_DAYS = 7;
+/** Waits between tries, 4.5 minutes in all: a home connection that drops for a moment must not stop a release halfway
+ *  (BackupPerfect 0.1.1, Dec 26: 77 files copied, then gone for longer than the usual 30 seconds). */
+const PATIENT = [2, 4, 8, 16, 30, 60, 60, 90].map((s) => s * 1000);
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const draftTag = (tree) => `tested-${tree.slice(0, 16)}`; const recordName = (p) => `tested-${p}.json`;
 
@@ -118,7 +121,7 @@ async function doUse({ gh, repo, platform, tag, tree, commit, log = console.log 
 }
 
 async function main(e = process.env) {
-  const input = (k) => (e[`INPUT_${k.toUpperCase()}`] || "").trim(), repo = e.GITHUB_REPOSITORY, mode = input("mode"), gh = client(input("token"));
+  const input = (k) => (e[`INPUT_${k.toUpperCase()}`] || "").trim(), repo = e.GITHUB_REPOSITORY, mode = input("mode"), gh = client(input("token"), { backoffMs: PATIENT });
   if (mode === "plan") {
     let r; const publish = input("publish") === "true";
     try { r = await doPlan({ gh, repo, event: JSON.parse(fs.readFileSync(e.GITHUB_EVENT_PATH, "utf8")), eventName: e.GITHUB_EVENT_NAME, ref: e.GITHUB_REF, publish, sha: e.GITHUB_SHA }); }
@@ -131,4 +134,4 @@ async function main(e = process.env) {
   else if (mode === "use") await doUse({ gh, repo, platform: input("platform"), tag: input("tag"), tree: await treeOf(gh, repo, e.GITHUB_SHA), commit: e.GITHUB_SHA });
   else throw new Error(`mode "${mode}" is not plan, keep or use`);
 }
-module.exports = { main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag };
+module.exports = { main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag, PATIENT };
