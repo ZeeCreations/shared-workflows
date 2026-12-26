@@ -111,6 +111,12 @@
   "key": "ZeeCreations/PerfectCore-Releases@v0.1.0#5",
   "note": "no icon inside its release v0.1.0"
  },
+ "kami-garden-achievement-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-achievement-editor-v0.1.0#5",
+  "file": "kami-garden-achievement-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "AchievementEditor.exe"
+ },
  "kami-garden-camera-editor": {
   "key": "ZeeCreations/Kami-Garden-Camera-Editor-Releases@v0.2.0#5",
   "file": "kami-garden-camera-editor.png",
@@ -159,11 +165,23 @@
   "v": "5d7cc1911b50",
   "from": "KartVehicleEditor.exe"
  },
+ "kami-garden-level-manager": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-level-manager-v0.1.0#5",
+  "file": "kami-garden-level-manager.png",
+  "v": "5d7cc1911b50",
+  "from": "LevelManager.exe"
+ },
  "kami-garden-loot-editor": {
   "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-loot-editor-v0.1.0#5",
   "file": "kami-garden-loot-editor.png",
   "v": "5d7cc1911b50",
   "from": "LootEditor.exe"
+ },
+ "kami-garden-mechanic-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mechanic-editor-v0.2.0#5",
+  "file": "kami-garden-mechanic-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "MechanicEditor.exe"
  },
  "kami-garden-menu-editor": {
   "key": "ZeeCreations/Kami-Garden-Menu-Editor-Releases@v0.2.0#5",
