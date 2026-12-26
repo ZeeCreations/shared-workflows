@@ -375,8 +375,9 @@ or choose a web host. Setup, the central publisher and the Registrar do it:
 - **Setup**: run the **Setup check** workflow here (`app`, `name`, `repo`, `platforms`). It fails unless a self-hosted
   runner serves that exact repo for each platform, the release route below is complete, and the program's card landed on
   the Master Board.
-- **Release route** (`scripts/setup-route.js`, part of the Setup check): the program is in the AI-Vault library; its
-  public repo exists and the publisher's App reaches it; its manifest names a web site in the shared Firebase project
+- **Release route** (`scripts/setup-route.js`, part of the Setup check): the program is in the AI-Vault library, with a
+  name, a kind, a version and a genre from `data/genres.json` (the release read-back refuses any other); its public repo
+  exists and the publisher's App reaches it; its manifest names a web site in the shared Firebase project
   (`web.firebase_site`, `web.firebase_project`) or says `web.kind: "self-hosted"`; and its workflows hold no secret that
   this repo already has (board, Firebase, signing, publishing, Vault, Notion, runners). It also fails when the build repo
   does not exist (Muse makes it, never Zee), and when a job asks for a runner label that no online runner has. A library
