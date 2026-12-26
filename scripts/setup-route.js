@@ -20,6 +20,7 @@
 "use strict";
 const { stageRepoOf } = require("./publisher");
 const { reach } = require("./app-check");
+const { loadGenres, checkGenre } = require("./public-registry");
 
 const VAULT = "arpeggi5150/AI-Vault";
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
@@ -204,6 +205,17 @@ function labelVerdict(files, runners) {
   return { ok: true, why: rows.length ? rows.map(([k, n]) => `[${k}]: ${n.join(", ")}`).join("; ") : "no fixed self-hosted labels to check" };
 }
 
+/**
+ * What the release read-back asks of the library entry (await-registration.js recordGap), asked before any build: a genre on
+ * the closed list, a name, a kind and a version. BackupPerfect 0.1.0 was public and registered, and its release run still
+ * failed on the genre (run 51854862054, Dec 26 2026). Pure.
+ */
+function entryVerdict(m, file, lists = loadGenres()) {
+  const g = checkGenre(m, lists), miss = ["name", "kind", "version"].filter((k) => !m[k]);
+  const bad = [g.ok ? "" : `${g.problem}${g.genre ? " (data/genres.json)" : ""}`, ...miss.map((k) => `no ${k}`)].filter(Boolean);
+  return bad.length ? { ok: false, why: `${file}: ${bad.join(", ")}` } : { ok: true, why: `${file}, genre ${g.genre}` };
+}
+
 /** Verdict on the web route, from the manifest. Pure. */
 function webVerdict(m) {
   const w = m.web || {};
@@ -239,7 +251,7 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
   const mr = await api(`${VAULT}/contents/${String(entry.manifest_path || "").split("/").map(encodeURIComponent).join("/")}`, env.VAULT_APP_TOKEN, true);
   try { m = JSON.parse(mr.body); } catch { /* below */ }
   if (!m) { add("library entry", { ok: false, why: `its manifest ${entry.manifest_path || "(none named)"} could not be read (HTTP ${mr.status})` }); return rows; }
-  add("library entry", { ok: true, why: entry.manifest_path });
+  add("library entry", entryVerdict(m, entry.manifest_path));
 
   // 2. Release route
   const pub = String(m.public_repo || ""), stage = stageRepoOf(m);
@@ -289,4 +301,4 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, twiceJobs, twiceVerdict, artifactJobs, artifactVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, twiceJobs, twiceVerdict, artifactJobs, artifactVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, entryVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

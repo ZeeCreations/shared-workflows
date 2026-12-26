@@ -1,9 +1,10 @@
 // Release, web and secret route of the Setup check.
 const test = require("node:test");
 const assert = require("node:assert");
-const { secretsIn, filesOf, secretVerdict, webVerdict, routeRows, FIREBASE_PROJECT } = require("../scripts/setup-route.js");
+const { secretsIn, filesOf, secretVerdict, entryVerdict, webVerdict, routeRows, FIREBASE_PROJECT } = require("../scripts/setup-route.js");
+const { recordGap } = require("../scripts/await-registration.js");
 
-const manifest = { id: "new-app", private_repo: "ZeeCreations/New-App", public_repo: "ZeeCreations/New-App-Releases", vault_path: "programs/new-app/", web: { firebase_site: "new-app-zee", firebase_project: FIREBASE_PROJECT } };
+const manifest = { id: "new-app", name: "New App", kind: "electron", version: "0.0.0", genre: "Utilities", private_repo: "ZeeCreations/New-App", public_repo: "ZeeCreations/New-App-Releases", vault_path: "programs/new-app/", web: { firebase_site: "new-app-zee", firebase_project: FIREBASE_PROJECT } };
 /** A stand-in GitHub. files: { name: text } of the build repo's workflows. */
 const gh = ({ m = manifest, files = {}, pub = { private: false }, listed = true } = {}) => async (url) => {
   const res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) });
@@ -138,4 +139,17 @@ test("no job may depend on GitHub's shared artifact storage", () => {
   const v = artifactVerdict([{ name: "b.yml", text }]); assert.equal(v.ok, false); assert.match(v.why, /artifact, in: next \(b\.yml\); add .* in: bad \(b\.yml\), mixed/); assert.equal(artifactVerdict([]).ok, true);
   const fs = require("node:fs"), dir = require("node:path").join(__dirname, "../.github/workflows");
   for (const f of fs.readdirSync(dir)) assert.deepEqual(artifactJobs(fs.readFileSync(`${dir}/${f}`, "utf8")), [], f);
+});
+test("a library entry the release read-back would refuse stops setup (BackupPerfect 0.1.0's genre)", async () => {
+  const bad = await run({ m: { ...manifest, genre: "Backup and archive" } });
+  assert.strictEqual(bad["library entry"].ok, false);
+  assert.match(bad["library entry"].why, /app-manifest\.json: genre "Backup and archive" is not on the closed list/);
+  assert.strictEqual(bad["release route"].ok, true); // the other rows are still looked at
+  assert.strictEqual((await run())["library entry"].ok, true);
+  // The same answer as the read-back itself, for every field it asks for.
+  const genres = require("../data/genres.json");
+  for (const change of [{}, { genre: "Backup and archive" }, { genre: "" }, { name: "" }, { kind: "" }, { version: "" }]) {
+    const m = { ...manifest, ...change };
+    assert.strictEqual(entryVerdict(m, "x").ok, recordGap({ genres }, { ...m, public: true, web_url: "https://x" }) === "", JSON.stringify(change));
+  }
 });
