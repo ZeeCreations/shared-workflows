@@ -7,7 +7,7 @@
 // Env: APP_TOKEN (App, ZeeCreations), VAULT_APP_TOKEN (App, AI-Vault).
 "use strict";
 const { reach } = require("./app-check");
-const { keptJobs, stubbornJobs, artifactJobs } = require("./setup-route");
+const { keptJobs, stubbornJobs, twiceJobs, artifactJobs } = require("./setup-route");
 
 /** Runs that wait ("pending") for an older run of the same workflow and branch, as [held, holder] pairs. Pure. */
 function heldRuns(pending, active) {
@@ -32,7 +32,7 @@ async function storageOf(gh, repo) {
 }
 
 async function scan(token, { reachFn = reach } = {}) {
-  const r = await reachFn(token), out = { read: 0, unread: [], kept: [], stubborn: [], held: [], quota: [], storage: [] };
+  const r = await reachFn(token), out = { read: 0, unread: [], kept: [], stubborn: [], twice: [], held: [], quota: [], storage: [] };
   if (!r.ok) throw new Error(`the App's repo list could not be read (${r.why})`);
   for (const repo of r.repos.filter((x) => !x.endsWith("-releases"))) {
     const list = await r.gh.request("GET", `/repos/${repo}/contents/.github/workflows`);
@@ -45,6 +45,7 @@ async function scan(token, { reachFn = reach } = {}) {
       const text = Buffer.from(x.json.content, "base64").toString("utf8");
       for (const job of keptJobs(text)) out.kept.push(`${repo}: ${job} (${f.name})`);
       for (const [job, kind] of artifactJobs(text)) out.quota.push(`${repo}: ${job} (${f.name}, ${kind})`);
+      for (const job of twiceJobs(text)) out.twice.push(`${repo}: ${job} (${f.name})`);
       for (const job of stubbornJobs(text)) out.stubborn.push(`${repo}: ${job} (${f.name})`);
     }
     const used = await storageOf(r.gh, repo); if (!used) whole = false; else if (used.count) out.storage.push([repo, used]);
@@ -57,9 +58,9 @@ async function scan(token, { reachFn = reach } = {}) {
 }
 
 async function main() {
-  let read = 0; const kept = [], unread = [], stubborn = [], held = [], quota = [], storage = [];
-  for (const t of [process.env.APP_TOKEN, process.env.VAULT_APP_TOKEN].filter(Boolean)) { const x = await scan(t); read += x.read; kept.push(...x.kept); unread.push(...x.unread); stubborn.push(...x.stubborn); held.push(...x.held); quota.push(...x.quota); storage.push(...x.storage); }
-  const lines = [`Read the workflows of ${read} repos.`, ...unread.map((r) => `NOT READ ${r}`), ...kept.map((k) => `KEPT ${k}`), ...stubborn.map((k) => `IGNORES CANCEL ${k}`), ...held.map((k) => `HELD ${k}`)];
+  let read = 0; const kept = [], unread = [], stubborn = [], twice = [], held = [], quota = [], storage = [];
+  for (const t of [process.env.APP_TOKEN, process.env.VAULT_APP_TOKEN].filter(Boolean)) { const x = await scan(t); read += x.read; kept.push(...x.kept); unread.push(...x.unread); stubborn.push(...x.stubborn); twice.push(...x.twice); held.push(...x.held); quota.push(...x.quota); storage.push(...x.storage); }
+  const lines = [`Read the workflows of ${read} repos.`, ...unread.map((r) => `NOT READ ${r}`), ...kept.map((k) => `KEPT ${k}`), ...stubborn.map((k) => `IGNORES CANCEL ${k}`), ...twice.map((k) => `WORKS TWICE ${k}`), ...held.map((k) => `HELD ${k}`)];
   const mb = (n) => `${(n / 1e6).toFixed(1)} MB`, priv = storage.filter(([, u]) => u.private);
   lines.push(...quota.map((k) => `STOPS WHEN STORAGE IS FULL ${k}`));
   lines.push(`Artifact storage in private repos: ${mb(priv.reduce((n, [, u]) => n + u.bytes, 0))} live`);
@@ -67,6 +68,7 @@ async function main() {
   if (!kept.length) lines.push("No job can read an earlier build's test results.");
   console.log(lines.join("\n"));
   if (process.env.GITHUB_STEP_SUMMARY) require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Kept workspaces\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`);
+  if (twice.length) console.log(`::warning title=Build once::${twice.length} build job(s) repeat on the merge what the pull request already did`);
   if (stubborn.length || held.length) console.log(`::warning title=Cancel::${stubborn.length} build job(s) ignore a cancel, ${held.length} run(s) wait for an older one`);
   if (kept.length || unread.length) console.log(`::warning title=Kept workspaces::${kept.length} job(s) could read an earlier build's test results, ${unread.length} repo(s) not read`);
 }

@@ -55,5 +55,5 @@ test("the org list names kept jobs and what it could not read", async () => {
     return { status: 200, json: f ? { content: Buffer.from(files[repo][f]).toString("base64") } : Object.keys(files[repo]).map((name) => ({ name })) };
   };
   const r = await scan("t", { reachFn: async () => ({ ok: true, repos: ["z/a", "z/b", "z/none", "z/shut", "z/a-releases"], gh: { request } }) });
-  assert.deepEqual(r, { read: 3, unread: ["z/shut"], kept: ["z/a: bad (ci.yml)"], stubborn: [], held: ["z/a: run 2 (Mac build, x) waits for run 1 since T"], quota: [], storage: [["z/a", { count: 2, bytes: 12, private: true, names: [["win", 12]] }]] });
+  assert.deepEqual(r, { read: 3, unread: ["z/shut"], kept: ["z/a: bad (ci.yml)"], stubborn: [], twice: [], held: ["z/a: run 2 (Mac build, x) waits for run 1 since T"], quota: [], storage: [["z/a", { count: 2, bytes: 12, private: true, names: [["win", 12]] }]] });
 });
