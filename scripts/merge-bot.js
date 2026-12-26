@@ -434,6 +434,25 @@ async function boardRead(id, { url, token, fetchFn = fetch }) {
   } catch (e) { return { ok: false, why: e.message }; }
 }
 
+/** Ask the board whether it holds this push: the same event sent again changes nothing, and the board answers "duplicate" with
+ *  the card and the time it first took it. Needs the push right only. It says nothing about a later push to the same card. */
+async function boardHolds(ev, { url, token, fetchFn = fetch }) {
+  try {
+    const r = await fetchFn(new URL("/api/v1/push", url).toString(), { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(ev), signal: AbortSignal.timeout(10000) });
+    const said = r.status === 200 ? await answerOf(r) : {};
+    if (said.status !== "duplicate" || said.project_id !== ev.target.project_id || !said.first_received_at) return { ok: false, why: `HTTP ${r.status}${said.status ? `, ${said.status}` : ""}` };
+    return { ok: true, card: said.project_id, at: said.first_received_at };
+  } catch (e) { return { ok: false, why: e.message }; }
+}
+
+/** The read-back of a push that landed, as one log line: the live card, or without the read right the board's own record. */
+async function boardReadBack(ev, opts) {
+  const live = await boardRead(ev.target.project_id, opts); if (live.ok) return readLine(live);
+  const held = await boardHolds(ev, opts);
+  if (!held.ok) return `${readLine(live)}; the board did not confirm the push either (${held.why})`;
+  return `Push confirmed by the board: ${held.card} took this event at ${held.at}. The live card's text was not read (${live.why})`;
+}
+
 /** One log line for a read-back. Pure. */
 function readLine(b) {
   if (!b.ok) return `Live card not read back: ${b.why}`;
@@ -489,4 +508,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
 
-module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush, boardRead, readLine, filesGate, docsOnly, pushGate };
+module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush, boardRead, boardHolds, boardReadBack, readLine, filesGate, docsOnly, pushGate };
