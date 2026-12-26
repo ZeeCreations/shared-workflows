@@ -31,10 +31,12 @@ async function storageOf(gh, repo) {
   return { count: live.length, bytes: live.reduce((n, a) => n + a.size_in_bytes, 0), private: info.json?.private !== false, names: [...by].sort((a, b) => b[1] - a[1]) };
 }
 
-async function scan(token, { reachFn = reach } = {}) {
+async function scan(token, { reachFn = reach, seen = new Set() } = {}) {
   const r = await reachFn(token), out = { read: 0, unread: [], kept: [], stubborn: [], twice: [], held: [], quota: [], storage: [] };
   if (!r.ok) throw new Error(`the App's repo list could not be read (${r.why})`);
   for (const repo of r.repos.filter((x) => !x.endsWith("-releases"))) {
+    if (seen.has(repo)) continue; // both tokens reach AI-Vault
+    seen.add(repo);
     const list = await r.gh.request("GET", `/repos/${repo}/contents/.github/workflows`);
     if (list.status === 404) { out.read++; continue; } // no workflows
     if (list.status !== 200) { out.unread.push(repo); continue; }
@@ -58,8 +60,8 @@ async function scan(token, { reachFn = reach } = {}) {
 }
 
 async function main() {
-  let read = 0; const kept = [], unread = [], stubborn = [], twice = [], held = [], quota = [], storage = [];
-  for (const t of [process.env.APP_TOKEN, process.env.VAULT_APP_TOKEN].filter(Boolean)) { const x = await scan(t); read += x.read; kept.push(...x.kept); unread.push(...x.unread); stubborn.push(...x.stubborn); twice.push(...x.twice); held.push(...x.held); quota.push(...x.quota); storage.push(...x.storage); }
+  let read = 0; const seen = new Set(), kept = [], unread = [], stubborn = [], twice = [], held = [], quota = [], storage = [];
+  for (const t of [process.env.APP_TOKEN, process.env.VAULT_APP_TOKEN].filter(Boolean)) { const x = await scan(t, { seen }); read += x.read; kept.push(...x.kept); unread.push(...x.unread); stubborn.push(...x.stubborn); twice.push(...x.twice); held.push(...x.held); quota.push(...x.quota); storage.push(...x.storage); }
   const lines = [`Read the workflows of ${read} repos.`, ...unread.map((r) => `NOT READ ${r}`), ...kept.map((k) => `KEPT ${k}`), ...stubborn.map((k) => `IGNORES CANCEL ${k}`), ...twice.map((k) => `WORKS TWICE ${k}`), ...held.map((k) => `HELD ${k}`)];
   const mb = (n) => `${(n / 1e6).toFixed(1)} MB`, priv = storage.filter(([, u]) => u.private);
   lines.push(...quota.map((k) => `STOPS WHEN STORAGE IS FULL ${k}`));

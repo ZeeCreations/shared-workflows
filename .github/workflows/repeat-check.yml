@@ -41,7 +41,7 @@ jobs:
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ steps.app-key.outputs.pem }}
-          owner: arpeggi5150
+          owner: ZeeCreations
           repositories: AI-Vault
           permission-actions: read
           permission-metadata: read

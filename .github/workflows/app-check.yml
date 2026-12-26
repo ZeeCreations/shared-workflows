@@ -40,13 +40,13 @@ jobs:
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ steps.app-key.outputs.pem }}
-          owner: arpeggi5150
+          owner: ZeeCreations
           repositories: AI-Vault
       - name: Sparse clone of AI-Vault programs/ (with the App token)
         env:
           TOKEN: ${{ steps.vault-token.outputs.token || steps.org-token.outputs.token }}
         run: |
-          git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${TOKEN}@github.com/arpeggi5150/AI-Vault.git" vault || { echo "::error::Could not read arpeggi5150/AI-Vault with the App: install the App on arpeggi5150 (Only select repositories: AI-Vault)."; exit 1; }
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${TOKEN}@github.com/ZeeCreations/AI-Vault.git" vault || { echo "::error::Could not read ZeeCreations/AI-Vault with the App: install the App on ZeeCreations (All repositories)."; exit 1; }
           git -C vault sparse-checkout set --no-cone '/programs/' '/games/**/app-manifest.json'
           git -C vault checkout
       - name: Check

@@ -125,7 +125,7 @@ jobs:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ steps.app-key.outputs.pem }}
           owner: ZeeCreations
-      - name: GitHub App token for AI-Vault (arpeggi5150)
+      - name: GitHub App token for AI-Vault
         id: vault-token
         if: ${{ env.HAS_APP == 'true' }}
         continue-on-error: true  # not installed there yet -> VAULT_TOKEN below; the App check says so
@@ -133,7 +133,7 @@ jobs:
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ steps.app-key.outputs.pem }}
-          owner: arpeggi5150
+          owner: ZeeCreations
           repositories: AI-Vault
       - name: Org secrets present
         id: org-secrets
@@ -149,7 +149,7 @@ jobs:
         env:
           VAULT_TOKEN: ${{ steps.vault-token.outputs.token || secrets.VAULT_TOKEN }}
         run: |
-          git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${VAULT_TOKEN}@github.com/arpeggi5150/AI-Vault.git" vault
+          git clone --depth 1 --filter=blob:none --no-checkout --single-branch "https://x-access-token:${VAULT_TOKEN}@github.com/ZeeCreations/AI-Vault.git" vault
           git -C vault sparse-checkout set --no-cone '/programs/' '/games/**/app-manifest.json'
           git -C vault checkout
       - name: GitHub App check (installed on every repo the pipeline needs; rate limit left)

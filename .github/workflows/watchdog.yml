@@ -42,7 +42,7 @@ jobs:
           owner: ZeeCreations
           permission-actions: read
           permission-metadata: read
-      # AI-Vault is in a personal account, so it needs its own token. Only its waiting releases are looked for.
+      # AI-Vault has its own token. Only its waiting releases are looked for.
       - name: App token that can only read AI-Vault's runs
         id: vault
         continue-on-error: true
@@ -50,7 +50,7 @@ jobs:
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ steps.app-key.outputs.pem }}
-          owner: arpeggi5150
+          owner: ZeeCreations
           repositories: AI-Vault
           permission-actions: read
           permission-metadata: read
