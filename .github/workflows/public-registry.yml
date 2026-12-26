@@ -388,6 +388,7 @@ jobs:
           [ -f registrar-report.json ] && { echo '### Registrar'; echo '```json'; cat registrar-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
       - name: Keep the reports
         if: ${{ always() }}
+        continue-on-error: true # full artifact storage never fails this run; the summary has the report too
         uses: actions/upload-artifact@v4
         with:
           name: registrar-reports-${{ github.run_id }}

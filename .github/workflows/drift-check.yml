@@ -39,6 +39,7 @@ jobs:
         run: node scripts/drift-check.js
       - name: Upload report
         if: always()
+        continue-on-error: true # full artifact storage never fails this run; the summary has the report too
         uses: actions/upload-artifact@v4
         with:
           name: drift-report-${{ github.run_number }}

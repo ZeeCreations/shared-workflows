@@ -14,6 +14,8 @@
 //   7. Cancel: no build machine job ignores a cancel (always() in its "if"), or a superseded run holds up the next one.
 //   8. Build labels: every label set its jobs ask for (e.g. sm-build) is held by an online runner that serves the repo,
 //      so no job waits for a label that somebody would have to add. Only when the caller could read the runner list.
+//   9. Artifact storage: no job hands a build over as an Actions artifact, and no artifact upload can fail a job. The
+//      storage is one small pot for all private repos, so one full pot would stop every program's release (Dec 26 2026).
 // Read-only. Never prints a token or a secret's value.
 "use strict";
 const { stageRepoOf } = require("./publisher");
@@ -108,6 +110,33 @@ function stubbornVerdict(files) {
   const bad = files.flatMap((f) => stubbornJobs(f.text).map((j) => `${j} (${f.name})`));
   if (bad.length) return { ok: false, why: `these jobs ignore a cancel and then hold up the next build: write !cancelled() instead of always() in the job's "if" in: ${bad.join(", ")}` };
   return { ok: true, why: files.length ? "every build machine job lets a cancel through" : "no workflows yet" };
+}
+
+/**
+ * Jobs of one workflow text that stop when GitHub's artifact storage is full: they download an artifact (a handover
+ * between jobs), or upload one in a step without `continue-on-error: true`. The storage is shared by all private repos
+ * (KiD17 run 51903243135, Dec 26 2026: "Artifact storage quota has been hit"). As [job, "download" | "upload"]. Pure.
+ */
+function artifactJobs(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), at = code.search(/^jobs:\s*$/m);
+  if (at < 0) return [];
+  return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1).flatMap((j) => {
+    const name = j.match(/^  ([\w-]+):/)[1], list = j.match(/^    steps:.*\n( +)- /m);
+    if (!list) return [];
+    const steps = j.slice(j.search(/^    steps:/m)).split(new RegExp(`^(?=${list[1]}- )`, "m")).slice(1);
+    if (steps.some((s) => /uses:\s*["']?actions\/download-artifact@/.test(s))) return [[name, "download"]];
+    const may = /^    continue-on-error:\s*true\b/m.test(j);
+    return !may && steps.some((s) => /uses:\s*["']?actions\/upload-artifact@/.test(s) && !/^\s*(?:- )?continue-on-error:\s*true\b/m.test(s)) ? [[name, "upload"]] : [];
+  });
+}
+/** Verdict on artifact storage. Pure. */
+function artifactVerdict(files) {
+  const all = files.flatMap((f) => artifactJobs(f.text).map(([j, kind]) => [`${j} (${f.name})`, kind])), of = (k) => all.filter((x) => x[1] === k).map((x) => x[0]);
+  const down = of("download"), up = of("upload"), why = [];
+  if (down.length) why.push(`hand builds over in the staged draft release, not as an Actions artifact, in: ${down.join(", ")}`);
+  if (up.length) why.push(`add "continue-on-error: true" to the upload-artifact step in: ${up.join(", ")}`);
+  if (why.length) return { ok: false, why: `full artifact storage would stop the job: ${why.join("; ")}` };
+  return { ok: true, why: files.length ? "full artifact storage stops no job" : "no workflows yet" };
 }
 
 /**
@@ -228,10 +257,11 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
     add("build disk", miss ? unread : diskVerdict(own));
     add("test results", miss ? unread : keptVerdict(own));
     add("cancel", miss ? unread : stubbornVerdict(own));
+    add("artifact storage", miss ? unread : artifactVerdict(own));
     add("Windows shell", miss ? unread : shellVerdict(own));
     if (runners) add("build labels", miss ? unread : labelVerdict(own, runners));
   }
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, artifactJobs, artifactVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
