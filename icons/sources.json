@@ -135,6 +135,12 @@
   "v": "5d7cc1911b50",
   "from": "DialogueEditor.exe"
  },
+ "kami-garden-editors-suite": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-editors-suite-v0.3.0#5",
+  "file": "kami-garden-editors-suite.png",
+  "v": "5d7cc1911b50",
+  "from": "EditorsSuite.exe"
+ },
  "kami-garden-inventory-equipment-editor": {
   "key": "ZeeCreations/Kami-Garden-Inventory-Equipment-Editor-Releases@v0.3.0#5",
   "file": "kami-garden-inventory-equipment-editor.png",
@@ -248,6 +254,12 @@
   "file": "kami-garden-level-select-editor.png",
   "v": "5d7cc1911b50",
   "from": "LevelSelectEditor.exe"
+ },
+ "kami-garden-viewers-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-viewers-editor-v0.1.0#5",
+  "file": "kami-garden-viewers-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "ViewersEditor.exe"
  },
  "solution-registry": {
   "key": "ZeeCreations/Solution-Registry-Releases@v0.2.0#5",
