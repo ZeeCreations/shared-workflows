@@ -195,6 +195,18 @@
   "v": "5d7cc1911b50",
   "from": "MenuEditor.exe"
  },
+ "kami-garden-mini-apps-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mini-apps-editor-v0.1.0#5",
+  "file": "kami-garden-mini-apps-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "MiniAppsEditor.exe"
+ },
+ "kami-garden-mini-game-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mini-game-editor-v0.1.0#5",
+  "file": "kami-garden-mini-game-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "MiniGameEditor.exe"
+ },
  "kami-garden-monster-animal-viewer": {
   "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-monster-animal-viewer-v0.1.0#5",
   "file": "kami-garden-monster-animal-viewer.png",
@@ -218,6 +230,12 @@
   "file": "kami-garden-npc-enemy-animal-editor.png",
   "v": "5d7cc1911b50",
   "from": "NpcEnemyAnimalEditor.exe"
+ },
+ "kami-garden-plugin-manager": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-plugin-manager-v0.1.0#5",
+  "file": "kami-garden-plugin-manager.png",
+  "v": "5d7cc1911b50",
+  "from": "PluginManager.exe"
  },
  "kami-garden-ship-builder": {
   "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-ship-builder-v0.1.0#5",
