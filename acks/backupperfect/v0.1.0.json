@@ -1,0 +1,10 @@
+{
+ "app": "backupperfect",
+ "tag": "v0.1.0",
+ "version": "0.1.0",
+ "result": "already-registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51943425780",
+ "at": "2026-12-26T11:54:57.841Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
