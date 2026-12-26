@@ -189,6 +189,7 @@ jobs:
           # Gates (Zee hard rule, Dec 24 2026): runner scope of each app's build repo, and the Master Board push
           RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}
+          ORG_APP_TOKEN: ${{ steps.org-token.outputs.token }}  # reads an app's workflow: which platforms it builds on
           VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
           MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
         run: node scripts/registrar.js

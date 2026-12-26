@@ -109,7 +109,9 @@ building", so Kami was never registered (Projects row stuck at 1.2.164, Apps row
 
 **`built_on`** (optional, manifest): the registrar asks that a self-hosted runner is there for every platform a release has
 files for. A Mac file that a Windows computer makes says so with `"built_on": { "macos": "windows" }`; then the Windows
-runner is the one that is checked. Without it, a Mac file needs a Mac runner.
+runner is the one that is checked. Without it, a Mac file needs a Mac runner, unless
+the app's own release workflow has no Mac job and names its Mac files in a job on another system (`scripts/build-platforms.js`).
+When that can't be told, the check fails.
 
 An app is **source-versioned** when its manifest's `release.tag_prefix` is set and is not plain `v`. For those:
 

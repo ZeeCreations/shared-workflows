@@ -10,11 +10,15 @@
 //      GitHub refuses both = unverified = fail.
 //      A Mac file can come from a Windows computer (Godot exports Kami Garden's Mac zip on R7; AI-Vault has no Mac
 //      runner). The manifest then says so, "built_on": { "macos": "windows" }, and the computer that really builds that
-//      file is the one that must be proven. Nothing else is let through: no entry, or an unknown one = its own platform.
+//      file is the one that must be proven. No entry, or an unknown one = its own platform.
+//      Without an entry, for every app (Zee, Dec 25 2026): a platform the app ships for but has no runner on is looked up in
+//      its own release workflow. No job there, and those files visibly made on another platform: that platform needs the
+//      runner instead. When the workflow has a job there, can't be read or doesn't say, the gate fails (build-platforms.js).
 //   2. Master Board push, AFTER the read-back passed: one schema-1.0 "work" event for the registration, pushed to the
 //      board (merge-bot's boardPush and board target). Only HTTP 200/201 counts; no target, no MASTER_BOARD_TOKEN, a
 //      refusal or no answer = fail.
 // Pure apart from the fetch calls passed in. Never prints a token.
+const { builtElsewhere, readWorkflows } = require("./build-platforms");
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const ORG = "ZeeCreations";
 
@@ -91,7 +95,7 @@ async function proveByJobs(repo, platforms, { fetchFn, token, now = Date.now() }
  * deps: { platforms (default ["windows"]), fetchFn, env, now, cache } (env: RUNNERS_TOKEN, VAULT_APP_TOKEN, VAULT_TOKEN;
  * cache: a Map shared by one run, so 46 programs of one repo ask GitHub once).
  */
-async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = process.env, now = Date.now(), cache = new Map() } = {}) {
+async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = process.env, now = Date.now(), cache = new Map(), built = true } = {}) {
   const repo = buildRepoOf(m);
   if (!repo) return { ok: false, repo: "", why: "the manifest names no build repo (private_repo), so its runner scope cannot be checked" };
   const org = repo.split("/")[0].toLowerCase() === ORG.toLowerCase(), scope = org ? "org" : "repo";
@@ -136,8 +140,27 @@ async function runnerScope(m, { platforms = ["windows"], fetchFn = fetch, env = 
       out[p] = x ? { ok: true, why: `${LABEL[p]}: ${x.name} ${x.now ? "is running a job of this repo now" : `finished a job of this repo at ${new Date(x.at).toISOString()}`}` } : { ok: false, why: `${LABEL[p]}: no self-hosted runner took a job of ${repo} in the last 24 hours` };
     }
   }
+  // Shipped for a platform without a runner: does the app's own workflow build there at all?
+  for (const p of built ? want.filter((x) => !out[x].ok) : []) {
+    const files = await workflowsOf(repo, { fetchFn, env, cache, org });
+    const b = files.why ? { ok: false, why: `can't tell where it is built: ${repo}'s workflows could not be read (${files.why})` } : builtElsewhere(files.list, { id: m.id, publicRepo: m.public_repo }, p);
+    if (!b.ok) { out[p] = { ok: false, why: `${out[p].why} (${b.why})` }; continue; }
+    const other = await runnerScope(m, { platforms: b.on, fetchFn, env, now, cache, built: false });
+    out[p] = { ok: other.ok, why: other.ok ? b.why : `${b.why}, but ${other.why}` };
+  }
   const ok = want.every((p) => out[p].ok);
   return { ok, repo, scope, platforms: out, runners: list.runners || null, total: st.total, online: st.online, idle: st.idle, names: st.names, why: want.map((p) => out[p].why).join("; ") };
+}
+
+/** A repo's workflow files, read once per run. → { list } or { why } */
+async function workflowsOf(repo, { fetchFn, env, cache, org }) {
+  const key = `workflows ${repo}`;
+  if (!cache.has(key)) {
+    let got = { why: "no token" };
+    for (const token of [...new Set((org ? [env.ORG_APP_TOKEN] : [env.VAULT_APP_TOKEN, env.VAULT_TOKEN]).filter(Boolean))]) { try { got = { list: await readWorkflows(repo, { fetchFn, token }) }; break; } catch (e) { got = { why: e.message }; } }
+    cache.set(key, got);
+  }
+  return cache.get(key);
 }
 
 /**
