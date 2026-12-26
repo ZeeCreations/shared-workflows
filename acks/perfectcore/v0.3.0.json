@@ -1,0 +1,12 @@
+{
+ "app": "perfectcore",
+ "tag": "v0.3.0",
+ "version": "0.3.0",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/51914393788",
+ "at": "2026-12-26T07:18:44.340Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "v0.3.0"
+ ]
+}
