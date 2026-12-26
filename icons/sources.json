@@ -159,6 +159,12 @@
   "v": "5d7cc1911b50",
   "from": "KartVehicleEditor.exe"
  },
+ "kami-garden-loot-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-loot-editor-v0.1.0#5",
+  "file": "kami-garden-loot-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "LootEditor.exe"
+ },
  "kami-garden-menu-editor": {
   "key": "ZeeCreations/Kami-Garden-Menu-Editor-Releases@v0.2.0#5",
   "file": "kami-garden-menu-editor.png",
