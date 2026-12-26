@@ -96,10 +96,10 @@
   "from": "PatchPerfect-0.3.1-win-x64.exe"
  },
  "gearperfect": {
-  "key": "ZeeCreations/GearPerfect-Releases@v0.2.0#5",
+  "key": "ZeeCreations/GearPerfect-Releases@v0.3.0#5",
   "file": "gearperfect.png",
   "v": "2f8d77e3128e",
-  "from": "GearPerfect-0.2.0-win-x64.exe"
+  "from": "GearPerfect-0.3.0-win-x64.exe"
  },
  "printperfect": {
   "key": "ZeeCreations/PrintPerfect-Releases@v0.2.0#5",
