@@ -23,13 +23,14 @@
 //      BRANCH (default "registry").
 const fs = require("fs");
 const { WIN_ZIP } = require("./manifest-downloads");
+const { wiringProblems } = require("./overseer-wiring");
 const path = require("path");
 
 const SCHEMA = "zee-public-registry/1";
 // Registry redesign (issue #55, Zee lock Dec 22 2026, "100x rule"): this ONE file holds everything every reader needs,
 // so no reader ever opens a manifest or calls the GitHub API per app. Schema stays major 1 (old readers keep working:
 // every new field is additive); SCHEMA_VERSION says which fields exist. Readers refuse an unknown MAJOR.
-const SCHEMA_VERSION = "1.1.0";
+const SCHEMA_VERSION = "1.2.0"; // 1.2: manifest.overseer (scripts/overseer-wiring.js)
 // Card fields baked for apps whose builds are NOT public (no description, install details or repo names).
 const PRIVATE_CARD = ["name", "kind", "version", "genre", "platforms", "status"];
 const crypto = require("crypto");
@@ -90,7 +91,7 @@ function fingerprintOf(doc) {
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const ID_RE = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
 const PUBLIC_FIELDS = ["id", "name", "kind", "version", "description", "genre", "tags", "platforms", "status", "protocol", "public_repo",
-  "install", "launch", "entry", "exe", "update", "requires", "release", "data_dirs", "downloads", "checksums", "aliases", "theme", "exception", "registered"];
+  "install", "launch", "entry", "exe", "update", "requires", "release", "data_dirs", "downloads", "checksums", "aliases", "theme", "exception", "registered", "overseer"];
 const SKIP_ASSET = /^f-[0-9a-f]{64}$/; // delta blobs: named in the update feed, fetched by URL (download_base + name)
 
 /** A manifest cut down to its public fields. Pure. */
@@ -149,6 +150,8 @@ async function build({ registry, readManifest, releases, iconUrl = () => null, n
       continue;
     }
     const entry = { id, public: true, ...where, manifest: publicManifest({ ...m, id }), release: null };
+    const wiring = m.overseer === undefined ? [] : wiringProblems(m.overseer);
+    if (wiring.length) { delete entry.manifest.overseer; entry.wiring_problem = wiring[0]; problems.push(`${id}: its overseer wiring is left out: ${wiring.join("; ")}`); }
     try {
       const rl = await releases(pub);
       const prefix = m.release?.tag_prefix ? String(m.release.tag_prefix) : "";
