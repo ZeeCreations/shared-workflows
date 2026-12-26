@@ -101,12 +101,6 @@
   "v": "2f8d77e3128e",
   "from": "GearPerfect-0.3.0-win-x64.exe"
  },
- "printperfect": {
-  "key": "ZeeCreations/PrintPerfect-Releases@v0.2.0#5",
-  "file": "printperfect.png",
-  "v": "91e19f1a9bea",
-  "from": "PrintPerfect-0.2.0-win-x64.exe"
- },
  "perfectcore": {
   "key": "ZeeCreations/PerfectCore-Releases@v0.1.0#5",
   "note": "no icon inside its release v0.1.0"
@@ -206,6 +200,12 @@
   "file": "kami-garden-music-editor.png",
   "v": "5d7cc1911b50",
   "from": "MusicEditor.exe"
+ },
+ "kami-garden-nature-designer": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-nature-designer-v0.1.0#5",
+  "file": "kami-garden-nature-designer.png",
+  "v": "5d7cc1911b50",
+  "from": "NatureDesigner.exe"
  },
  "kami-garden-npc-enemy-animal-editor": {
   "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-npc-enemy-animal-editor-v0.1.0#5",
