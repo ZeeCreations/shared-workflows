@@ -46,6 +46,32 @@ function find(root, now, rules = RULES) {
   return out;
 }
 
+// Built files of programs whose turn is over. A checkout empties these at that program's next job anyway; until then they
+// only fill the disk (Dec 25 2026: the Mac went from 54 to 34 GB free in a day). A runner does one job at a time, so in its
+// own work folder only this job's program can be busy.
+const BUILT = new Set(["dist", "dist-next", "release", "out"]), DAY = 24 * HOUR;
+const LEAVE = [/^C:\\actions-runner-3\\/i]; // on DESKTOP-ILE9VD2, not checked for unsaved work
+const git = (dir, args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60e3, maxBuffer: 1 << 26 });
+
+/** Built folders that git ignores, in the checkouts of other programs, untouched for a day. No git: none. */
+function builtFolders(workspace, now) {
+  if (!workspace || LEAVE.some((r) => r.test(`${workspace}${path.sep}`))) return [];
+  const work = path.dirname(workspace), out = [];
+  for (const n of fs.readdirSync(work)) {
+    const repo = path.join(work, n, n); // the runner's own layout: _work/<repo>/<repo>
+    if (n === path.basename(workspace) || !fs.existsSync(path.join(repo, ".git"))) continue;
+    let ignored = ""; try { ignored = git(repo, ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]); } catch { continue; }
+    for (const rel of ignored.split("\0").filter((x) => x.endsWith("/") && BUILT.has(path.posix.basename(x)))) {
+      const dir = path.join(repo, rel);
+      try {
+        const all = [fs.lstatSync(dir), ...fs.readdirSync(dir).map((x) => fs.lstatSync(path.join(dir, x)))];
+        if (all[0].isDirectory() && now - Math.max(...all.map((s) => Math.max(s.mtimeMs, s.ctimeMs))) > DAY) out.push(dir);
+      } catch { /* gone */ }
+    }
+  }
+  return out;
+}
+
 /** Size of a folder, until the time is up. */
 function sizeOf(dir, until) {
   let sum = 0; const todo = [dir];
@@ -80,6 +106,11 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
     if (f.keep || !clean) { kept++; log(`${f.keep ? "left" : "could go"}: ${f.dir}${f.keep ? ` (${f.keep})` : ""}, made by ${f.rule.by}`); continue; }
     try { fs.rmSync(f.dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); removed++; log(`removed: ${f.dir}, made by ${f.rule.by}`); }
     catch (e) { kept++; log(`left: ${f.dir} (${e.code || e.message})`); }
+  }
+  const room = (Number(env["INPUT_ROOM-GB"]) || 60) * 1e9;
+  if (free(disk) < room) for (const dir of builtFolders(env.RUNNER_WORKSPACE, now)) {
+    if (!clean) { log(`could go: ${dir}, built files older than a day`); continue; }
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); removed++; log(`removed: ${dir}, built files older than a day`); } catch (e) { log(`left: ${dir} (${e.code || e.message})`); }
   }
   if (!clean) biggest([...roots, ...(env.RUNNER_WORKSPACE ? [path.dirname(env.RUNNER_WORKSPACE)] : [])], log);
   const after = free(disk);
