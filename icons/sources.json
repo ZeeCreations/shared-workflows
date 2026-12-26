@@ -139,6 +139,12 @@
   "v": "5d7cc1911b50",
   "from": "KamiKomeEditor.exe"
  },
+ "kami-garden-kami-raising-editor": {
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-kami-raising-editor-v0.1.0#5",
+  "file": "kami-garden-kami-raising-editor.png",
+  "v": "5d7cc1911b50",
+  "from": "KamiRaisingEditor.exe"
+ },
  "kami-garden-menu-editor": {
   "key": "ZeeCreations/Kami-Garden-Menu-Editor-Releases@v0.2.0#5",
   "file": "kami-garden-menu-editor.png",
@@ -176,10 +182,10 @@
   "from": "Master-Board-0.4.1-Setup.exe"
  },
  "syncperfect": {
-  "key": "ZeeCreations/SyncPerfect-Releases@v0.1.0#5",
+  "key": "ZeeCreations/SyncPerfect-Releases@v0.1.1#5",
   "file": "syncperfect.png",
   "v": "820f4606ee04",
-  "from": "SyncPerfect-0.1.0-win-x64.exe"
+  "from": "SyncPerfect-0.1.1-win-x64.exe"
  },
  "peopledex": {
   "key": "ZeeCreations/PeopleDex-Releases@v0.1.1#5",
