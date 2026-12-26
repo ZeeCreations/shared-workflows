@@ -34,6 +34,10 @@ test("a link is never followed", { skip: process.platform === "win32" }, () => {
 test("report mode removes nothing", () => {
   const m = machine(); m.put("wah-upd-abc123", "install/a"); assert.equal(m.go({}, { INPUT_MODE: "report" }).removed, 0); assert.ok(m.has("wah-upd-abc123/install/a"));
 });
+test("report mode also lists the build caches, and removes nothing there", () => {
+  const m = machine(), c = machine(); c.put("electron", "a.zip"); const caches = [path.join(c.root, "electron"), path.join(c.root, "none")];
+  m.go({ caches }, { INPUT_MODE: "report" }); assert.ok(m.said.some((x) => x.endsWith(caches[0]))); assert.ok(!m.said.some((x) => x.endsWith("none"))); assert.ok(c.has("electron/a.zip"));
+});
 test("a low disk warns, and disk-alert can read the report", () => {
   const m = machine(); m.go({ free: () => 2e8 }); assert.ok(m.said.some((s) => s.startsWith("::warning")));
   const p = parse(`2026-12-25T00:00:00Z ${m.said.find((s) => s.startsWith("MACHINE-CARE"))}\n`); assert.deepEqual([p.machine, p.free_gb, p.low], ["PC-1", 0.2, true]);
