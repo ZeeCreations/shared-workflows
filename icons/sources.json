@@ -340,10 +340,10 @@
   "from": "Business-Manager-0.3.1-win-x64.exe"
  },
  "backupperfect": {
-  "key": "ZeeCreations/BackupPerfect-Releases@v0.1.0#5",
+  "key": "ZeeCreations/BackupPerfect-Releases@v0.1.1#5",
   "file": "backupperfect.png",
   "v": "a1fcdc123abb",
-  "from": "BackupPerfect-0.1.0-win-x64.exe"
+  "from": "BackupPerfect-0.1.1-win-x64.exe"
  },
  "school-of-life": {
   "key": "ZeeCreations/SchoolOfLife-Releases@v0.2.0#5",
