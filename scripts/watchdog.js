@@ -44,6 +44,15 @@ const waitsFor = (job, home = "") => {
   if (named) return named[1] || home;
   return (job.steps || []).some((s) => s.status === "in_progress" && /^wait for the central publisher\b/i.test(s.name || "")) ? home : "";
 };
+/** What one live run waits for the Registrar with: [{ app, since }]. Besides the waiting jobs above: a finished stage
+ *  (its step that uploads stage-ready.json passed) while the job that waits for the publisher has no computer yet. That
+ *  job has no steps to read, and Vigil 0.6.9 sat staged for four hours behind the Mac's line (Dec 26 2026). */
+function owedBy(run, jobs, home = "") {
+  const owed = jobs.map((j) => ({ app: waitsFor(j, home), since: j.created_at || run.created_at })).filter((o) => o.app);
+  if (owed.length || !home || run.event === "pull_request" || !jobs.some((j) => j.status === "queued")) return owed;
+  const done = jobs.flatMap((j) => j.steps || []).filter((s) => s.conclusion === "success" && /\bstage-ready\b/i.test(s.name || "") && s.completed_at).map((s) => s.completed_at).sort();
+  return done.length ? [{ app: home, since: done[done.length - 1] }] : [];
+}
 /** Public registry → Map(build repo → app id), by the <repo>-Releases name. A repo that builds several apps is left out. */
 function homes(doc) {
   const m = new Map();
@@ -75,7 +84,7 @@ async function waitingIn({ gh, name, home = "", branch = "" }) {
   const runs = new Map(); const owed = [];
   const get = async (path) => { const r = await gh.request("GET", `/repos/${name}/actions/${path}`); if (r.status !== 200) throw new Error(`${name}: ${path.split("?")[0]} could not be read: HTTP ${r.status}`); return r.json; };
   for (const st of ["in_progress", "queued"]) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) if (!branch || r.head_branch === branch) runs.set(r.id, r);
-  for (const run of runs.values()) for (const j of (await get(`runs/${run.id}/jobs?per_page=100`)).jobs) { const app = waitsFor(j, home); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
+  for (const run of runs.values()) owed.push(...owedBy(run, (await get(`runs/${run.id}/jobs?per_page=100`)).jobs, home));
   return owed;
 }
 const mins = (ms) => `${Math.max(0, Math.round(ms / MIN))} min`;
@@ -102,7 +111,7 @@ async function scan({ gh, now = Date.now(), log = console.log, home = new Map() 
         past.set(run.workflow_id, history(jobs));
       }
       for (const j of jr.json.jobs) if (j.status === "in_progress" && j.runner_name && (j.labels || []).includes("self-hosted")) { const s = (j.steps || []).find((x) => x.status === "in_progress"); busy.push({ runner: j.runner_name, repo: name, run: run.name, step: s ? s.name : j.name, ms: now - Date.parse(j.started_at), url: j.html_url }); }
-      for (const j of jr.json.jobs) { const app = waitsFor(j, home.get(name.toLowerCase())); if (app) owed.push({ app, since: j.created_at || run.created_at }); }
+      owed.push(...owedBy(run, jr.json.jobs, home.get(name.toLowerCase())));
       found.push(...look({ repo: name, run, jobs: jr.json.jobs, now, usual: past.get(run.workflow_id) || (() => null) }));
     }
   }
@@ -163,4 +172,4 @@ async function main({ e = process.env, look1 = once, look2 = quick, first = macF
   if (!good) throw last;
 }
 if (require.main === module) main().catch((e) => { console.error(`watchdog: ${e.message}`); process.exit(1); });
-module.exports = { main, homes, look, history, limitFor, scan, report, waitsFor, waitingIn, startRegistrar, TITLE };
+module.exports = { main, homes, look, history, limitFor, scan, report, waitsFor, owedBy, waitingIn, startRegistrar, TITLE };
