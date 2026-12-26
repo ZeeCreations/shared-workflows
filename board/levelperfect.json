@@ -1,9 +1,9 @@
 {
  "app": "levelperfect",
- "version": "0.2.0",
- "tag": "v0.2.0",
+ "version": "0.2.1",
+ "tag": "v0.2.1",
  "ok": true,
- "why": "Master Board push landed (HTTP 201)",
- "at": "2026-12-25T19:36:32.964Z",
- "run": "51836722013"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-26T21:29:29.756Z",
+ "run": "52010599821"
 }
