@@ -1,6 +1,6 @@
 "use strict";
 const { test } = require("node:test"); const assert = require("node:assert"); const fs = require("node:fs"); const os = require("node:os"); const path = require("node:path"); const crypto = require("node:crypto");
-const { plan, untouched, doPlan, doKeep, doUse, draftTag } = require("../scripts/tested-build.js"); const { repeats } = require("../scripts/repeat-check.js");
+const { plan, untouched, doPlan, doKeep, doUse, draftTag, PATIENT } = require("../scripts/tested-build.js"); const { repeats } = require("../scripts/repeat-check.js");
 const TREE = "a".repeat(40), OTHER = "b".repeat(40), sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
 /** A small GitHub: releases with assets, one commit, one compare. */
@@ -82,4 +82,10 @@ test("setup check: a job that runs for the pull request and again for the merge 
   const text = `on:\n  push:\n  pull_request:\njobs:\n${job("mac")}${job("once", "${{ !contains(needs.plan.outputs.skip, ',mac,') }}")}${job("stage", "needs.plan.outputs.publish == 'true'")}`;
   assert.deepStrictEqual(twiceJobs(text), ["mac"]); assert.match(twiceVerdict([{ name: "b.yml", text }]).why, /mac \(b\.yml\)/);
   assert.deepStrictEqual(twiceJobs(text.replace("  push:\n", "")), []);
+});
+
+test("a connection that is gone for some minutes is waited out", async () => {
+  const { client } = require("../scripts/gh-api.js"); let t = 0;
+  const gh = client("x", { backoffMs: PATIENT, log: () => {}, sleep: async (ms) => { t += ms; }, fetch: async () => { if (t < 4 * 60000) throw new Error("fetch failed"); return { ok: true, status: 200, headers: new Map(), text: async () => "[]" }; } });
+  assert.strictEqual((await gh.all("/repos/o/r/releases")).status, 200); assert.ok(t >= 4 * 60000);
 });
