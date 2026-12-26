@@ -14,7 +14,8 @@
 # runner labels; default R7-WIN11), version_file (package.json | VERSION), releases_repo (default: host.config.json
 # releasesRepo / publicRepo of the caller).
 # Reads the caller's files through the API at the pushed commit: no checkout, nothing left in the caller's workspace.
-# Outputs: publish ("true" / "false"), version, reason.
+# Outputs: publish ("true" / "false"), version, reason, and for "Build once" (README): candidate ("true" on a pull request whose
+# version is not public yet, so its build may be the one released), skip and reuse (lists such as ",mac,web,").
 name: Plan publish
 on:
   workflow_call:
@@ -50,8 +51,14 @@ on:
         value: ${{ jobs.plan.outputs.version }}
       reason:
         value: ${{ jobs.plan.outputs.reason }}
-permissions:
-  contents: read
+      candidate:
+        value: ${{ jobs.plan.outputs.candidate }}
+      skip:
+        value: ${{ jobs.plan.outputs.skip }}
+      reuse:
+        value: ${{ jobs.plan.outputs.reuse }}
+# No permissions here: the caller's plan job decides. With contents: write it also sees the kept builds (they are drafts); with
+# contents: read, as before "Build once", it can only leave out what a change can't affect.
 jobs:
   plan:
     # This job only asks GitHub, so it never takes the one Mac: a Mac build that planned there waited in the Mac's line twice
@@ -61,6 +68,9 @@ jobs:
       publish: ${{ steps.p.outputs.publish }}
       version: ${{ steps.p.outputs.version }}
       reason: ${{ steps.p.outputs.reason }}
+      candidate: ${{ steps.p.outputs.candidate }}
+      skip: ${{ steps.once.outputs.skip }}
+      reuse: ${{ steps.once.outputs.reuse }}
     steps:
       - id: p
         uses: actions/github-script@v7
@@ -85,8 +95,11 @@ jobs:
             const asset = process.env.ASSET_NAME.replace(/\{version\}/g, version);
             const url = `https://github.com/${releasesRepo}/releases/download/v${version}/${asset}`;
             const ev = context.eventName, mainPush = ev === "push" && context.ref === "refs/heads/main";
-            let publish = false, reason;
-            if (ev === "pull_request") reason = "pull requests never publish";
+            let publish = false, candidate = false, reason;
+            if (ev === "pull_request") {
+              reason = "pull requests never publish";
+              try { candidate = (await fetch(url, { method: "HEAD", redirect: "manual" })).status === 404; } catch (e) { /* not known: its files are not kept */ }
+            }
             else if (process.env.MANUAL === "true") { publish = true; reason = "manual run with publish ticked"; }
             else if (mainPush) {
               let code = 0;
@@ -95,5 +108,10 @@ jobs:
               else if (code === 302 || code === 200) reason = `v${version} ${asset} is already published`;
               else { publish = true; reason = `could not tell whether v${version} is published (HTTP ${code}); publishing (the publish step skips what is there)`; core.warning(reason); }
             } else reason = `${ev} on ${context.ref}: only a merge to main publishes`;
-            core.setOutput("publish", String(publish)); core.setOutput("version", version); core.setOutput("reason", reason);
+            core.setOutput("publish", String(publish)); core.setOutput("version", version); core.setOutput("reason", reason); core.setOutput("candidate", String(candidate));
             core.notice(`v${version}: publish=${publish} (${reason})`, { title: "plan publish" });
+      # What this run can leave out. It never fails the plan: when something can't be read, nothing is left out.
+      - id: once
+        continue-on-error: true
+        uses: ZeeCreations/shared-workflows/.github/actions/tested-build@main
+        with: { mode: plan, publish: "${{ steps.p.outputs.publish }}" }
