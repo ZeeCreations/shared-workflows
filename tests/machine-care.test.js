@@ -53,3 +53,17 @@ test("one issue: opened, changed in place, closed", async () => {
   assert.equal(await tell({ ...a, lines: ["- low"] }), "opened"); assert.equal(calls[1][1].assignees, undefined);
   open = [{ title: TITLE, number: 4 }]; assert.equal(await tell({ ...a, lines: ["- low"] }), "same"); assert.equal(await tell({ ...a, lines: [] }), "closed"); assert.equal(calls.at(-1)[1].state, "closed");
 });
+test("below 60 GB, day-old built files of other programs go; sources, tracked files and this job's program stay", () => {
+  const { execFileSync } = require("node:child_process"), m = machine(), DAY = 25 * 3600e3;
+  for (const n of ["App", "Busy"]) {
+    m.put(`${n}/${n}`, "dist/a", "node_modules/a", "src/a", "apps/x/out/a", "release/notes.md"); m.put(`${n}/${n}`, ".gitignore");
+    const repo = path.join(m.root, n, n); fs.writeFileSync(path.join(repo, ".gitignore"), "dist/\nout/\nnode_modules/\n");
+    execFileSync("git", ["-C", repo, "init", "-q"]); execFileSync("git", ["-C", repo, "add", "src", "release"]);
+  }
+  const env = { RUNNER_WORKSPACE: path.join(m.root, "Busy") }, later = Date.now() + DAY;
+  assert.equal(m.go({ now: later, free: () => 80e9 }, env).removed, 0); assert.equal(m.go({}, env).removed, 0, "younger than a day");
+  assert.equal(m.go({ now: later }, { ...env, INPUT_MODE: "report" }).removed, 0);
+  assert.equal(m.go({ now: later }, env).removed, 2);
+  for (const n of ["dist", "apps/x/out"]) { assert.ok(!m.has(`App/App/${n}`), n); assert.ok(m.has(`Busy/Busy/${n}/a`), n); }
+  for (const n of ["node_modules/a", "src/a", "release/notes.md"]) assert.ok(m.has(`App/App/${n}`), n);
+});

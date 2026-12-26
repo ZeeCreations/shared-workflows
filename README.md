@@ -287,7 +287,7 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
   when R7 is quieter. The gate stays: without a green run nothing is released.
 - **`machine-care`** — nobody clears a build machine's disk by hand (Zee, Dec 24 2026). `job-temp` starts it: it removes
   the folders of known tests from the system temp folder (name and contents must match `rules.js`, and nothing in them
-  changed for 7 hours) and warns when less than 15 GB is free. `machine-care.yml` in Batcave-Security-AI also runs it
+  changed for 7 hours) and warns when less than 15 GB is free. Below 60 GB it also removes other programs' day-old built files. `machine-care.yml` in Batcave-Security-AI also runs it
   every 6 hours, because this public repo may not use the build machines. `disk-alert.yml` here reads those reports and
   keeps one issue, "Build machines: low disk space". That issue is work for Claude, never a Needs You item.
 - **`windows-tools`** — Git Bash and the GitHub CLI on any Windows runner, so a job can run on whichever PC is free

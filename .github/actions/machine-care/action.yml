@@ -5,7 +5,9 @@
 # runs it every 6 hours, and disk-alert.yml here reads those reports.
 #
 # What may be removed is fixed in rules.js: only a folder whose name AND contents are those of a known test, and only
-# when nothing in it changed for 7 hours (a job lasts 6 at most). Everything else stays.
+# when nothing in it changed for 7 hours (a job lasts 6 at most). With less than 60 GB free, built files (dist, dist-next,
+# release, out) that git ignores and nobody touched for a day also go, from other programs' checkouts in this runner's
+# work folder; that program's next checkout would empty them anyway. Everything else stays.
 # A JavaScript action on purpose: the runner brings its own Node, so it needs no setup-node, Git Bash or PowerShell file.
 # It never fails a job.
 name: machine-care
@@ -13,6 +15,7 @@ description: Removes known test leftovers from this build machine and reports it
 inputs:
   mode: { description: "clean, or report (removes nothing and lists what is there)", required: false, default: clean }
   low-gb: { description: "Below this many GB free the machine counts as low", required: false, default: "15" }
+  room-gb: { description: "Below this many GB free, built files of other programs that are older than a day go too", required: false, default: "60" }
 outputs:
   free-gb: { description: "GB free afterwards" }
 runs:
