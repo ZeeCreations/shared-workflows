@@ -1,0 +1,20 @@
+# hand-over — hands ONE platform's finished build to the central publisher (README, "Windows never waits for the Mac").
+# Last step of each platform's release job, after every test. Each platform has its own staging draft in the program's own
+# repo, v<version>-windows or v<version>-mac. Whichever is ready first makes the version public; the other one joins it.
+# On the runner's own Node, so nothing needs installing. The job needs permissions: contents: write.
+name: hand-over
+description: Hand one platform's build to the central publisher, without waiting for the other platform
+inputs:
+  platform: { description: "windows | mac", required: true }
+  version: { description: "Such as 1.2.3", required: true }
+  dir: { description: "Folder with exactly the files to publish. Empty: they are in the draft already (tested-build, mode use)", required: false, default: "" }
+  sign: { description: "The update lists to sign, separated by commas", required: false, default: "" }
+  web: { description: "The web page's zip in dir, if there is one. The page is put online with this platform's build", required: false, default: "" }
+  web_headers: { description: "firebase.json hosting headers for the page, as JSON", required: false, default: "" }
+  body: { description: "The release's text", required: false, default: "" }
+  app: { description: "The app id; needed when several apps stage in this repo", required: false, default: "" }
+  public_tag: { description: "Default v<version>", required: false, default: "" }
+  token: { description: "The run's own token", required: false, default: "${{ github.token }}" }
+runs:
+  using: node24
+  main: index.js

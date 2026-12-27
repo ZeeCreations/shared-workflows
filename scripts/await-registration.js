@@ -8,7 +8,7 @@
 // A release can get its second platform later (Windows first, then the Mac). The version alone then says "registered"
 // while the Mac link is still the old one, so every installer in the public release now must be linked too.
 const fs = require("fs");
-const { unlinked, installersOf } = require("./registrar.js");
+const { unlinked, installersOf, compareVersions } = require("./registrar.js");
 const URL_DEFAULT = "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json";
 
 /** Is this app registered at this version in the public registry? Pure. → { ok, words } */
@@ -47,6 +47,21 @@ function registeredIn(doc, id, version) {
   return { ok: true, words: `${id} ${tag}: registered and read back (public registry generated ${doc.generated_at})` };
 }
 
+/** A run that adds one platform to a version (platform input: "windows" or "macos") is not done because the other one is
+ *  registered: its own installer must be in the release the registry names. Pure. → the reason to wait, or "" */
+function platformGap(doc, id, version, platform) {
+  if (!platform) return "";
+  const a = (doc?.apps || []).find((x) => x.id === id);
+  return installersOf(a?.release?.assets, version, { zips: true }).some((i) => i.platform === platform) ? "" : `${id} ${version} is registered, but its ${platform === "macos" ? "Mac" : "Windows"} build has not joined the release yet`;
+}
+/** A newer version of this app that is registered and public, or "". The publisher never adds files to an older one, so
+ *  a late platform build of it has nothing to wait for. Pure. */
+function newerOut(doc, id, version) {
+  const a = (doc?.apps || []).find((x) => x.id === id), tag = String(a?.release?.tag_name || ""), sp = String(a?.manifest?.release?.tag_prefix || "");
+  const v = tag.replace(/^.*?v(?=\d)/, ""); if (!v || (sp && !tag.startsWith(sp))) return "";
+  return compareVersions(v, version) > 0 && registeredIn(doc, id, v).ok ? v : "";
+}
+
 /** Installers the public release holds now that the registry does not link yet. release: GitHub's own answer. Pure. → names */
 function notLinked(doc, id, version, release) {
   const a = (doc?.apps || []).find((x) => x.id === id), m = a?.manifest || {};
@@ -80,6 +95,8 @@ async function main() {
   let version = (process.env.VERSION || "").trim();
   if (!version) version = callerVersion();
   const url = process.env.PUBLIC_REGISTRY || URL_DEFAULT;
+  const platform = (process.env.PLATFORM || "").trim().toLowerCase();
+  if (platform && !["windows", "macos"].includes(platform)) throw new Error(`PLATFORM must be windows or macos, not ${platform}`);
   const until = Date.now() + Number(process.env.TIMEOUT_MIN || 40) * 60000, every = Number(process.env.EVERY_S || 60) * 1000;
   for (let n = 1; ; n++) {
     let r;
@@ -87,6 +104,10 @@ async function main() {
       const res = await fetch(`${url}?t=${Date.now()}`, { headers: { "Cache-Control": "no-cache" } });
       const doc = res.ok ? await res.json() : null;
       r = doc ? registeredIn(doc, id, version) : { ok: false, words: `public registry answered ${res.status}` };
+      const newer = platform && doc ? newerOut(doc, id, version) : "";
+      if (newer) { console.log(`::warning title=Await registration::${id} ${newer} is out already, so the ${platform} build of ${version} is not published. The ${newer} build takes its place.`); return; }
+      const gap = r.ok ? platformGap(doc, id, version, platform) : "";
+      if (gap) r = { ok: false, words: gap };
       if (r.ok) {
         const live = await liveRelease(doc, id, process.env.GITHUB_TOKEN), late = live ? notLinked(doc, id, version, live) : [];
         if (late.length) r = { ok: false, words: `${id} ${version} is registered, but not yet with ${late.join(", ")}` };
@@ -101,5 +122,5 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn, notLinked, liveRelease, recordGap, callerVersion, main };
+module.exports = { registeredIn, platformGap, newerOut, notLinked, liveRelease, recordGap, callerVersion, main };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

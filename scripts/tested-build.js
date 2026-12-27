@@ -134,4 +134,4 @@ async function main(e = process.env) {
   else if (mode === "use") await doUse({ gh, repo, platform: input("platform"), tag: input("tag"), tree: await treeOf(gh, repo, e.GITHUB_SHA), commit: e.GITHUB_SHA });
   else throw new Error(`mode "${mode}" is not plan, keep or use`);
 }
-module.exports = { main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag, PATIENT };
+module.exports = { drafts, put, main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag, PATIENT };

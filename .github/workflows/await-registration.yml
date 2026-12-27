@@ -2,6 +2,8 @@
 # instead of register.yml + check-registration.yml. The central registrar (public-registry.yml in this repo) registers
 # the release and reads it back; this job waits until the public registry shows the app at this version and FAILS the
 # release run if it does not within timeout_minutes.
+# platform (windows or macos): this run releases that one platform, so wait until ITS installer is public and linked. Without
+# it, a Mac run would pass at once because Windows registered the same version before it.
 # Inputs: app_slug; version (blank = the caller's package.json); runs_on (JSON, default the Windows runner).
 # No key or token: the Watchdog here sees this job, queued or running, in every ZeeCreations repo and in AI-Vault, and
 # starts the Registrar for its app within a few minutes (scripts/watchdog.js).
@@ -13,6 +15,10 @@ on:
         required: true
         type: string
       version:
+        required: false
+        type: string
+        default: ""
+      platform:
         required: false
         type: string
         default: ""
@@ -55,6 +61,7 @@ jobs:
         env:
           APP_SLUG: ${{ inputs.app_slug }}
           VERSION: ${{ inputs.version }}
+          PLATFORM: ${{ inputs.platform }}
           TIMEOUT_MIN: ${{ inputs.timeout_minutes }}
           GITHUB_TOKEN: ${{ github.token }} # read only: which files the public release holds
         # Run by node itself: the usual shell writes a .ps1 file, which some of our Windows runners refuse.

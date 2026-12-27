@@ -30,7 +30,7 @@ const SCHEMA = "zee-public-registry/1";
 // Registry redesign (issue #55, Zee lock Dec 22 2026, "100x rule"): this ONE file holds everything every reader needs,
 // so no reader ever opens a manifest or calls the GitHub API per app. Schema stays major 1 (old readers keep working:
 // every new field is additive); SCHEMA_VERSION says which fields exist. Readers refuse an unknown MAJOR.
-const SCHEMA_VERSION = "1.2.0"; // 1.2: manifest.overseer (scripts/overseer-wiring.js)
+const SCHEMA_VERSION = "1.3.0"; // 1.3: platform_releases (a platform whose newest build is in an earlier release); 1.2: manifest.overseer (scripts/overseer-wiring.js)
 // Card fields baked for apps whose builds are NOT public (no description, install details or repo names).
 const PRIVATE_CARD = ["name", "kind", "version", "genre", "platforms", "status"];
 const crypto = require("crypto");
@@ -70,6 +70,20 @@ function downloadsOf(release, version, kind) {
   if (lib) out.library = url(lib);
   return out;
 }
+/** Windows goes public without waiting for the Mac (README), so for a while the newest release has no file for one of the
+ *  app's platforms. That platform's newest build is then in an earlier full release: → { macos: { version, download,
+ *  release } }. A reader on that platform offers this one, never "no build". Empty when nothing lags. Pure. */
+function platformReleases(list, repo, tagPrefix, newest, kind) {
+  const out = {}; if (!newest) return out;
+  const verOf = (tag) => String(tag || "").replace(/^.*?v(?=\d)/, ""), have = downloadsOf(newest, verOf(newest.tag_name), kind);
+  let rest = (Array.isArray(list) ? list : []).filter((r) => r && !r.prerelease && r.tag_name !== newest.tag_name);
+  for (let r; rest.length && (r = newestPublicRelease(rest, repo, tagPrefix)); rest = rest.filter((x) => x.tag_name !== r.tag_name)) {
+    const v = verOf(r.tag_name), d = downloadsOf(r, v, kind);
+    for (const p of ["windows", "macos"]) if (d[p] && !have[p] && !out[p]) out[p] = { version: v, download: d[p], release: r };
+    if (["windows", "macos"].every((p) => have[p] || out[p])) break;
+  }
+  return out;
+}
 /** The flat, complete record every reader uses (issue #55 §1). Pure. */
 function cardOf(entry, m, lists) {
   const g = checkGenre(m, lists);
@@ -78,6 +92,7 @@ function cardOf(entry, m, lists) {
   if (entry.public) {
     c.description = String(m?.description || "");
     c.downloads = downloadsOf(entry.release, String(entry.release?.tag_name || "").replace(/^.*?v(?=\d)/, ""), m?.kind);
+    for (const [p, x] of Object.entries(entry.platform_releases || {})) c.downloads[p] = x.download; // its newest build there
     c.web_url = /^https:\/\//.test(String(m?.web?.url || "")) ? String(m.web.url) : null;
   }
   if (!g.ok) c.genre_problem = g.problem;
@@ -156,6 +171,9 @@ async function build({ registry, readManifest, releases, iconUrl = () => null, n
       const rl = await releases(pub);
       const prefix = m.release?.tag_prefix ? String(m.release.tag_prefix) : "";
       entry.release = newestPublicRelease(rl || [], pub, prefix, { tests: true }); // pre-release (marked) only when no full release
+      const plats = (Array.isArray(m.platforms) ? m.platforms : []).map((p) => (/^mac/i.test(p) ? "macos" : String(p).toLowerCase()));
+      const late = Object.fromEntries(Object.entries(platformReleases(rl || [], pub, prefix, entry.release, m.kind)).filter(([p]) => plats.includes(p)));
+      if (Object.keys(late).length) entry.platform_releases = late;
     } catch (err) { problems.push(`${id}: releases of ${pub} unreadable (${err.message})`); entry.release_error = String(err.message).slice(0, 200); }
     // The app's own icon: the manifest's file, else the one inside its public release (see the top of this file).
     let icon = null;
@@ -275,5 +293,5 @@ async function main() {
   if (!doc.count || (old?.count && doc.count < old.count * 0.8)) { console.log(`::error::Refusing to publish ${doc.count} apps (was ${old?.count ?? 0}).`); process.exit(1); }
 }
 
-module.exports = { build, publicManifest, newestPublicRelease, stable, iconSource, PUBLIC_FIELDS, SCHEMA, SCHEMA_VERSION, genreLists, loadGenres, checkGenre, downloadsOf, cardOf, fingerprintOf, fpFile };
+module.exports = { build, publicManifest, newestPublicRelease, stable, iconSource, PUBLIC_FIELDS, SCHEMA, SCHEMA_VERSION, genreLists, loadGenres, checkGenre, downloadsOf, platformReleases, cardOf, fingerprintOf, fpFile };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
