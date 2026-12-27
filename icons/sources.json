@@ -1,6 +1,6 @@
 {
  "song-sense": {
-  "key": "arpeggi5150/Song-Sense-Releases@song-sense-v1.0.4#5",
+  "key": "ZeeCreations/Song-Sense-Releases@song-sense-v1.0.4#5",
   "note": "its release song-sense-v1.0.4 carries only a stock setup (download arrow) icon (Song-Sense-Setup-1.0.4.exe), not an icon of its own"
  },
  "command-center-dock": {
@@ -34,7 +34,7 @@
   "from": "windows-CharacterBuilder.exe"
  },
  "web-ai-hub": {
-  "key": "arpeggi5150/Web-AI-Hub-Releases@v0.9.3#5",
+  "key": "ZeeCreations/Web-AI-Hub-Releases@v0.9.3#5",
   "file": "web-ai-hub.png",
   "v": "1b077e72551c",
   "from": "Web-AI-Hub-0.9.3-win-x64.exe"

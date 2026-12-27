@@ -1,9 +1,9 @@
 {
  "app": "worldperfect",
- "version": "0.2.2",
- "tag": "v0.2.2",
+ "version": "0.3.0",
+ "tag": "v0.3.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-26T20:45:51.792Z",
- "run": "52005599270"
+ "at": "2026-12-27T01:16:10.770Z",
+ "run": "52036155903"
 }
