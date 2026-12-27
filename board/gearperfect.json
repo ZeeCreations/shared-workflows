@@ -1,9 +1,9 @@
 {
  "app": "gearperfect",
- "version": "0.4.0",
- "tag": "v0.4.0",
+ "version": "0.5.0",
+ "tag": "v0.5.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-26T19:20:34.494Z",
- "run": "51995327644"
+ "at": "2026-12-27T01:29:40.567Z",
+ "run": "52037523592"
 }
