@@ -121,6 +121,18 @@ test("publishOne + sign: the feed is signed centrally, its .sig goes up right be
   assert.ok(lines.some((l) => l.includes(s.publicKey)), "public key in the log");
 });
 
+test("publishOne: check_only files prove the feed and are never published", async () => {
+  const { gh, repos, stage, publicGet } = fakeGitHub();
+  const { blobs: bl, feed } = feedRelease(), zip = file("App-1.0.0.zip", "zip");
+  const files = [zip, ...bl, feed];
+  const ready = { tag: "v1.0.0", files: files.map((f) => ({ ...meta(f), ...(bl.includes(f) ? { check_only: true } : {}) })), last: [feed.name], sign: [feed.name] };
+  const go = (over = {}) => publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel: stage("Z/App", "v1.0.0", files), ready: { ...ready, ...over }, dry: false, log: () => {}, get: publicGet, signer: signer(SEED) });
+  assert.strictEqual((await go()).files, 3);
+  assert.deepStrictEqual(repos["Z/App-Releases"][0].assets.map((a) => a.name), [zip.name, `${feed.name}.sig`, feed.name]);
+  assert.strictEqual((await go()).files, 2, "staged again: the public files are the same, nothing is touched");
+  await assert.rejects(go({ files: files.map((f) => ({ ...meta(f), check_only: true })) }), /only check_only/);
+});
+
 test("publishOne + sign: no key → nothing published; a staged .sig or a bad feed is refused", async () => {
   const { blobs: bl, feed } = feedRelease();
   const files = [...bl, feed];

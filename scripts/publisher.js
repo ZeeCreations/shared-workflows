@@ -202,16 +202,19 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     if (r.status !== 200 || sha256(r.buf) !== f.sha256 || r.buf.length !== f.size) throw new Error(`${f.name}: staged download does not match (HTTP ${r.status})`);
     return r.buf;
   };
-  let plan = ready, webResult = null;
+  // Files marked check_only are there for checkFeed alone (Kami Garden's feed lists the files inside its zip): not published.
+  const shown = { ...ready, files: ready.files.filter((f) => !f.check_only) };
+  if (!shown.files.length) throw new Error(`staged draft ${tag} has only check_only files`);
+  let plan = shown, webResult = null;
   if (pub && !pub.draft) {
     const have = await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`);
-    const p = planCopy(ready, have.items);
+    const p = planCopy(shown, have.items);
     if (p.copy.length) throw new Error(`${publicRepo} ${tag} is already public but differs from the stage (${p.copy.length} files). Not touched.`);
     log(`${id} ${tag}: already public with the same files.`);
   } else {
-    if (dry) { log(`${id} ${tag}: would copy ${ready.files.length} files to ${publicRepo}${ready.sign?.length ? `, sign ${ready.sign.join(", ")}` : ""}${ready.web ? ", deploy the web face" : ""} and publish.`); return { id, tag, dry: true }; }
+    if (dry) { log(`${id} ${tag}: would copy ${shown.files.length} files to ${publicRepo}${ready.sign?.length ? `, sign ${ready.sign.join(", ")}` : ""}${ready.web ? ", deploy the web face" : ""} and publish.`); return { id, tag, dry: true }; }
     const signed = await signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
-    plan = signed.plan;
+    plan = { ...signed.plan, files: signed.plan.files.filter((f) => !f.check_only) };
     if (!pub) {
       const r = await gh.request("POST", `/repos/${publicRepo}/releases`, { body: { tag_name: tag, name: rel.name || tag, body: ready.body || rel.body || "", draft: true } });
       if (r.status !== 201) throw new Error(`could not make the draft ${tag} in ${publicRepo} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
