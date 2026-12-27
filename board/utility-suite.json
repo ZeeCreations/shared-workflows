@@ -1,9 +1,9 @@
 {
  "app": "utility-suite",
- "version": "0.1.3",
- "tag": "utility-suite-v0.1.3",
+ "version": "0.1.4",
+ "tag": "utility-suite-v0.1.4",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-27T17:41:00.422Z",
- "run": "52146492025"
+ "at": "2026-12-27T21:30:15.329Z",
+ "run": "52172225466"
 }
