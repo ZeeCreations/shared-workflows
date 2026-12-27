@@ -17,14 +17,20 @@ jobs:
   mac:
     uses: ./.github/workflows/plan-publish.yml
     with: { asset_name: "Web-AI-Hub-{version}-mac-arm64.dmg", version: "0.3.1", releases_repo: arpeggi5150/Web-AI-Hub-Releases, runs_on: '["macos-15-intel"]' }
+  # A tag with the program's name in front, asked under an address that GitHub sends on: public, so not a candidate.
+  named-tag:
+    uses: ./.github/workflows/plan-publish.yml
+    with: { asset_name: "MoneyGrows-{version}-setup.exe", version: "0.1.2", releases_repo: ZeeCreations/Money-Grows-Releases, tag_prefix: "money-grows-v", runs_on: '["windows-latest"]' }
   check:
-    needs: [windows, mac]
+    needs: [windows, mac, named-tag]
     runs-on: windows-latest
     steps:
       - shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         run: |
           $w = "${{ needs.windows.outputs.publish }}|${{ needs.windows.outputs.version }}|${{ needs.windows.outputs.reason }}"
           $m = "${{ needs.mac.outputs.publish }}|${{ needs.mac.outputs.version }}|${{ needs.mac.outputs.reason }}"
-          Write-Output "windows: $w"; Write-Output "mac: $m"
+          $n = "${{ needs.named-tag.outputs.candidate }}"
+          Write-Output "windows: $w"; Write-Output "mac: $m"; Write-Output "named tag, candidate: $n"
           $ok = "${{ github.event_name }}" -ne "pull_request" -or ($w -like "false|0.3.1|pull requests never publish" -and $m -like "false|0.3.1|pull requests never publish")
+          if ($n -ne "false") { $ok = $false }
           if (-not $ok) { Write-Output "::error::unexpected plan"; exit 1 }

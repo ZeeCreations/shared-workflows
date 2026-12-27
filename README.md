@@ -108,6 +108,8 @@ A waiting Mac never holds back anything of Windows, before the merge or after it
    file its update list names are there, and writes `stage-ready.json` with `joins: true`. With a kept build (Build once, step
    3): `mode: use` with `tag: "v<version>-mac"`, then `hand-over` without `dir`.
 2. Each platform plans for itself: a `plan-publish.yml` call with its own installer as `asset_name`.
+   A public tag with the name in front (`money-grows-v1.2.3`) also needs `tag_prefix: money-grows-v` there, and `app: money-grows` with
+   `public_tag` in the hand-over.
 3. Each platform waits for its own registration: `await-registration.yml` with `platform: windows` or `platform: macos`.
    Without it the Mac's run passes at once, because Windows registered the same version before, and nothing starts the Registrar.
    A run without `platform` also ends when a newer version is registered first (Windows is faster than the Mac): this version's
