@@ -138,6 +138,27 @@ function twiceVerdict(files) {
 }
 
 /**
+ * Jobs of one workflow text that hand a release over only when the Windows AND the Mac build are there: they write
+ * stage-ready.json and need a job of each. Zee, Dec 26 2026: Windows never waits for the Mac (README). A program that waits
+ * inside its own script can't be seen here; the publisher names it at its next release. Pure.
+ */
+function waitingJobs(text) {
+  const code = String(text || "").split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join("\n"), at = code.search(/^jobs:\s*$/m);
+  if (at < 0) return [];
+  return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1).filter((j) => {
+    const needs = ((j.match(/^    needs:([\s\S]*?)(?=^ {4}[A-Za-z_-]+:|(?![\s\S]))/m) || [])[1] || "").match(/[\w-]+/g) || [];
+    const has = (re) => needs.some((n) => re.test(n) && !/^plan/.test(n));
+    return /stage-ready/.test(j) && has(/(^|[-_])mac(os)?([-_]|$)/i) && has(/(^|[-_])win(dows)?([-_]|$)/i);
+  }).map((j) => j.match(/^  ([\w-]+):/)[1]);
+}
+/** Verdict on a release that waits for both platforms. Pure. */
+function waitingVerdict(files) {
+  const bad = files.flatMap((f) => waitingJobs(f.text).map((j) => `${j} (${f.name})`));
+  if (bad.length) return { ok: false, why: `Windows waits for the Mac: let each platform hand over its own build (action hand-over, README "Windows never waits for the Mac") in: ${bad.join(", ")}` };
+  return { ok: true, why: files.length ? "no release job waits for both platforms" : "no workflows yet" };
+}
+
+/**
  * Jobs of one workflow text that stop when GitHub's artifact storage is full: they download an artifact (a handover
  * between jobs), or upload one in a step without `continue-on-error: true`. The storage is shared by all private repos
  * (KiD17 run 51903243135, Dec 26 2026: "Artifact storage quota has been hit"). As [job, "download" | "upload"]. Pure.
@@ -297,6 +318,7 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
     add("test results", miss ? unread : keptVerdict(own));
     add("cancel", miss ? unread : stubbornVerdict(own));
     add("work twice", miss ? unread : twiceVerdict(own));
+    add("own pace", miss ? unread : waitingVerdict(own));
     add("artifact storage", miss ? unread : artifactVerdict(own));
     add("Windows shell", miss ? unread : shellVerdict(own));
     if (runners) add("build labels", miss ? unread : labelVerdict(own, runners));
@@ -304,4 +326,4 @@ async function routeRows({ app, repo, env, runners = null, fetchFn = fetch, reac
   return rows;
 }
 
-module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, twiceJobs, twiceVerdict, artifactJobs, artifactVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, entryVerdict, webVerdict, routeRows, FIREBASE_PROJECT };
+module.exports = { secretsIn, filesOf, secretVerdict, diskJobs, diskVerdict, keptJobs, keptVerdict, stubbornJobs, stubbornVerdict, twiceJobs, twiceVerdict, waitingJobs, waitingVerdict, artifactJobs, artifactVerdict, pwshJobs, shellVerdict, labelSets, labelVerdict, entryVerdict, webVerdict, routeRows, FIREBASE_PROJECT };

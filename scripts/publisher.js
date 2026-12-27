@@ -32,6 +32,7 @@ const { client, sha256 } = require("./gh-api");
 const { signer: makeSigner, checkFeed, earlierTags } = require("./feed-sign");
 const webDeploy = require("./web-deploy");
 const { newestPublicRelease } = require("./public-registry");
+const { downloadKey } = require("./manifest-downloads");
 
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const READY = "stage-ready.json";
@@ -75,6 +76,19 @@ function planCopy(ready, publicAssets) {
     return !f || a.state !== "uploaded" || a.digest !== `sha256:${f.sha256}` || a.size !== f.size;
   });
   return { copy, keep, remove };
+}
+
+/** What a stage with `joins: true` adds to a release that is public already. Nothing public is ever replaced: a finished file
+ *  with the same name and other bytes is a clash. An upload that was cut off holds only the name, so it goes. Pure. */
+function joinPlan(plan, publicAssets) {
+  const p = planCopy(plan, publicAssets), wanted = new Set(plan.files.map((f) => f.name)), mine = p.remove.filter((a) => wanted.has(a.name));
+  return { copy: p.copy, keep: p.keep, remove: mine.filter((a) => a.state !== "uploaded"), clash: mine.filter((a) => a.state === "uploaded").map((a) => a.name) };
+}
+
+/** Did this program hold its Windows build back until the Mac's was there (or the other way round)? Pure. */
+function waitedForBoth(ready) {
+  const keys = new Set((ready.files || []).filter((f) => !f.check_only && !/^f-[0-9a-f]{64}$/.test(f.name)).map((f) => downloadKey(f.name)));
+  return !ready.joins && keys.has("windows") && ["mac", "mac_arm64", "mac_x64"].some((k) => keys.has(k));
 }
 
 /** Where an app stages: stage_repo (apps built in a shared repo) or its own private_repo. Pure. */
@@ -215,15 +229,36 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   // Files marked check_only are there for checkFeed alone (Kami Garden's feed lists the files inside its zip): not published.
   const shown = { ...ready, files: ready.files.filter((f) => !f.check_only) };
   if (!shown.files.length) throw new Error(`staged draft ${tag} has only check_only files`);
-  let plan = shown, webResult = null;
-  if (pub && !pub.draft) {
+  let plan = shown, webResult = null, joined = false;
+  const deployWeb = async () => {
+    if (!web) throw new Error("the stage asks for a web deploy, but there is no deploy route for this app (manifest web.firebase_site / web.firebase_project, org secret FIREBASE_SERVICE_ACCOUNT)");
+    const z = ready.files.find((f) => f.name === ready.web.zip);
+    if (!z) throw new Error(`web.zip ${ready.web.zip} is not a staged file`);
+    return web({ files: webDeploy.readZip(await stagedBuf(z)), config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
+  };
+  const signNow = () => signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
+  const typeOf = (f, made) => (made.has(f.name) ? "text/plain" : byName.get(f.name).content_type || "application/octet-stream");
+  if (pub && !pub.draft && ready.joins) {
+    // The other platform's build of a version that is public already (README, "Windows never waits for the Mac"). Only
+    // files are added: one that is public with other bytes stops the join before anything is uploaded.
+    const have = (await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`)).items;
+    if (dry) { log(`${id} ${tag}: would add up to ${shown.files.length} files to the public ${publicRepo} ${tag}.`); return { id, tag, dry: true }; }
+    const signed = await signNow();
+    plan = { ...signed.plan, files: signed.plan.files.filter((f) => !f.check_only) };
+    const p = joinPlan(plan, have);
+    if (p.clash.length) throw new Error(`${publicRepo} ${tag} is already public with other bytes for ${p.clash.slice(0, 5).join(", ")}. Nothing was added.`);
+    for (const a of p.remove) { await gh.request("DELETE", `/repos/${publicRepo}/releases/assets/${a.id}`); log(`removed the unfinished upload ${a.name} (${a.state})`); }
+    for (const f of p.copy) await gh.upload(publicRepo, pub, f.name, signed.made.get(f.name) || await stagedBuf(f), typeOf(f, signed.made));
+    log(`${id} ${tag}: ${p.copy.length} files joined the public release, ${p.keep.length} were there already (same SHA-256).`);
+    joined = true;
+  } else if (pub && !pub.draft) {
     const have = await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`);
     const p = planCopy(shown, have.items);
     if (p.copy.length) throw new Error(`${publicRepo} ${tag} is already public but differs from the stage (${p.copy.length} files). Not touched.`);
     log(`${id} ${tag}: already public with the same files.`);
   } else {
     if (dry) { log(`${id} ${tag}: would copy ${shown.files.length} files to ${publicRepo}${ready.sign?.length ? `, sign ${ready.sign.join(", ")}` : ""}${ready.web ? ", deploy the web face" : ""} and publish.`); return { id, tag, dry: true }; }
-    const signed = await signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
+    const signed = await signNow();
     plan = { ...signed.plan, files: signed.plan.files.filter((f) => !f.check_only) };
     if (!pub) {
       const r = await gh.request("POST", `/repos/${publicRepo}/releases`, { body: { tag_name: tag, name: rel.name || tag, body: ready.body || rel.body || "", draft: true } });
@@ -236,7 +271,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     let bytes = 0;
     for (const f of p.copy) {
       const buf = signed.made.get(f.name) || await stagedBuf(f);
-      await gh.upload(publicRepo, pub, f.name, buf, signed.made.has(f.name) ? "text/plain" : byName.get(f.name).content_type || "application/octet-stream");
+      await gh.upload(publicRepo, pub, f.name, buf, typeOf(f, signed.made));
       bytes += f.size;
     }
     log(`${id} ${tag}: copied ${p.copy.length} files (${(bytes / 1048576).toFixed(1)} MB), kept ${p.keep.length} (same SHA-256).`);
@@ -244,12 +279,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     const again = planCopy(plan, after.items);
     if (again.copy.length || again.remove.length) throw new Error(`public draft does not match the stage after the copy (${again.copy.length} differ, ${again.remove.length} extra)`);
     // Web face (stage-ready.json `web: { zip, headers }`): deployed and read back live BEFORE the release is public.
-    if (ready.web) {
-      if (!web) throw new Error("the stage asks for a web deploy, but there is no deploy route for this app (manifest web.firebase_site / web.firebase_project, org secret FIREBASE_SERVICE_ACCOUNT)");
-      const z = ready.files.find((f) => f.name === ready.web.zip);
-      if (!z) throw new Error(`web.zip ${ready.web.zip} is not a staged file`);
-      webResult = await web({ files: webDeploy.readZip(await stagedBuf(z)), config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
-    }
+    if (ready.web) webResult = await deployWeb();
     const commit = await writeRepoFiles(gh, publicRepo, Object.assign([...inRepo], { message: `${rel.name || id} ${tag}` }), log);
     const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, ...(commit ? { target_commitish: commit } : {}), ...(ready.prerelease ? { prerelease: true } : {}), make_latest: ready.latest === false || ready.prerelease ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
     if (r.status !== 200) throw new Error(`could not publish ${tag} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
@@ -271,10 +301,13 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   }));
   if (bad.length) throw new Error(`fresh download check failed for ${bad.length} file(s): ${bad.slice(0, 5).join("; ")}`);
   log(`${id} ${tag}: fresh download check OK for all ${files.length} files (size + SHA-256, no sign-in).`);
+  // A join deploys its page last: the page's new download link must lead to a file that is there.
+  if (joined && ready.web) webResult = await deployWeb();
+  if (waitedForBoth(ready)) log(`::warning title=Windows waited for the Mac::${id} ${tag} was handed over with both installers in one stage. In its next update: README, "Windows never waits for the Mac".`);
   // The stage has done its job.
   const d = await sg.request("DELETE", `/repos/${stageRepo}/releases/${rel.id}`);
   if (d.status !== 204) log(`::warning::${id}: could not remove the staged draft (HTTP ${d.status}); it is skipped next time because ${publicRepo} ${tag} is public.`);
-  return { id, tag, files: files.length, release: `https://github.com/${publicRepo}/releases/tag/${tag}`, ...(plan.sign?.length ? { signed: plan.sign } : {}), ...(webResult ? { web: webResult } : {}) };
+  return { id, tag, files: files.length, release: `https://github.com/${publicRepo}/releases/tag/${tag}`, ...(joined ? { joined: true } : {}), ...(plan.sign?.length ? { signed: plan.sign } : {}), ...(webResult ? { web: webResult } : {}) };
 }
 
 async function publicGet(url) {
@@ -412,5 +445,5 @@ function newestStaged(items, publicTag = "") {
   return { publish, superseded };
 }
 
-module.exports = { repoFiles, checkStage, planCopy, publishOne, signFeeds, signOnly, signedPrivate, stageRepoOf, publicClient, belongs, newestStaged, READY };
+module.exports = { repoFiles, checkStage, planCopy, joinPlan, waitedForBoth, publishOne, signFeeds, signOnly, signedPrivate, stageRepoOf, publicClient, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });

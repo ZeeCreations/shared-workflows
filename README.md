@@ -76,6 +76,41 @@ public unless that exact code passed on that platform.
 that still lack it (`WORKS TWICE`), and **Repeat check** reads the real job times every day and keeps one issue,
 "Programs that do the same work twice".
 
+## Windows never waits for the Mac (standard for every program, Zee Dec 26 2026)
+
+A platform goes public as soon as its own build has passed. There is one Mac, so usually Windows is first; the Mac build
+joins the same version when it is ready. Each platform still ships only after its exact code passed on that platform.
+
+**What a program does**
+
+1. Each platform's release job ends with its own hand-over, and no job waits for both:
+   ```yaml
+   - if: needs.plan.outputs.publish == 'true'
+     uses: ZeeCreations/shared-workflows/.github/actions/hand-over@main   # the job needs permissions: contents: write
+     with: { platform: mac, version: "${{ needs.plan.outputs.version }}", dir: out/pkg, sign: update-manifest-darwin-arm64.json }
+   ```
+   It stages in the program's own repo under `v<version>-mac` or `v<version>-windows`, checks that the installer and every
+   file its update list names are there, and writes `stage-ready.json` with `joins: true`. With a kept build (Build once, step
+   3): `mode: use` with `tag: "v<version>-mac"`, then `hand-over` without `dir`.
+2. Each platform plans for itself: a `plan-publish.yml` call with its own installer as `asset_name`.
+3. Each platform waits for its own registration: `await-registration.yml` with `platform: windows` or `platform: macos`.
+   Without it the Mac's run passes at once, because Windows registered the same version before, and nothing starts the Registrar.
+4. The program's updater treats a missing update list (404) at `releases/latest/download/` as "nothing new". Between the two
+   builds a Mac finds no list there and stays on its version. BurstShot, KiD.17, Web AI Hub and BackupPerfect do this.
+5. The web page: the Windows zip links the Mac button to the newest version that HAS a Mac build. The Mac hands over the
+   same page with its own new link (`web:`), and the publisher puts that page online after the Mac files are public.
+
+**What the shared parts do**
+
+- **Publisher:** a stage with `joins: true` is added to a version that is public already. It only adds: when a public file has
+  the same name and other bytes, nothing is uploaded. Update lists are checked and signed as always and go up last. Without
+  `joins` a public version is never touched, as before. When a newer version is out by then, the late build is left out.
+- **Registrar:** links the late installer, as it did already.
+- **Public registry** (schema 1.3.0): while a platform lags, `downloads` keeps the link to its newest build, and
+  `platform_releases.macos` = `{ version, download, release }` names the release it is in. `release` stays the newest one.
+- **Who watches:** Setup check's row "own pace" refuses a new program whose release job waits for both, GitHub App check lists
+  the others (`WINDOWS WAITS FOR THE MAC`), and the publisher warns when one stage holds both installers.
+
 ## Urgent work first on the MacBook (Zee Dec 25 2026)
 
 Self-learning, AI and the overall systems go first, unless Zee says otherwise. GitHub does not give a free machine the
@@ -421,8 +456,8 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
 1. Run the **Setup check** workflow for the program. It must pass before the build starts. Add no secret to the app repo.
    Each build machine job that checks code out has `job-temp@main` right after checkout; the check fails without it.
 2. Give the release workflow a plan job first, `needs: plan` on the build jobs, and publish steps gated on
-   `needs.plan.outputs.publish == 'true'`. The builds stage their files in a draft release of the app repo and upload
-   `stage-ready.json` last. Keep `cancel-in-progress` off for main, so a second merge never cancels a release half-way.
+   `needs.plan.outputs.publish == 'true'`. Each platform's build ends with the `hand-over` action ("Windows never waits for the
+   Mac"), which stages its files in a draft release of the app repo and uploads `stage-ready.json` last. Keep `cancel-in-progress` off for main, so a second merge never cancels a release half-way.
 
 ```yaml
   plan:
@@ -439,10 +474,10 @@ A program thread that shows one of these as Needs You is a setup defect: fix it 
 
 ```yaml
   register:
-    needs: [plan, macos]   # the last job that stages files
+    needs: [plan, macos]   # one such job per platform, after the job that hands that platform over
     if: needs.plan.outputs.publish == 'true'
     uses: ZeeCreations/shared-workflows/.github/workflows/await-registration.yml@main
-    with: { app_slug: my-app }
+    with: { app_slug: my-app, platform: macos }
 ```
 
 4. Hard rule (Dec 21 2026): the release workflow is not done until it has the Registrar step (`await-registration.yml`,
