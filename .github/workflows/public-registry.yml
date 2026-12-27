@@ -135,6 +135,16 @@ jobs:
           private-key: ${{ steps.app-key.outputs.pem }}
           owner: ZeeCreations
           repositories: AI-Vault
+      - name: GitHub App token for the -Releases repos still on arpeggi5150
+        id: personal-token
+        if: ${{ env.HAS_APP == 'true' }}
+        continue-on-error: true  # only needed until the last of them has moved; the publisher says which app needs it
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: arpeggi5150
+          permission-contents: write
       - name: Org secrets present
         id: org-secrets
         env:
@@ -165,6 +175,7 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.org-token.outputs.token }}
           VAULT_APP_TOKEN: ${{ steps.vault-token.outputs.token }}  # stage drafts in AI-Vault (Kami Garden editors)
+          PERSONAL_APP_TOKEN: ${{ steps.personal-token.outputs.token }}  # public repos still on arpeggi5150
           # Central update signing + web deploy (Zee Dec 20 2026, PeopleDex): org secrets, used only for apps whose stage
           # asks for them (stage-ready.json sign / web). Missing = those apps fail with a clear line, the rest publish.
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}

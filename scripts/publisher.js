@@ -23,6 +23,8 @@
 // that ONE repo, so the draft's tag is "<app id>-v<version>" and stage-ready.json carries { app, public_tag }: a
 // draft is only ever published for the app it names, under public_tag (the plain v<version> the registrar wants).
 // Stage repos outside ZeeCreations are read with VAULT_APP_TOKEN (the App, only AI-Vault).
+// Public repos still on arpeggi5150 (Dec 27 2026: they move once each app's updater knows the new address) are written
+// with PERSONAL_APP_TOKEN, the same App installed there. A missing token fails that app only.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -72,6 +74,11 @@ function planCopy(ready, publicAssets) {
 function stageRepoOf(m) {
   const s = String(m?.stage_repo || m?.private_repo || "");
   return REPO_RE.test(s) ? s : "";
+}
+
+/** The client that may write to an app's public repo: the org's, or the personal account's. null = none. Pure. */
+function publicClient(repo, org, personal) {
+  return repo.toLowerCase().startsWith("arpeggi5150/") ? personal : org;
 }
 
 /** Does this staged draft belong to app `id`? A shared stage repo needs stage-ready.json to name the app. Pure. */
@@ -232,6 +239,7 @@ async function main() {
   const gh = client(token);
   const vaultToken = process.env.VAULT_APP_TOKEN || "";
   const vgh = vaultToken ? client(vaultToken) : null;
+  const pgh = process.env.PERSONAL_APP_TOKEN ? client(process.env.PERSONAL_APP_TOKEN) : null;
   const ghFor = (repo) => (repo.toLowerCase().startsWith("zeecreations/") ? gh : vgh);
   let signer = null;
   if (process.env.UPDATE_SIGNING_KEY) {
@@ -287,6 +295,11 @@ async function main() {
         staged.push({ rel, ready });
       } catch (err) { report.failed.push({ id, tag: rel.tag_name, error: err.message }); console.log(`::error::${id} ${rel.tag_name}: ${err.message}`); }
     }
+    const pub = publicClient(publicRepo, gh, pgh);
+    if (staged.some((x) => !x.ready.sign_only) && !pub) {
+      const why = `${publicRepo} is on arpeggi5150 and the ZeeCreations Publisher App is not installed there (no PERSONAL_APP_TOKEN)`;
+      report.failed.push({ id, step: "publish", error: why }); console.log(`::error::${id}: ${why}; nothing published`); continue;
+    }
     // Never publish a staged draft at or below the newest PUBLIC release (Dec 21 2026, PatchPerfect: once v0.2.1 was
     // public, the leftover v0.2.0 draft was the only one staged and was published after it, redeploying the older web
     // build and taking GitHub's "Latest"). A draft whose own tag is already public goes on (publishOne is idempotent).
@@ -315,7 +328,7 @@ async function main() {
             return webDeploy.deploy({ sa, ...t, files, config, message });
           };
         }
-        report.published.push(await publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (s) => console.log(s), get: publicGet, stageGh: sg, signer, web }));
+        report.published.push(await publishOne(pub, { id, stageRepo, publicRepo, rel, ready, dry, log: (s) => console.log(s), get: publicGet, stageGh: sg, signer, web }));
       } catch (err) { report.failed.push({ id, tag: rel.tag_name, error: err.message }); console.log(`::error::${id} ${rel.tag_name}: ${err.message}`); }
     }
   }
@@ -345,5 +358,5 @@ function newestStaged(items, publicTag = "") {
   return { publish, superseded };
 }
 
-module.exports = { checkStage, planCopy, publishOne, signFeeds, signOnly, stageRepoOf, belongs, newestStaged, READY };
+module.exports = { checkStage, planCopy, publishOne, signFeeds, signOnly, stageRepoOf, publicClient, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
