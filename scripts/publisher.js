@@ -85,6 +85,38 @@ function publicClient(repo, org, personal) {
   return repo.toLowerCase().startsWith("arpeggi5150/") ? personal : org;
 }
 
+/**
+ * stage-ready.json `repo_files: [{ path, text }]`: small text files the public repo itself holds (README.md, Kami Garden's
+ * latest.txt, which installed games read). Written just before the release is published, and the release then points at
+ * that commit. Top-level names only, never anything GitHub runs. Pure. → the list, or throws with the reason.
+ */
+function repoFiles(ready) {
+  const list = ready?.repo_files;
+  if (list === undefined) return [];
+  if (!Array.isArray(list) || list.length > 5) throw new Error(`${READY} repo_files is not a list of up to 5 files`);
+  for (const f of list) {
+    if (!f || typeof f.path !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]*\.(md|txt|json)$/.test(f.path)) throw new Error(`${READY} repo_files: ${f?.path} is not a top-level .md, .txt or .json file`);
+    if (typeof f.text !== "string" || !f.text || Buffer.byteLength(f.text) > 100000) throw new Error(`${READY} repo_files: ${f.path} has no text, or more than 100 KB`);
+  }
+  return list;
+}
+
+/** Write repo_files to the public repo's default branch (a file with the same text stays as it is). → the commit, or "" */
+async function writeRepoFiles(gh, publicRepo, list, log) {
+  let commit = "";
+  for (const f of list) {
+    const url = `/repos/${publicRepo}/contents/${f.path}`;
+    const old = await gh.request("GET", url);
+    if (old.status !== 200 && old.status !== 404) throw new Error(`could not read ${f.path} in ${publicRepo} (HTTP ${old.status})`);
+    const content = Buffer.from(f.text).toString("base64");
+    if (old.status === 200 && String(old.json.content || "").replace(/\s/g, "") === content) continue;
+    const r = await gh.request("PUT", url, { body: { message: `${f.path}: ${list.message || "update"}`, content, ...(old.status === 200 ? { sha: old.json.sha } : {}) } });
+    if (r.status !== 200 && r.status !== 201) throw new Error(`could not write ${f.path} in ${publicRepo} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
+    commit = r.json.commit.sha; log(`${publicRepo}: wrote ${f.path}`);
+  }
+  return commit;
+}
+
 /** Programs whose list is signed for a private delivery: { id, stage_repo, with } (with: the app whose waiting release run also
  *  stands for this one). Their feed's base is the stage repo's own download folder. Pure. */
 function signedPrivate(list = require("../data/signed-private.json")) {
@@ -159,6 +191,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   const staged = await sg.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
   if (staged.status !== 200) throw new Error(`could not list the staged files (HTTP ${staged.status})`);
   const c = checkStage(ready, rel, staged.items);
+  const inRepo = repoFiles(ready);
   // The public release: a draft of the same tag (made here when missing). Already public with these files → done.
   const list = await gh.all(`/repos/${publicRepo}/releases`, 3);
   if (list.status !== 200) throw new Error(`could not list ${publicRepo} releases (HTTP ${list.status}): is the App installed on it?`);
@@ -176,16 +209,19 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     if (r.status !== 200 || sha256(r.buf) !== f.sha256 || r.buf.length !== f.size) throw new Error(`${f.name}: staged download does not match (HTTP ${r.status})`);
     return r.buf;
   };
-  let plan = ready, webResult = null;
+  // Files marked check_only are there for checkFeed alone (Kami Garden's feed lists the files inside its zip): not published.
+  const shown = { ...ready, files: ready.files.filter((f) => !f.check_only) };
+  if (!shown.files.length) throw new Error(`staged draft ${tag} has only check_only files`);
+  let plan = shown, webResult = null;
   if (pub && !pub.draft) {
     const have = await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`);
-    const p = planCopy(ready, have.items);
+    const p = planCopy(shown, have.items);
     if (p.copy.length) throw new Error(`${publicRepo} ${tag} is already public but differs from the stage (${p.copy.length} files). Not touched.`);
     log(`${id} ${tag}: already public with the same files.`);
   } else {
-    if (dry) { log(`${id} ${tag}: would copy ${ready.files.length} files to ${publicRepo}${ready.sign?.length ? `, sign ${ready.sign.join(", ")}` : ""}${ready.web ? ", deploy the web face" : ""} and publish.`); return { id, tag, dry: true }; }
+    if (dry) { log(`${id} ${tag}: would copy ${shown.files.length} files to ${publicRepo}${ready.sign?.length ? `, sign ${ready.sign.join(", ")}` : ""}${ready.web ? ", deploy the web face" : ""} and publish.`); return { id, tag, dry: true }; }
     const signed = await signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
-    plan = signed.plan;
+    plan = { ...signed.plan, files: signed.plan.files.filter((f) => !f.check_only) };
     if (!pub) {
       const r = await gh.request("POST", `/repos/${publicRepo}/releases`, { body: { tag_name: tag, name: rel.name || tag, body: ready.body || rel.body || "", draft: true } });
       if (r.status !== 201) throw new Error(`could not make the draft ${tag} in ${publicRepo} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
@@ -211,7 +247,8 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
       if (!z) throw new Error(`web.zip ${ready.web.zip} is not a staged file`);
       webResult = await web({ files: webDeploy.readZip(await stagedBuf(z)), config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
     }
-    const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, make_latest: ready.latest === false ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
+    const commit = await writeRepoFiles(gh, publicRepo, Object.assign([...inRepo], { message: `${rel.name || id} ${tag}` }), log);
+    const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, ...(commit ? { target_commitish: commit } : {}), make_latest: ready.latest === false ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
     if (r.status !== 200) throw new Error(`could not publish ${tag} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
     log(`${id} ${tag}: published ${r.json.html_url}`);
   }
@@ -372,5 +409,5 @@ function newestStaged(items, publicTag = "") {
   return { publish, superseded };
 }
 
-module.exports = { checkStage, planCopy, publishOne, signFeeds, signOnly, signedPrivate, stageRepoOf, publicClient, belongs, newestStaged, READY };
+module.exports = { repoFiles, checkStage, planCopy, publishOne, signFeeds, signOnly, signedPrivate, stageRepoOf, publicClient, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });

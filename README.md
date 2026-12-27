@@ -154,6 +154,14 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
   `stage-ready.json` last with `{ app, tag, public_tag: "v<version>", files, last }`. The manifest names
   `stage_repo: "arpeggi5150/AI-Vault"` (its name before Dec 26 2026; both work). The publisher reads that shared repo with an App
   token limited to it (`VAULT_APP_TOKEN`), publishes a draft only for the app it names, under `public_tag`, then removes the draft.
+- **Files the public repo itself holds** (its `README.md`, Kami Garden's `latest.txt`): `stage-ready.json`
+  `repo_files: [{ path, text }]`, up to 5 top-level `.md`, `.txt` or `.json` files. They are written just before the release
+  is published, and the release points at that commit.
+- **Files only for the check:** a file marked `check_only: true` in `files` is staged so its signed feed can be checked, and is
+  not published (the files inside Kami Garden's zip, which are public in the zip already).
+- **A public repo that moved to ZeeCreations:** a signed feed may still name the old `arpeggi5150/<same repo>` address as its
+  `base`. GitHub sends that address on, and programs installed before the move only accept it. Never make a new repo under
+  an old name: that ends GitHub's redirect.
 - `register.yml` / `check-registration.yml` stay only for callers that keep their own tokens (AI-Vault's Kami Garden
   editor workflows). App repos in ZeeCreations must not hold `VAULT_TOKEN` / `NOTION_TOKEN`.
 

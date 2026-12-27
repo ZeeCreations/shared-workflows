@@ -63,6 +63,15 @@ test("checkFeed: two apps in one public repo tag <own id>-v<version>; another ap
   assert.throws(at("app-1.0.0"), /not this release/);
 });
 
+test("checkFeed: after a repo moved to ZeeCreations, a feed may still name its old arpeggi5150 address (older programs only take that)", () => {
+  const go = (publicRepo, owner, name = "App-Releases") => { const r = feedRelease({ base: `https://github.com/${owner}/${name}/releases/download/v1.0.0/` }); return () => checkFeed(r.feed.buf, { id: "app", tag: "v1.0.0", publicRepo, files: [...r.blobs, r.feed].map(meta) }); };
+  assert.doesNotThrow(go("ZeeCreations/App-Releases", "arpeggi5150"));
+  assert.doesNotThrow(go("ZeeCreations/App-Releases", "ZeeCreations"));
+  assert.throws(go("ZeeCreations/App-Releases", "arpeggi5150", "Other-Releases"), /base/);
+  assert.throws(go("ZeeCreations/App-Releases", "someone"), /base/);
+  assert.throws(go("Z/App-Releases", "arpeggi5150"), /base/);
+});
+
 /** In-memory GitHub, same shape as tests/publisher.test.js. */
 function fakeGitHub() {
   let next = 100;
@@ -110,6 +119,18 @@ test("publishOne + sign: the feed is signed centrally, its .sig goes up right be
   assert.ok(verify(feed.buf, blobs.get(sigAsset.id).toString(), s.publicKey), "the published .sig verifies over the feed's exact bytes");
   assert.strictEqual(r.files, 5); assert.deepStrictEqual(r.signed, [feed.name]);
   assert.ok(lines.some((l) => l.includes(s.publicKey)), "public key in the log");
+});
+
+test("publishOne: check_only files prove the feed and are never published", async () => {
+  const { gh, repos, stage, publicGet } = fakeGitHub();
+  const { blobs: bl, feed } = feedRelease(), zip = file("App-1.0.0.zip", "zip");
+  const files = [zip, ...bl, feed];
+  const ready = { tag: "v1.0.0", files: files.map((f) => ({ ...meta(f), ...(bl.includes(f) ? { check_only: true } : {}) })), last: [feed.name], sign: [feed.name] };
+  const go = (over = {}) => publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel: stage("Z/App", "v1.0.0", files), ready: { ...ready, ...over }, dry: false, log: () => {}, get: publicGet, signer: signer(SEED) });
+  assert.strictEqual((await go()).files, 3);
+  assert.deepStrictEqual(repos["Z/App-Releases"][0].assets.map((a) => a.name), [zip.name, `${feed.name}.sig`, feed.name]);
+  assert.strictEqual((await go()).files, 2, "staged again: the public files are the same, nothing is touched");
+  await assert.rejects(go({ files: files.map((f) => ({ ...meta(f), check_only: true })) }), /only check_only/);
 });
 
 test("publishOne + sign: no key → nothing published; a staged .sig or a bad feed is refused", async () => {

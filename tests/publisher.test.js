@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const { checkStage, planCopy, publishOne, stageRepoOf, belongs } = require("../scripts/publisher.js");
+const { repoFiles, checkStage, planCopy, publishOne, stageRepoOf, belongs } = require("../scripts/publisher.js");
 const { client } = require("../scripts/gh-api.js");
 
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
@@ -215,4 +215,31 @@ test("public_tag: v<version> or <this app's id>-v<version>, nothing else", () =>
   assert.strictEqual(check("utility-suite-v0.1"), false);
   assert.strictEqual(check("utility-suite-v0.1.2", undefined), true);
   assert.strictEqual(check("utility-suite-v0.1.2", ""), false);
+});
+
+test("repo_files: only small top-level text files, never anything GitHub runs", () => {
+  assert.deepStrictEqual(repoFiles({}), []);
+  assert.strictEqual(repoFiles({ repo_files: [{ path: "latest.txt", text: "1.2.3\n" }, { path: "README.md", text: "Hi" }] }).length, 2);
+  for (const path of [".github/workflows/x.yml", "../a.md", "docs/a.md", "run.sh", ".md", 5]) assert.throws(() => repoFiles({ repo_files: [{ path, text: "x" }] }), /not a top-level/);
+  assert.throws(() => repoFiles({ repo_files: [{ path: "a.txt", text: "" }] }), /no text/);
+  assert.throws(() => repoFiles({ repo_files: "latest.txt" }), /not a list/);
+});
+
+test("publishOne: repo_files are written first (unchanged ones stay), and the release points at that commit", async () => {
+  const { gh, stage, publicGet } = fakeGitHub();
+  const files = [file("a.zip", "A")];
+  const ready = { tag: "v1.2.3", files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })), repo_files: [{ path: "README.md", text: "Same" }, { path: "latest.txt", text: "1.2.3\n" }] };
+  const inner = gh.request, seen = [];
+  gh.request = async (method, url, o = {}) => {
+    if (/\/contents\//.test(url)) {
+      seen.push(`${method} ${url.split("/").pop()}`);
+      if (method === "GET") return url.endsWith("README.md") ? { status: 200, json: { sha: "r1", content: `${Buffer.from("Same").toString("base64")}\n` } } : { status: 200, json: { sha: "l1", content: "eA==" } };
+      assert.strictEqual(o.body.sha, "l1"); assert.strictEqual(Buffer.from(o.body.content, "base64").toString(), "1.2.3\n");
+      return { status: 200, json: { commit: { sha: "c0mm1t" } }, text: "" };
+    }
+    if (method === "PATCH") { seen.push("PATCH"); assert.strictEqual(o.body.target_commitish, "c0mm1t"); }
+    return inner(method, url, o);
+  };
+  await publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel: stage("Z/App", "v1.2.3", files), ready, dry: false, log: () => {}, get: publicGet });
+  assert.deepStrictEqual(seen, ["GET README.md", "GET latest.txt", "PUT latest.txt", "PATCH"]);
 });
