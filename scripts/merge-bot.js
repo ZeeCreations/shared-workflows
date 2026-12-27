@@ -35,6 +35,9 @@ function validateConfig(cfg) {
       const isStatus = c.status && c.creator;
       if (!isRun && !isStatus) errs.push(`${repo}: required check ${JSON.stringify(c)} needs name + app_slug + app_id, or status + creator`);
     }
+    const forMac = (rc.required_checks || []).filter((c) => c.platform === "mac");
+    if ((rc.required_checks || []).some((c) => c.platform && !["mac", "windows"].includes(c.platform))) errs.push(`${repo}: a required check's platform is "mac" or "windows"`);
+    if (forMac.length && !rc.required_checks.some((c) => c.platform === "windows")) errs.push(`${repo}: a check for the Mac may come later only beside a required check with platform "windows"`);
     if (rc.duplicate_checks && !["block", "latest-completed", "all-success"].includes(rc.duplicate_checks)) errs.push(`${repo}: duplicate_checks ${rc.duplicate_checks}`);
   }
   return errs;
@@ -162,10 +165,14 @@ function prGate(pr, cfg, rc) {
   return OK();
 }
 
-function mergeableGate(pr) {
+/** Names of the required checks that may still be open at the merge: the Mac's, beside Windows' (README, "Windows never waits for the Mac"). */
+const macChecks = (rc) => (rc?.required_checks || []).filter((c) => c.platform === "mac" && c.name).map((c) => c.name);
+
+function mergeableGate(pr, rc) {
   if (pr.mergeable === null || pr.mergeable === undefined) return STOP("wait", "GitHub has not worked out mergeability yet (mergeable: null)");
   if (pr.mergeable_state === "unknown") return STOP("wait", "mergeable_state unknown");
   if (pr.mergeable === false || pr.mergeable_state === "dirty") return STOP("block", "merge conflict");
+  if (pr.mergeable_state === "unstable" && macChecks(rc).length) return OK({ unstable: true }); // a check is open or red: restGate says which
   if (pr.mergeable_state !== "clean") return STOP("block", `mergeable_state is ${pr.mergeable_state}, not clean`);
   return OK();
 }
@@ -203,6 +210,16 @@ const matchesAny = (file, globs) => globs.some((g) => globRe(g).test(file));
  * Required checks on the exact head SHA. runs = check runs for the head; statuses = commit statuses (latest first);
  * files = changed file names (for the docs-only policy).
  */
+const notRed = (r) => r.status !== "completed" || ["success", "neutral", "skipped"].includes(r.conclusion);
+/** For a pull request GitHub calls unstable: only the Mac's checks may be the reason, and only because they are not done. */
+function restGate({ headSha, runs, rc }) {
+  const mac = new Set(macChecks(rc)); const mine = runs.filter((r) => r.head_sha === headSha);
+  const red = mine.find((r) => !notRed(r)); if (red) return STOP("block", `check "${red.name}" concluded ${red.conclusion}`);
+  const open = mine.find((r) => r.status !== "completed" && !mac.has(r.name)); if (open) return STOP("wait", `check "${open.name}" is ${open.status}`);
+  if (!mine.some((r) => r.status !== "completed")) return STOP("block", "mergeable_state is unstable, and no open Mac check explains it");
+  return OK();
+}
+
 function checksGate({ headSha, runs, statuses, files, rc }) {
   const req = rc.required_checks || [];
   if (!req.length) {
@@ -227,6 +244,8 @@ function checksGate({ headSha, runs, statuses, files, rc }) {
     if (wrong.length) return STOP("block", `check "${c.name}" also reported by ${wrong.map((r) => `${r.app?.slug}(${r.app?.id})`).join(", ")}, not only ${c.app_slug}(${c.app_id}) (spoofed)`);
     let mine = same.filter((r) => r.head_sha === headSha);
     if (mine.length !== same.length) return STOP("block", `check "${c.name}" has runs for another commit`);
+    // Zee, Dec 26 2026: a waiting Mac never holds Windows back. Open is fine, red is not.
+    if (c.platform === "mac" && mine.every(notRed) && (!mine.length || mine.some((r) => r.status !== "completed"))) { seen.push({ name: c.name, app: c.app_slug, conclusion: null, later: "the Mac's check comes later" }); continue; }
     if (!mine.length) return STOP("wait", `required check "${c.name}" has not started on ${headSha.slice(0, 7)}`);
     if (mine.length > 1 && rc.duplicate_checks === "all-success") {
       // e.g. one run from the push event and one from pull_request: every one must have passed
@@ -355,7 +374,7 @@ async function runRepo(repo, deps) {
       if (act.status !== 200) { await record({ ...base, decision: "blocked", reason: `push activity could not be read (HTTP ${act.status})` }); continue; }
       const pg = pushGate(pr, act.json, q.queued_at);
       if (!pg.ok) { await record({ ...base, decision: pg.kind === "wait" ? "waiting" : "blocked", reason: pg.reason }); continue; }
-      const m = mergeableGate(pr);
+      const m = mergeableGate(pr, rc);
       if (!m.ok) { await record({ ...base, decision: m.kind === "wait" ? "waiting" : "blocked", reason: m.reason, queued_by: q.queued_by }); continue; }
       const p = await predecessorGate(pr, cfg, getPr);
       if (!p.ok) { await record({ ...base, decision: p.kind === "wait" ? "waiting" : "blocked", reason: p.reason, predecessor: p.predecessor || null }); continue; }
@@ -367,7 +386,8 @@ async function runRepo(repo, deps) {
       const fg = filesGate(files.items);
       if (!fg.ok) { await record({ ...base, decision: "blocked", reason: fg.reason }); continue; }
       const c = checksGate({ headSha: pr.head.sha, runs: runs.items, statuses: st.json, files: files.items, rc });
-      if (!c.ok) { await record({ ...base, decision: c.kind === "wait" ? "waiting" : "blocked", reason: c.reason, predecessor: p.predecessor }); continue; }
+      const rest = c.ok && m.unstable ? restGate({ headSha: pr.head.sha, runs: runs.items, rc }) : c;
+      if (!rest.ok) { await record({ ...base, decision: rest.kind === "wait" ? "waiting" : "blocked", reason: rest.reason, predecessor: p.predecessor }); continue; }
 
       // Every gate passed. Re-check what can change in between, write the audit record, then merge the pinned head.
       const ks2 = await killSwitch(cfg, control);
@@ -508,4 +528,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
 
-module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush, boardRead, boardHolds, boardReadBack, readLine, filesGate, docsOnly, pushGate };
+module.exports = { validateConfig, managedRepos, parseMergeAfter, predecessorGate, queueGate, prGate, mergeableGate, checksGate, restGate, globRe, killSwitch, guardRate, RateStop, contentsAudit, localAudit, runRepo, summary, boardEvent, boardPush, boardRead, boardHolds, boardReadBack, readLine, filesGate, docsOnly, pushGate };

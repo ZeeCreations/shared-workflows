@@ -128,7 +128,7 @@ test("the Mac's run waits for the Mac's installer, not for the version Windows r
 test("setup check: a release job that needs both platforms is named", () => {
   const job = (name, needs, run) => `  ${name}:\n    needs: ${needs}\n    runs-on: x\n    steps:\n      - run: ${run}\n`;
   const text = `on: push\njobs:\n${job("stage", "[gates, windows, mac, reuse]", "node scripts/stage-ready.js")}${job("own", "[plan-windows, plan-mac, mac]", "node stage-ready.js")}${job("report", "[windows, mac]", "echo")}`;
-  assert.deepStrictEqual(waitingJobs(text), ["stage"]); assert.match(waitingVerdict([{ name: "r.yml", text }]).why, /stage \(r\.yml\)/); assert.strictEqual(waitingVerdict([]).ok, true);
+  assert.deepStrictEqual(waitingJobs(text), ["stage"]); assert.deepStrictEqual(waitingJobs(`on: push\njobs:\n${job("publish", "[windows, mac, sign]", "gh release create v1 pkg/*")}`), ["publish"]); assert.match(waitingVerdict([{ name: "r.yml", text }]).why, /stage \(r\.yml\)/); assert.strictEqual(waitingVerdict([]).ok, true);
 });
 
 /** The smallest zip web-deploy reads: stored files. */

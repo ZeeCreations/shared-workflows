@@ -47,12 +47,14 @@
         {
           "name": "windows",
           "app_slug": "github-actions",
-          "app_id": 15368
+          "app_id": 15368,
+          "platform": "windows"
         },
         {
           "name": "mac",
           "app_slug": "github-actions",
-          "app_id": 15368
+          "app_id": 15368,
+          "platform": "mac"
         }
       ],
       "duplicate_checks": "all-success"
@@ -78,12 +80,14 @@
         {
           "name": "windows",
           "app_slug": "github-actions",
-          "app_id": 15368
+          "app_id": 15368,
+          "platform": "windows"
         },
         {
           "name": "mac",
           "app_slug": "github-actions",
-          "app_id": 15368
+          "app_id": 15368,
+          "platform": "mac"
         }
       ],
       "duplicate_checks": "all-success"
