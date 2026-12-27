@@ -1,9 +1,9 @@
 {
  "app": "batcave-security-ai",
- "version": "0.8.0",
- "tag": "v0.8.0",
+ "version": "0.9.0",
+ "tag": "v0.9.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-27T15:43:30.640Z",
- "run": "52131145786"
+ "at": "2026-12-27T18:54:51.697Z",
+ "run": "52155176180"
 }
