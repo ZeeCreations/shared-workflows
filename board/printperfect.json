@@ -1,9 +1,9 @@
 {
  "app": "printperfect",
- "version": "0.2.1",
- "tag": "v0.2.1",
+ "version": "0.3.0",
+ "tag": "v0.3.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-26T21:11:37.095Z",
- "run": "52008461495"
+ "at": "2026-12-27T15:49:49.353Z",
+ "run": "52132051314"
 }
