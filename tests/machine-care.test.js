@@ -7,7 +7,7 @@ const LATER = 8 * 3600e3, hash = "a".repeat(64);
 function machine() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "mc-")), said = [];
   const put = (dir, ...files) => { for (const f of files) { const p = path.join(root, dir, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, "x"); } };
-  const go = (o = {}, env = {}) => run({ roots: [root], now: Date.now() + LATER, free: () => 50e9, log: (s) => said.push(s), env: { RUNNER_NAME: "PC-1", ...env }, ...o });
+  const go = (o = {}, env = {}) => run({ roots: [root], now: Date.now() + LATER, free: () => 50e9, home: path.join(root, "home"), log: (s) => said.push(s), env: { RUNNER_NAME: "PC-1", ...env }, ...o });
   return { root, said, put, go, has: (n) => fs.existsSync(path.join(root, n)) };
 }
 
@@ -78,4 +78,20 @@ test("below 60 GB, day-old built files of other programs go; sources, tracked fi
   assert.equal(m.go({ now: later }, env).removed, 2);
   for (const n of ["dist", "apps/x/out"]) { assert.ok(!m.has(`App/App/${n}`), n); assert.ok(m.has(`Busy/Busy/${n}/a`), n); }
   for (const n of ["node_modules/a", "src/a", "release/notes.md"]) assert.ok(m.has(`App/App/${n}`), n);
+});
+test("below 30 GB, every folder git ignores goes from idle checkouts, with old Go cache files and runner logs", () => {
+  const { execFileSync } = require("node:child_process"), m = machine(), hex = `${"b".repeat(64)}-d`, go = process.platform === "darwin" ? "home/Library/Caches/go-build" : process.platform === "win32" ? "home/go-build" : "home/.cache/go-build";
+  for (const n of ["App", "Busy"]) {
+    m.put(`runner/_work/${n}/${n}`, "node_modules/a", "src/a", "own/.git/HEAD", "notes/a"); const repo = path.join(m.root, "runner/_work", n, n);
+    fs.writeFileSync(path.join(repo, ".gitignore"), "node_modules/\nown/\n"); execFileSync("git", ["-C", repo, "init", "-q"]); execFileSync("git", ["-C", repo, "add", "src"]);
+  }
+  m.put(go, `bb/${hex}`, "README", "bb/other"); m.put("runner/_diag", "Worker_1.log", "Worker_2.log", "notes.txt"); m.put("runner", ".runner");
+  const old = new Date(Date.now() - 9 * 24 * 3600e3); for (const f of [`${go}/bb/${hex}`, `${go}/README`, `${go}/bb/other`, "runner/_diag/Worker_1.log", "runner/_diag/notes.txt"]) fs.utimesSync(path.join(m.root, f), old, old);
+  const env = { RUNNER_WORKSPACE: path.join(m.root, "runner/_work/Busy"), LOCALAPPDATA: path.join(m.root, "home") }, free = () => 20e9, w = "runner/_work";
+  assert.equal(m.go({ now: Date.now() + 6 * 3600e3, free, }, { ...env, INPUT_MODE: "report" }).removed, 0); assert.ok(m.has(`${go}/bb/${hex}`));
+  m.go({ now: Date.now() + 6 * 3600e3, free }, env); assert.ok(m.has(`${w}/App/App/node_modules/a`), "used less than 7 hours ago");
+  assert.ok(!m.has(`${go}/bb/${hex}`)); assert.ok(!m.has("runner/_diag/Worker_1.log"));
+  m.go({ now: Date.now() + LATER, free: () => 40e9 }, env); assert.ok(m.has(`${w}/App/App/node_modules/a`), "enough space");
+  m.go({ now: Date.now() + LATER, free }, env); assert.ok(!m.has(`${w}/App/App/node_modules`));
+  for (const n of [`${w}/App/App/src/a`, `${w}/App/App/notes/a`, `${w}/App/App/own/.git/HEAD`, `${w}/Busy/Busy/node_modules/a`, `${go}/README`, `${go}/bb/other`, "runner/_diag/notes.txt", "runner/_diag/Worker_2.log", "runner/.runner"]) assert.ok(m.has(n), n);
 });

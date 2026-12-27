@@ -53,21 +53,41 @@ const BUILT = new Set(["dist", "dist-next", "release", "out"]), DAY = 24 * HOUR;
 const LEAVE = [/^C:\\actions-runner-3\\/i]; // on DESKTOP-ILE9VD2, not checked for unsaved work
 const git = (dir, args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60e3, maxBuffer: 1 << 26 });
 
-/** Built folders that git ignores, in the checkouts of other programs, untouched for a day. No git: none. */
-function builtFolders(workspace, now) {
+/** When a checkout was last used by a job. */
+const usedAt = (repo) => Math.max(...["", ".git", ".git/index", ".git/HEAD", ".git/FETCH_HEAD"].map((f) => { try { const s = fs.lstatSync(path.join(repo, f)); return Math.max(s.mtimeMs, s.ctimeMs); } catch { return 0; } }));
+
+/**
+ * Built folders that git ignores, in the checkouts of other programs, untouched for a day. No git: none.
+ * all: every folder that git ignores (node_modules, target ...), from checkouts that no job used for 7 hours.
+ */
+function builtFolders(workspace, now, all = false) {
   if (!workspace || LEAVE.some((r) => r.test(`${workspace}${path.sep}`))) return [];
   const work = path.dirname(workspace), out = [];
   for (const n of fs.readdirSync(work)) {
     const repo = path.join(work, n, n); // the runner's own layout: _work/<repo>/<repo>
     if (n === path.basename(workspace) || !fs.existsSync(path.join(repo, ".git"))) continue;
+    if (all && now - usedAt(repo) < REST) continue;
     let ignored = ""; try { ignored = git(repo, ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]); } catch { continue; }
-    for (const rel of ignored.split("\0").filter((x) => x.endsWith("/") && BUILT.has(path.posix.basename(x)))) {
+    for (const rel of ignored.split("\0").filter((x) => x.endsWith("/") && (all || BUILT.has(path.posix.basename(x))))) {
       const dir = path.join(repo, rel);
       try {
-        const all = [fs.lstatSync(dir), ...fs.readdirSync(dir).map((x) => fs.lstatSync(path.join(dir, x)))];
-        if (all[0].isDirectory() && now - Math.max(...all.map((s) => Math.max(s.mtimeMs, s.ctimeMs))) > DAY) out.push(dir);
+        if (all) { if (fs.lstatSync(dir).isDirectory() && !fs.existsSync(path.join(dir, ".git"))) out.push(dir); continue; }
+        const seen = [fs.lstatSync(dir), ...fs.readdirSync(dir).map((x) => fs.lstatSync(path.join(dir, x)))];
+        if (seen[0].isDirectory() && now - Math.max(...seen.map((s) => Math.max(s.mtimeMs, s.ctimeMs))) > DAY) out.push(dir);
       } catch { /* gone */ }
     }
+  }
+  return out;
+}
+
+/** Old files the tools make again or nobody needs: Go's build cache after a day (Go itself waits 5), the runner's logs after a week. */
+function oldFiles(env, now, home = os.homedir(), platform = process.platform) {
+  const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } }, old = (f, age) => { try { const s = fs.lstatSync(f); return s.isFile() && now - s.mtimeMs > age; } catch { return false; } };
+  const go = platform === "darwin" ? path.join(home, "Library", "Caches", "go-build") : platform === "win32" ? path.join(env.LOCALAPPDATA || home, "go-build") : path.join(home, ".cache", "go-build");
+  const out = ls(go).filter((n) => /^[0-9a-f]{2}$/.test(n)).flatMap((n) => ls(path.join(go, n)).filter((f) => /^[0-9a-f]{64}-[ad]$/.test(f)).map((f) => path.join(go, n, f))).filter((f) => old(f, DAY));
+  if (env.RUNNER_WORKSPACE && !LEAVE.some((r) => r.test(env.RUNNER_WORKSPACE + path.sep))) {
+    const diag = path.join(path.dirname(path.dirname(env.RUNNER_WORKSPACE)), "_diag");
+    out.push(...ls(diag).filter((n) => /^(Runner|Worker)_.*\.log$/.test(n)).map((n) => path.join(diag, n)).filter((f) => old(f, 7 * DAY)));
   }
   return out;
 }
@@ -103,7 +123,9 @@ function morePlaces(env = process.env, home = os.homedir(), platform = process.p
   const out = names(runner).filter((n) => n !== path.basename(work)).map((n) => path.join(runner, n));
   if (data) out.push(...names(data).filter((n) => ours.has(plain(n))).map((n) => path.join(data, n)));
   if (platform === "darwin") {
-    out.push("/Applications", path.join(home, "Applications"));
+    out.push("/Applications", path.join(home, "Applications"), "/opt/homebrew", path.join(home, "Library", "Developer"));
+    // Known big tools. Desktop, Documents and Downloads are left out: they are private, and macOS would ask the user.
+    out.push(...[".ollama", ".lmstudio", ".docker", ".colima", ".claude", ".codex", ".cursor", ".bun", ".pnpm-store"].map((n) => path.join(home, n)), path.join(data, "Claude"));
     // Beside the temp folder T: C (caches) and X, where Chromium programs keep a copy of themselves while they run.
     try { const user = path.dirname(execFileSync("/usr/bin/getconf", ["DARWIN_USER_TEMP_DIR"], { encoding: "utf8" }).trim()); for (const k of ["C", "X"]) out.push(...names(path.join(user, k)).map((n) => path.join(user, k, n))); } catch { /* not there */ }
   }
@@ -138,7 +160,7 @@ function biggest(roots, log, caches = [], budget = 600e3) {
   if (!whole) log("  (time ran out: the real sizes are bigger)");
 }
 
-function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free = freeOf, rules = RULES, log = console.log, caches = [...morePlaces(env), ...cacheDirs()] } = {}) {
+function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free = freeOf, rules = RULES, log = console.log, caches = [...morePlaces(env), ...cacheDirs()], home = os.homedir() } = {}) {
   const clean = (env.INPUT_MODE || "clean") !== "report", low = Number(env["INPUT_LOW-GB"]) || 15;
   const disk = env.RUNNER_WORKSPACE || os.homedir(), before = free(disk);
   const found = roots.flatMap((r) => find(r, now, rules)); let removed = 0, kept = 0;
@@ -152,6 +174,16 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
     if (!clean) { log(`could go: ${dir}, built files older than a day`); continue; }
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); removed++; log(`removed: ${dir}, built files older than a day`); } catch (e) { log(`left: ${dir} (${e.code || e.message})`); }
   }
+  const tight = (Number(env["INPUT_TIGHT-GB"]) || 30) * 1e9;
+  if (free(disk) < tight) {
+    for (const dir of builtFolders(env.RUNNER_WORKSPACE, now, true)) {
+      if (!clean) { log(`could go: ${dir}, git ignores it and its program is not building`); continue; }
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); removed++; log(`removed: ${dir}, git ignores it and its program is not building`); } catch (e) { log(`left: ${dir} (${e.code || e.message})`); }
+    }
+    const files = oldFiles(env, now, home); let gone = 0;
+    if (clean) for (const f of files) { try { fs.unlinkSync(f); gone++; } catch { /* in use */ } }
+    if (files.length) log(clean ? `removed: ${gone} old files of Go's build cache and the runner's logs` : `could go: ${files.length} old files of Go's build cache and the runner's logs`);
+  }
   if (!clean && process.platform === "darwin") macDisk(log);
   if (!clean) biggest([...roots, ...(env.RUNNER_WORKSPACE ? [path.dirname(env.RUNNER_WORKSPACE)] : [])], log, caches);
   const after = free(disk);
@@ -162,5 +194,5 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
   return report;
 }
 
-module.exports = { run, find, tempRoots, morePlaces };
+module.exports = { run, find, tempRoots, morePlaces, oldFiles };
 if (require.main === module) { try { run(); } catch (e) { console.log(`::warning title=machine-care::${e.message}`); } }
