@@ -205,3 +205,14 @@ test("a public repo still on arpeggi5150 is written with the personal installati
   assert.equal(publicClient("arpeggi5150/Money-Grows-Releases", "org", "personal"), "personal");
   assert.equal(publicClient("arpeggi5150/Money-Grows-Releases", "org", null), null);
 });
+
+test("public_tag: v<version> or <this app's id>-v<version>, nothing else", () => {
+  const a = file("a.zip", "a"), rel = { tag_name: "utility-suite-public-v0.1.2" };
+  const check = (public_tag, app = "utility-suite") => checkStage({ app, tag: rel.tag_name, public_tag, files: [{ name: a.name, size: a.size, sha256: a.sha256 }] }, rel, [asset(a, 1)]).ok;
+  assert.strictEqual(check("v0.1.2"), true);
+  assert.strictEqual(check("utility-suite-v0.1.2"), true);
+  assert.strictEqual(check("money-grows-v0.1.2"), false);
+  assert.strictEqual(check("utility-suite-v0.1"), false);
+  assert.strictEqual(check("utility-suite-v0.1.2", undefined), true);
+  assert.strictEqual(check("utility-suite-v0.1.2", ""), false);
+});

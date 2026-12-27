@@ -36,10 +36,14 @@ const { newestPublicRelease } = require("./public-registry");
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const READY = "stage-ready.json";
 
+/** public_tag without the app's own "<app id>-" in front. Utility Suite's updater only reads utility-suite-v<version>, and
+ *  that tag is its private release in the repo where it stages, so the stage has another one. Pure. */
+const plainTag = ({ app, public_tag }) => (app && String(public_tag).startsWith(`${app}-v`) ? String(public_tag).slice(app.length + 1) : String(public_tag));
+
 /** Check a stage-ready.json against the staged draft's assets. Pure. → { ok, why, files } */
 function checkStage(ready, rel, assets) {
   // The draft's own tag again (Homebrew Search Catalog, run 51771781101) says the same as no public_tag.
-  if (ready && ready.public_tag !== undefined && ready.public_tag !== ready.tag && !/^v\d+\.\d+\.\d+$/.test(String(ready.public_tag))) return { ok: false, why: `${READY} public_tag ${ready.public_tag} is not v<major>.<minor>.<patch>` };
+  if (ready && ready.public_tag !== undefined && ready.public_tag !== ready.tag && !/^v\d+\.\d+\.\d+$/.test(plainTag(ready))) return { ok: false, why: `${READY} public_tag ${ready.public_tag} is not v<major>.<minor>.<patch>, or that after "<app id>-"` };
   if (!ready || ready.tag !== rel.tag_name) return { ok: false, why: `${READY} names tag ${ready?.tag}, the draft is ${rel.tag_name}` };
   if (!Array.isArray(ready.files) || !ready.files.length) return { ok: false, why: `${READY} lists no files` };
   for (const f of ready.files) {
