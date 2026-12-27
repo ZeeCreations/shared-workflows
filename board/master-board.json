@@ -1,9 +1,9 @@
 {
  "app": "master-board",
- "version": "0.4.1",
- "tag": "v0.4.1",
+ "version": "0.4.2",
+ "tag": "v0.4.2",
  "ok": true,
- "why": "Master Board push landed (HTTP 200)",
- "at": "2026-12-25T20:11:53.645Z",
- "run": "51840175947"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-27T06:17:45.305Z",
+ "run": "52067541778"
 }
