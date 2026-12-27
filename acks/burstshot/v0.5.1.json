@@ -1,0 +1,12 @@
+{
+ "app": "burstshot",
+ "tag": "v0.5.1",
+ "version": "0.5.1",
+ "result": "registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/52062595173",
+ "at": "2026-12-27T05:29:18.204Z",
+ "source": "workflow_dispatch",
+ "published": [
+  "v0.5.1"
+ ]
+}
