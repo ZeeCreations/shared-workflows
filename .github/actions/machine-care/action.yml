@@ -7,7 +7,9 @@
 # What may be removed is fixed in rules.js: only a folder whose name AND contents are those of a known test, and only
 # when nothing in it changed for 7 hours (a job lasts 6 at most). With less than 60 GB free, built files (dist, dist-next,
 # release, out) that git ignores and nobody touched for a day also go, from other programs' checkouts in this runner's
-# work folder; that program's next checkout would empty them anyway. Everything else stays.
+# work folder; that program's next checkout would empty them anyway. With less than 30 GB free, every folder git ignores
+# goes from checkouts no job used for 7 hours (a checkout does the same), and so do Go build cache files older than a day
+# and runner logs older than a week. Everything else stays.
 # A JavaScript action on purpose: the runner brings its own Node, so it needs no setup-node, Git Bash or PowerShell file.
 # It never fails a job.
 name: machine-care
@@ -16,6 +18,7 @@ inputs:
   mode: { description: "clean, or report (removes nothing and lists what fills the disk, build caches too)", required: false, default: clean }
   low-gb: { description: "Below this many GB free the machine counts as low", required: false, default: "15" }
   room-gb: { description: "Below this many GB free, built files of other programs that are older than a day go too", required: false, default: "60" }
+  tight-gb: { description: "Below this many GB free, all git-ignored folders of idle checkouts and old Go cache files and runner logs go too", required: false, default: "30" }
 outputs:
   free-gb: { description: "GB free afterwards" }
 runs:
