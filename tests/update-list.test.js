@@ -11,7 +11,7 @@ const kp = crypto.generateKeyPairSync("ed25519"), der = kp.publicKey.export({ ty
 const raw = der.subarray(12).toString("base64"), sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const sign = (b) => crypto.sign(null, b, kp.privateKey).toString("base64");
 const repo = "ZeeCreations/Sample-Releases", base = `https://github.com/${repo}/releases/download/v1.2.0/`;
-const A = Buffer.from("part one"), B = Buffer.from("part two!"), want = { key: raw, app: "sample", repo, platform: "windows", arch: "x64" };
+const A = Buffer.from("part one"), B = Buffer.from("part two!"), want = { key: raw, app: "sample", version: "1.2.0", repo, platform: "windows", arch: "x64" };
 const entry = (p, b, more = {}) => ({ path: p, sha256: sha(b), size: b.length, ...more });
 const list = (more = {}) => ({ app: "sample", version: "1.2.0", platform: "win-x64", base, files: [entry("Sample.exe", A), entry("Sample.exe", B), entry("a/b.txt", A)], keep: ["Uninstall Sample.exe"], ...more });
 const go = (l, w = {}) => { const b = Buffer.from(JSON.stringify(l)); return read(b, { ...want, sig: sign(b), ...w }); };
@@ -39,6 +39,8 @@ test("no signature, another key, another program, another folder: refused", () =
   assert.throws(() => read(b, { ...want, sig: sign(b), key: undefined }), /not signed/);
   assert.throws(() => go(list({ app: "other" })), /is for other/);
   assert.throws(() => go(list({ app: undefined })), /is for undefined/);
+  assert.throws(() => go(list(), { version: "1.3.0" }), /version 1\.2\.0, not 1\.3\.0/); // an old list, signed well
+  assert.throws(() => go(list(), { version: undefined }), /needs the version/);
   assert.throws(() => go(list({ base: "https://example.com/v1.2.0/" })), /another download folder/);
   assert.throws(() => go(list({ files: [entry("a", A, { url: `https://github.com/evil/Sample-Releases/releases/download/v1/f-${sha(A)}` })] })), /outside its own/);
   assert.throws(() => go(list({ files: [entry("a", A, { url: `${base}f-${sha(B)}` })] })), /outside its own/);

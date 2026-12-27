@@ -1,9 +1,10 @@
 // One reader for every ZeeCreations program's update list (docs/update-list.md). No packages, no network, writes nothing.
 //
-//   read(buf, { sig, key, app, repo, platform, arch }) -> { app, version, platform, arch, keep, fresh, files }
+//   read(buf, { sig, key, app, version, repo, platform, arch }) -> { app, version, platform, arch, keep, fresh, files }
 //       files: [{ path, size, mode?, parts: [{ sha256, size, url }] } | { path, link }]
 //   missing(list, dir) -> { parts, bytes }      what an update of the program in `dir` has to download
 //
+// `version` is the release the list was asked for. An older list is signed just as well, so without it an old one would pass.
 // The signature comes first: nothing in a list is looked at before the pinned public key has accepted its exact bytes.
 "use strict";
 const crypto = require("crypto");
@@ -32,7 +33,8 @@ function system(l) {
   return { platform: SYSTEM[name] || null, arch: l.arch || arch || null };
 }
 
-function read(buf, { sig, key = CENTRAL_KEY, app, repo, platform, arch = null }) {
+function read(buf, { sig, key = CENTRAL_KEY, app, version, repo, platform, arch = null }) {
+  if (!/^\d+\.\d+\.\d+$/.test(version || "")) throw new Error("read() needs the version of the release this list came from");
   let text = buf, l;
   try { l = JSON.parse(buf.toString("utf8")); } catch { throw new Error("the update list is not JSON"); }
   // Avatar OS (KiD.17) carries its own signature around the list, made with its own key.
@@ -43,7 +45,7 @@ function read(buf, { sig, key = CENTRAL_KEY, app, repo, platform, arch = null })
   if (l.app !== undefined ? l.app !== app : text === buf) throw new Error(`the update list is for ${l.app}, not ${app}`);
   const at = system(l);
   if (at.platform !== platform || (arch && at.arch && at.arch !== arch)) throw new Error(`the update list is for ${at.platform} ${at.arch || ""}, not ${platform} ${arch || ""}`);
-  if (!/^\d+\.\d+\.\d+$/.test(l.version || "")) throw new Error("the update list has no version");
+  if (l.version !== version) throw new Error(`the update list is for version ${l.version}, not ${version}`);
   if (!Array.isArray(l.files) || !l.files.length) throw new Error("the update list has no files");
 
   const name = repo.split("/")[1];
