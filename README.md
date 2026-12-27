@@ -422,7 +422,7 @@ once, for every program, and the work that needs one runs here. The **Setup chec
 | `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY` | The Publisher App: staged drafts, public releases, AI-Vault, reading runs |
 | `NOTION_TOKEN` | Projects and Apps rows |
 | `RUNNERS_TOKEN` | Reads the org's self-hosted runners |
-| `RUNNER_LABELS_TOKEN` | The Watchdog only: puts `mac-open` on and off the MacBook (org, Self-hosted runners: read and write) |
+| `RUNNER_LABELS_TOKEN` | The Watchdog only: puts `mac-open` on and off the MacBook, and keeps `sm-build` on the Alienware R9 (org, Self-hosted runners: read and write) |
 | `MASTER_BOARD_TOKEN` | Master Board cards |
 | `UPDATE_SIGNING_KEY`, `FIREBASE_SERVICE_ACCOUNT` | Signed update feeds, web deploys |
 | `NOTION_TEST_TOKEN` | **Sandbox check** only: a test Notion workspace, never the real one |

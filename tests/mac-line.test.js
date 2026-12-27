@@ -1,6 +1,6 @@
 "use strict";
 const { test } = require("node:test"); const assert = require("node:assert");
-const { macLine, openAll, waitsForMac, changes, OPEN, URGENT } = require("../scripts/mac-line.js");
+const { macLine, openAll, waitsForMac, changes, missing, OPEN, URGENT } = require("../scripts/mac-line.js");
 const mac = (...extra) => ({ id: 5, name: "mac", labels: ["self-hosted", "macOS", "ARM64", ...extra].map((name) => ({ name })) });
 const win = { id: 6, name: "pc", labels: [{ name: "self-hosted" }, { name: "Windows" }] };
 const job = (labels, status = "queued") => ({ status, labels });
@@ -46,4 +46,11 @@ test("the Setup check accepts the label also while it is off the Mac", () => {
   const files = [{ name: "b.yml", text: "jobs:\n  mac:\n    runs-on: [self-hosted, macOS, mac-open]\n" }];
   assert.ok(labelVerdict(files, [{ ...mac(), status: "online" }]).ok);
   assert.ok(!labelVerdict(files, [{ ...win, status: "online" }]).ok);
+});
+test("the R9 gets the label for heavy Windows builds, once, and keeps what it has", async () => {
+  const r9 = (...l) => ({ id: 7, name: "Alienware-R9", labels: ["self-hosted", "Windows", "builder", ...l].map((name) => ({ name })) });
+  assert.deepStrictEqual(missing([r9(), win]), [{ id: 7, name: "Alienware-R9", label: "sm-build" }]); assert.deepStrictEqual(missing([r9("sm-build")]), []);
+  const did = [], gh = { request: async (m, p, o) => { if (m === "GET") return { status: 200, json: { runners: [r9()] } }; did.push([m, p, o.body.labels]); return { status: 200 }; } };
+  await macLine({ LABELS_TOKEN: "x" }, { labels: gh, watch: gh, log: () => {} });
+  assert.deepStrictEqual(did, [["POST", "/orgs/ZeeCreations/actions/runners/7/labels", ["sm-build"]]]);
 });
