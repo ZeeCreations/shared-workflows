@@ -454,7 +454,7 @@ or choose a web host. Setup, the central publisher and the Registrar do it:
   (`kind: "library"`) needs no web site.
 - **Labels**: `sm-build` is only for a job that starts a new, unsigned program (the installer build and its tests). Web,
   plan and staging jobs ask for `[self-hosted, Windows]`, so any free PC takes them. One exception: the job that stages a kept
-  build (Build once, step 3) asks for it too, for the connection.
+  build (Build once, step 3) asks for `builder`, for the connection.
 - **Release**: the Registrar checks the same two things. Org repos use the org's runners. A personal-account repo
   (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.
 - **Board**: the token (`MASTER_BOARD_TOKEN`) lives in this repo only, the address in `merge-bot/config.json`. Program
