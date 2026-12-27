@@ -40,31 +40,12 @@ jobs:
     # Expressions have no arithmetic: the script enforces timeout_minutes itself; this is only the hard stop.
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-        with:
-          clean: false
-      - uses: actions/checkout@v4
-        with:
-          repository: ZeeCreations/shared-workflows
-          ref: main
-          path: pipeline
-          # Non-cone mode: cone mode takes folders only, and git 2.5x stops at the file entry
-          # ("fatal: 'package.json' is not a directory", Grabber run 50712846317, Dec 21 2026).
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /scripts/
-            /package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+      # No checkout: some Windows PCs have no Git, and this job needs none of the caller's files (see the action).
       - name: Wait for the central registrar (public registry read back)
+        uses: ZeeCreations/shared-workflows/.github/actions/await-registration@main
         env:
           APP_SLUG: ${{ inputs.app_slug }}
           VERSION: ${{ inputs.version }}
           PLATFORM: ${{ inputs.platform }}
           TIMEOUT_MIN: ${{ inputs.timeout_minutes }}
-          GITHUB_TOKEN: ${{ github.token }} # read only: which files the public release holds
-        # Run by node itself: the usual shell writes a .ps1 file, which some of our Windows runners refuse.
-        shell: node {0}
-        run: |
-          require(require("path").resolve("pipeline/scripts/await-registration.js")).main().catch((e) => { console.error(e.message); process.exit(1); });
+          GITHUB_TOKEN: ${{ github.token }} # read only: the caller's version, and which files the public release holds

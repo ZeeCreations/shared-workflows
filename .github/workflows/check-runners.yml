@@ -23,21 +23,11 @@ permissions:
 jobs:
   check-runners:
     runs-on: [self-hosted, Windows]
-    defaults:
-      run:
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: ZeeCreations/shared-workflows
-          ref: main
-          path: pipeline
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+      # No checkout: some Windows PCs have no Git.
       - name: Check runners are online
+        uses: ZeeCreations/shared-workflows/.github/actions/check-runners@main
         env:
           RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
           ORG: ${{ inputs.org }}
           EXPECTED_RUNNERS: ${{ inputs.runners }}
-        run: node pipeline/scripts/runner-check.js

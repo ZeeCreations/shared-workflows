@@ -1,0 +1,13 @@
+# await-registration: the wait of await-registration.yml, for any runner, also one without Git.
+#
+# Why (Vigil 0.8.0, Dec 27 2026, run 52089415018): LuisV-PC has no Git. There actions/checkout unpacks a zip with
+# PowerShell instead, which broke on a long path, so a finished release showed red. The wait needs no files of the
+# caller, so nothing is checked out: the runner fetches this action by itself, and the version (when the caller gives
+# none) is read from package.json at the run's own commit. Label sm-build is no answer: it would hold a build PC while
+# this job only waits.
+# Env: see scripts/await-registration.js. GITHUB_TOKEN (contents: read) is needed when VERSION is blank.
+name: await-registration
+description: Waits until the public registry shows the app at this version, without a checkout or Git
+runs:
+  using: node24
+  main: index.js
