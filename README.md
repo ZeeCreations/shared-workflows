@@ -456,7 +456,8 @@ or choose a web host. Setup, the central publisher and the Registrar do it:
   does not exist (Muse makes it, never Zee), and when a job asks for a runner label that no online runner has. A library
   (`kind: "library"`) needs no web site.
 - **Labels**: `sm-build` is only for a job that starts a new, unsigned program (the installer build and its tests). Web,
-  plan and staging jobs ask for `[self-hosted, Windows]`, so any free PC takes them. One exception: the job that stages a kept
+  plan and staging jobs ask for `[self-hosted, Windows]`, so any free PC takes them. LuisV-PC has no Git, so a shared
+  job there must not check out: `await-registration` and `check-runners` are actions that need none. One exception: the job that stages a kept
   build (Build once, step 3) asks for `builder`, for the connection.
 - **Release**: the Registrar checks the same two things. Org repos use the org's runners. A personal-account repo
   (`arpeggi5150/AI-Vault`) needs its own, one per platform; any online machine with the label counts.

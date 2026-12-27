@@ -1,0 +1,6 @@
+# check-runners: scripts/runner-check.js on any runner, also one without Git (see ../await-registration).
+name: check-runners
+description: Fails when an expected build machine is offline, without a checkout or Git
+runs:
+  using: node24
+  main: index.js

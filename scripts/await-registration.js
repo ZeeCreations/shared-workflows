@@ -3,7 +3,8 @@
 // check-registration.yml: it holds no Vault or Notion token. It waits until the PUBLIC registry (no sign-in) shows this
 // app at this version with this release, which happens only after the central registrar registered it AND read it back
 // (manifest, registry, Projects row, Apps row). Fails the release run when that does not happen in time.
-// Env: APP_SLUG (required), VERSION (default: ./package.json version, else git HEAD:package.json), TIMEOUT_MIN (default 40), EVERY_S (default 60),
+// Env: APP_SLUG (required), VERSION (default: ./package.json version, else git HEAD:package.json;
+//      with VERSION_FROM_COMMIT the committed package.json from GitHub, no checkout), TIMEOUT_MIN (default 40), EVERY_S (default 60),
 //      PUBLIC_REGISTRY (default the shared-workflows registry branch file), GITHUB_TOKEN (the caller's own read token).
 // A release can get its second platform later (Windows first, then the Mac). The version alone then says "registered"
 // while the Mac link is still the old one, so every installer in the public release now must be linked too.
@@ -121,11 +122,25 @@ function callerVersion(read = (f) => fs.readFileSync(f, "utf8"), gitShow = (spec
   return v;
 }
 
+/** The same version without a checkout: package.json at the run's own commit, asked from GitHub. */
+async function commitVersion(env = process.env, fetchFn = fetch, wait = 5000) {
+  const url = `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/contents/package.json?ref=${env.GITHUB_SHA}`;
+  for (let n = 1, why; ; n++) {
+    try {
+      const res = await fetchFn(url, { headers: { Accept: "application/vnd.github.raw+json", "User-Agent": "zee-await", Authorization: `Bearer ${env.GITHUB_TOKEN}` } });
+      if (res.ok) { const text = await res.text(); return callerVersion(() => text); }
+      why = `HTTP ${res.status}`;
+    } catch (err) { why = err.message; }
+    if (n === 4 || why === "HTTP 404") throw new Error(`the caller's package.json could not be read (${why}): pass the version input`);
+    await new Promise((ok) => setTimeout(ok, wait * n));
+  }
+}
+
 async function main() {
   const id = (process.env.APP_SLUG || "").trim();
   if (!id) throw new Error("APP_SLUG is required");
   let version = (process.env.VERSION || "").trim();
-  if (!version) version = callerVersion();
+  if (!version) version = process.env.VERSION_FROM_COMMIT ? await commitVersion() : callerVersion();
   const url = process.env.PUBLIC_REGISTRY || URL_DEFAULT;
   const platform = (process.env.PLATFORM || "").trim().toLowerCase();
   if (platform && !["windows", "macos"].includes(platform)) throw new Error(`PLATFORM must be windows or macos, not ${platform}`);
@@ -160,5 +175,5 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn, platformGap, newerOut, platformOfWorkflow, tagOf, olderGap, notLinked, liveRelease, recordGap, callerVersion, main };
+module.exports = { registeredIn, platformGap, newerOut, platformOfWorkflow, tagOf, olderGap, notLinked, liveRelease, recordGap, callerVersion, commitVersion, main };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
