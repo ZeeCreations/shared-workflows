@@ -85,6 +85,25 @@ function joinPlan(plan, publicAssets) {
   return { copy: p.copy, keep: p.keep, remove: mine.filter((a) => a.state !== "uploaded"), clash: mine.filter((a) => a.state === "uploaded").map((a) => a.name) };
 }
 
+/**
+ * The page's file with the download links (web.links, such as version.json), with no link that leads nowhere: a link to an
+ * installer that this version doesn't have yet goes to the newest public version that has that platform's. mine: the
+ * version's files. others: the other public releases, newest first → { tag, names }. Pure apart from log.
+ */
+function pageLinks(data, { publicRepo, tag, mine, others, log = () => {} }) {
+  const base = `https://github.com/${publicRepo}/releases/download/`, prefix = tag.replace(/v?\d.*$/, "");
+  const same = others.filter((o) => o.tag.replace(/v?\d.*$/, "") === prefix);
+  const doc = JSON.parse(data.toString("utf8")); let changed = false;
+  for (const [k, v] of Object.entries(doc)) {
+    if (typeof v !== "string" || !v.startsWith(`${base}${tag}/`)) continue;
+    const name = decodeURIComponent(v.slice(base.length + tag.length + 1)), key = downloadKey(name); if (!key || mine.includes(name)) continue;
+    const from = same.map((o) => ({ tag: o.tag, name: o.names.find((n) => downloadKey(n) === key) })).find((o) => o.name);
+    if (!from) { log(`::warning::the page links ${name}, which is not public yet, and no earlier version has one`); continue; }
+    doc[k] = `${base}${from.tag}/${encodeURIComponent(from.name)}`; changed = true; log(`page: ${k} leads to ${from.tag} until ${name} is public`);
+  }
+  return changed ? Buffer.from(JSON.stringify(doc)) : data;
+}
+
 /** Did this program hold its Windows build back until the Mac's was there (or the other way round)? Pure. */
 function waitedForBoth(ready) {
   const keys = new Set((ready.files || []).filter((f) => !f.check_only && !/^f-[0-9a-f]{64}$/.test(f.name)).map((f) => downloadKey(f.name)));
@@ -232,9 +251,21 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   let plan = shown, webResult = null, joined = false;
   const deployWeb = async () => {
     if (!web) throw new Error("the stage asks for a web deploy, but there is no deploy route for this app (manifest web.firebase_site / web.firebase_project, org secret FIREBASE_SERVICE_ACCOUNT)");
-    const z = ready.files.find((f) => f.name === ready.web.zip);
-    if (!z) throw new Error(`web.zip ${ready.web.zip} is not a staged file`);
-    return web({ files: webDeploy.readZip(await stagedBuf(z)), config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
+    const z = ready.files.find((f) => f.name === ready.web.zip); let buf;
+    if (z) buf = await stagedBuf(z);
+    else if (ready.web.published) { // the page that the other platform's build brought, put online again with this one's link
+      const a = pub.draft ? null : (await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`)).items.find((x) => x.name === ready.web.zip && x.state === "uploaded");
+      if (!a) { log(`${id} ${tag}: the web page comes with the other platform's build.`); return null; }
+      const r = await gh.request("GET", `/repos/${publicRepo}/releases/assets/${a.id}`, { headers: { Accept: "application/octet-stream" }, raw: true });
+      if (r.status !== 200 || `sha256:${sha256(r.buf)}` !== a.digest) throw new Error(`${a.name}: the public page could not be read back (HTTP ${r.status})`); buf = r.buf;
+    } else throw new Error(`web.zip ${ready.web.zip} is not a staged file`);
+    let page = webDeploy.readZip(buf);
+    if (ready.web.links) {
+      const others = list.items.filter((r) => !r.draft && !r.prerelease && r.tag_name !== tag).map((r) => ({ tag: r.tag_name, names: (r.assets || []).filter((a) => a.state === "uploaded").map((a) => a.name) }));
+      const mine = [...plan.files.map((f) => f.name), ...(pub.draft ? [] : (await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`)).items.filter((a) => a.state === "uploaded").map((a) => a.name))];
+      page = page.map((f) => (f.path === ready.web.links ? { ...f, data: pageLinks(f.data, { publicRepo, tag, mine, others, log }) } : f));
+    }
+    return web({ files: page, config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
   };
   const signNow = () => signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
   const typeOf = (f, made) => (made.has(f.name) ? "text/plain" : byName.get(f.name).content_type || "application/octet-stream");
@@ -445,5 +476,5 @@ function newestStaged(items, publicTag = "") {
   return { publish, superseded };
 }
 
-module.exports = { repoFiles, checkStage, planCopy, joinPlan, waitedForBoth, publishOne, signFeeds, signOnly, signedPrivate, stageRepoOf, publicClient, belongs, newestStaged, READY };
+module.exports = { repoFiles, checkStage, planCopy, joinPlan, waitedForBoth, pageLinks, publishOne, signFeeds, signOnly, signedPrivate, stageRepoOf, publicClient, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
