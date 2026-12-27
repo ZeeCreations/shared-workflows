@@ -43,7 +43,10 @@ const plainTag = ({ app, public_tag }) => (app && String(public_tag).startsWith(
 /** Check a stage-ready.json against the staged draft's assets. Pure. → { ok, why, files } */
 function checkStage(ready, rel, assets) {
   // The draft's own tag again (Homebrew Search Catalog, run 51771781101) says the same as no public_tag.
-  if (ready && ready.public_tag !== undefined && ready.public_tag !== ready.tag && !/^v\d+\.\d+\.\d+$/.test(plainTag(ready))) return { ok: false, why: `${READY} public_tag ${ready.public_tag} is not v<major>.<minor>.<patch>, or that after "<app id>-"` };
+  if (ready && ready.public_tag !== undefined && ready.public_tag !== ready.tag && !/^v\d+\.\d+\.\d+(-[a-z]+\.\d+)?$/.test(plainTag(ready))) return { ok: false, why: `${READY} public_tag ${ready.public_tag} is not v<major>.<minor>.<patch>, or that after "<app id>-"` };
+  // A test version (v0.3.6-test.165, Command Center) goes out as a pre-release, a full one never does.
+  const test = /-[a-z]+\.\d+$/.test(String(ready?.public_tag || ready?.tag));
+  if (ready && !ready.sign_only && (ready.prerelease ? !test : test && ready.public_tag !== undefined)) return { ok: false, why: `${READY} prerelease is ${!!ready.prerelease}, but the public tag is ${ready.public_tag || ready.tag}` };
   if (!ready || ready.tag !== rel.tag_name) return { ok: false, why: `${READY} names tag ${ready?.tag}, the draft is ${rel.tag_name}` };
   if (!Array.isArray(ready.files) || !ready.files.length) return { ok: false, why: `${READY} lists no files` };
   for (const f of ready.files) {
@@ -248,7 +251,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
       webResult = await web({ files: webDeploy.readZip(await stagedBuf(z)), config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
     }
     const commit = await writeRepoFiles(gh, publicRepo, Object.assign([...inRepo], { message: `${rel.name || id} ${tag}` }), log);
-    const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, ...(commit ? { target_commitish: commit } : {}), make_latest: ready.latest === false ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
+    const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, ...(commit ? { target_commitish: commit } : {}), ...(ready.prerelease ? { prerelease: true } : {}), make_latest: ready.latest === false || ready.prerelease ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
     if (r.status !== 200) throw new Error(`could not publish ${tag} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
     log(`${id} ${tag}: published ${r.json.html_url}`);
   }

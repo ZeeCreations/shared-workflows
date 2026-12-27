@@ -243,3 +243,17 @@ test("publishOne: repo_files are written first (unchanged ones stay), and the re
   await publishOne(gh, { id: "app", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel: stage("Z/App", "v1.2.3", files), ready, dry: false, log: () => {}, get: publicGet });
   assert.deepStrictEqual(seen, ["GET README.md", "GET latest.txt", "PUT latest.txt", "PATCH"]);
 });
+
+test("a test version is published as a pre-release, never as Latest; tag and prerelease must agree", async () => {
+  const { gh, stage, publicGet } = fakeGitHub();
+  const files = [file("a.zip", "A")], tag = "command-center-public-v0.3.6-test.165";
+  const ready = { app: "command-center", tag, public_tag: "command-center-v0.3.6-test.165", prerelease: true, files: files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) };
+  const rel = stage("Z/App", tag, files), inner = gh.request, sent = [];
+  gh.request = async (method, url, o = {}) => { if (method === "PATCH") sent.push(o.body); return inner(method, url, o); };
+  await publishOne(gh, { id: "command-center", stageRepo: "Z/App", publicRepo: "Z/App-Releases", rel, ready, dry: false, log: () => {}, get: publicGet });
+  assert.deepStrictEqual(sent, [{ draft: false, prerelease: true, make_latest: "false" }]);
+  const ok = (over) => checkStage({ ...ready, ...over }, rel, files.map((f, i) => asset(f, i + 1))).ok;
+  assert.strictEqual(ok({}), true);
+  assert.strictEqual(ok({ prerelease: undefined }), false);
+  assert.strictEqual(ok({ public_tag: "command-center-v0.3.6" }), false);
+});
