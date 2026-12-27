@@ -208,6 +208,10 @@ app's `stage-ready.json`, and both run BEFORE the release is made public (a fail
 - **Signature only** — `sign_only: true` next to `sign`, for an app whose public repo the App can't write to (Web AI
   Hub: `arpeggi5150/Web-AI-Hub-Releases`). The same checks and the same key, but each `<feed>.sig` goes back onto the
   staged draft and nothing is published: the app's own workflow does that once the signatures are there.
+- **Signed for a private delivery** — `data/signed-private.json` names what is only ever signed (`id`, its `stage_repo`,
+  and `with`: the app in the same repo whose Registrar run also serves it). It needs no manifest. Its list has the stage
+  repo's own download folder as `base` and the tag `<id>-v<version>`. A stage of it without `sign_only` is an error, so
+  nothing of it can become public. A waiting job named `await-registration (<with>)` starts the signing at once.
 - **SolPlugs plugin list** — not a release: `.github/workflows/plugin-index.yml` runs every hour (and by hand after a
   plugin release), reads `index.json` from arpeggi5150/SolPlugs, checks it (`scripts/plugin-index.js`: only files of our
   own public releases, with the size and SHA-256 GitHub reports, and never an older version than last time), signs it
