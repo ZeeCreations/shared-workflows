@@ -1,9 +1,9 @@
 {
  "app": "weatherperfect",
- "version": "0.3.0",
- "tag": "v0.3.0",
+ "version": "0.4.0",
+ "tag": "v0.4.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-27T12:09:47.416Z",
- "run": "52105598342"
+ "at": "2026-12-27T14:26:07.063Z",
+ "run": "52121767660"
 }
