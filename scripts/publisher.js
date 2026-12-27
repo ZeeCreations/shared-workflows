@@ -85,6 +85,13 @@ function publicClient(repo, org, personal) {
   return repo.toLowerCase().startsWith("arpeggi5150/") ? personal : org;
 }
 
+/** Programs whose list is signed for a private delivery: { id, stage_repo, with } (with: the app whose waiting release run also
+ *  stands for this one). Their feed's base is the stage repo's own download folder. Pure. */
+function signedPrivate(list = require("../data/signed-private.json")) {
+  for (const p of list) if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(p.id) || !REPO_RE.test(p.stage_repo)) throw new Error(`data/signed-private.json: ${JSON.stringify(p)} needs an id and a stage_repo`);
+  return list;
+}
+
 /** Does this staged draft belong to app `id`? A shared stage repo needs stage-ready.json to name the app. Pure. */
 function belongs(ready, id, shared) {
   if (ready && ready.app !== undefined) return ready.app === id;
@@ -266,11 +273,13 @@ async function main() {
   }
   const stageCount = new Map();
   for (const { m } of manifests) { const s = stageRepoOf(m).toLowerCase(); if (s) stageCount.set(s, (stageCount.get(s) || 0) + 1); }
-  for (const { id, m } of manifests) {
-    if (only && id !== only) continue;
+  // Signed here, never published (data/signed-private.json). After the count: an app that shares the repo stays its only app.
+  for (const p of signedPrivate()) manifests.push({ id: p.id, m: { stage_repo: p.stage_repo, public_repo: p.stage_repo, release: { tag_prefix: `${p.id}-v` } }, priv: p });
+  for (const { id, m, priv } of manifests) {
+    if (only && id !== only && !(priv && priv.with === only)) continue;
     const stageRepo = stageRepoOf(m), publicRepo = String(m.public_repo || "");
     if (!stageRepo || !REPO_RE.test(publicRepo)) continue;
-    const shared = stageCount.get(stageRepo.toLowerCase()) > 1;
+    const shared = !!priv || stageCount.get(stageRepo.toLowerCase()) > 1;
     const sg = ghFor(stageRepo);
     if (!sg) { if (m.stage_repo) console.log(`::warning::${id}: stages in ${stageRepo} but there is no VAULT_APP_TOKEN (install the App on ZeeCreations, All repositories).`); continue; }
     let rels;
@@ -321,6 +330,7 @@ async function main() {
     }
     for (const { rel, ready } of toPublish) {
       try {
+        if (priv && !ready.sign_only) throw new Error("it is on data/signed-private.json, so its stage must say sign_only: nothing of it is ever published");
         if (ready.sign_only) { const x = await signOnly(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (t) => console.log(t), stageGh: sg, signer }); (report.signed = report.signed || []).push(x); continue; }
         report.staged++;
         console.log(`\n== ${id} ${rel.tag_name}: staged in ${stageRepo}, ${ready.files?.length || 0} files -> ${publicRepo} ${ready.public_tag || rel.tag_name}`);
@@ -362,5 +372,5 @@ function newestStaged(items, publicTag = "") {
   return { publish, superseded };
 }
 
-module.exports = { checkStage, planCopy, publishOne, signFeeds, signOnly, stageRepoOf, publicClient, belongs, newestStaged, READY };
+module.exports = { checkStage, planCopy, publishOne, signFeeds, signOnly, signedPrivate, stageRepoOf, publicClient, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });

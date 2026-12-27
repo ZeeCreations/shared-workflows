@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const zlib = require("node:zlib");
 const { signer, verify, checkFeed, earlierTags } = require("../scripts/feed-sign.js");
 const { readZip, hostingConfig, target, deploy } = require("../scripts/web-deploy.js");
-const { publishOne, signOnly } = require("../scripts/publisher.js");
+const { publishOne, signOnly, signedPrivate, belongs } = require("../scripts/publisher.js");
 
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const file = (name, data) => { const buf = Buffer.isBuffer(data) ? data : Buffer.from(data); return { name, buf, size: buf.length, sha256: sha(buf) }; };
@@ -141,6 +141,18 @@ test("sign_only: the signature goes back onto the stage, nothing is published, a
   sig.digest = "sha256:" + "0".repeat(64); await go(); // a signature of another stage is replaced
   assert.strictEqual(f.repos["Z/App"][0].assets.filter((a) => a.name === `${feed.name}.sig`).length, 1);
   await assert.rejects(go({ id: "other" }), /names app app/);
+});
+
+test("data/signed-private.json: a private delivery is signed on its own stage, and the app that shares the repo is not touched", async () => {
+  for (const p of signedPrivate()) assert.ok(p.id !== p.with);
+  assert.throws(() => signedPrivate([{ id: "x y", stage_repo: "Z/App" }]), /needs an id/);
+  const [bl] = [file("f-" + sha("seed"), "seed")], tag = "seed-v1.0.0";
+  const feed = file("seed-list.json", JSON.stringify({ app: "seed", version: "1.0.0", base: `https://github.com/Z/App/releases/download/${tag}/`, files: [{ path: "seed.tgz", sha256: sha("seed"), size: 4 }] }));
+  const files = [bl, feed], ready = { app: "seed", tag, files: files.map(meta), sign: [feed.name], sign_only: true };
+  assert.ok(belongs(ready, "seed", true) && !belongs(ready, "app", false) && !belongs({ tag: "v1" }, "seed", true));
+  const f = fakeGitHub(), rel = f.stage("Z/App", tag, files);
+  await signOnly(f.gh, { id: "seed", stageRepo: "Z/App", publicRepo: "Z/App", rel, ready, dry: false, log: () => {}, signer: signer(SEED) });
+  assert.deepStrictEqual(f.gh.calls.filter((c) => /^(UPLOAD|PATCH|POST|DELETE)/.test(c)), [`UPLOAD ${feed.name}.sig`]);
 });
 
 /** Minimal zip writer: entry 0 stored, the rest deflated, "\" separators like PowerShell Compress-Archive. */
