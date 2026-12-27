@@ -198,3 +198,10 @@ test("app-check: needs every app's public + private repo from the manifests", ()
   const need = neededRepos({ apps: [{ id: "a", manifest_path: "a.json" }, { id: "b", manifest_path: "b.json" }, { id: "c", manifest_path: "missing.json" }] }, (p) => { if (!man[p]) throw new Error("no"); return man[p]; });
   assert.deepStrictEqual([...need.keys()], ["zeecreations/a-releases", "zeecreations/a"]);
 });
+
+test("a public repo still on arpeggi5150 is written with the personal installation, never the org's", () => {
+  const { publicClient } = require("../scripts/publisher");
+  assert.equal(publicClient("ZeeCreations/SolPlugs-Releases", "org", "personal"), "org");
+  assert.equal(publicClient("arpeggi5150/Money-Grows-Releases", "org", "personal"), "personal");
+  assert.equal(publicClient("arpeggi5150/Money-Grows-Releases", "org", null), null);
+});
