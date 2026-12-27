@@ -85,6 +85,38 @@ function publicClient(repo, org, personal) {
   return repo.toLowerCase().startsWith("arpeggi5150/") ? personal : org;
 }
 
+/**
+ * stage-ready.json `repo_files: [{ path, text }]`: small text files the public repo itself holds (README.md, Kami Garden's
+ * latest.txt, which installed games read). Written just before the release is published, and the release then points at
+ * that commit. Top-level names only, never anything GitHub runs. Pure. → the list, or throws with the reason.
+ */
+function repoFiles(ready) {
+  const list = ready?.repo_files;
+  if (list === undefined) return [];
+  if (!Array.isArray(list) || list.length > 5) throw new Error(`${READY} repo_files is not a list of up to 5 files`);
+  for (const f of list) {
+    if (!f || typeof f.path !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]*\.(md|txt|json)$/.test(f.path)) throw new Error(`${READY} repo_files: ${f?.path} is not a top-level .md, .txt or .json file`);
+    if (typeof f.text !== "string" || !f.text || Buffer.byteLength(f.text) > 100000) throw new Error(`${READY} repo_files: ${f.path} has no text, or more than 100 KB`);
+  }
+  return list;
+}
+
+/** Write repo_files to the public repo's default branch (a file with the same text stays as it is). → the commit, or "" */
+async function writeRepoFiles(gh, publicRepo, list, log) {
+  let commit = "";
+  for (const f of list) {
+    const url = `/repos/${publicRepo}/contents/${f.path}`;
+    const old = await gh.request("GET", url);
+    if (old.status !== 200 && old.status !== 404) throw new Error(`could not read ${f.path} in ${publicRepo} (HTTP ${old.status})`);
+    const content = Buffer.from(f.text).toString("base64");
+    if (old.status === 200 && String(old.json.content || "").replace(/\s/g, "") === content) continue;
+    const r = await gh.request("PUT", url, { body: { message: `${f.path}: ${list.message || "update"}`, content, ...(old.status === 200 ? { sha: old.json.sha } : {}) } });
+    if (r.status !== 200 && r.status !== 201) throw new Error(`could not write ${f.path} in ${publicRepo} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
+    commit = r.json.commit.sha; log(`${publicRepo}: wrote ${f.path}`);
+  }
+  return commit;
+}
+
 /** Does this staged draft belong to app `id`? A shared stage repo needs stage-ready.json to name the app. Pure. */
 function belongs(ready, id, shared) {
   if (ready && ready.app !== undefined) return ready.app === id;
@@ -152,6 +184,7 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
   const staged = await sg.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
   if (staged.status !== 200) throw new Error(`could not list the staged files (HTTP ${staged.status})`);
   const c = checkStage(ready, rel, staged.items);
+  const inRepo = repoFiles(ready);
   // The public release: a draft of the same tag (made here when missing). Already public with these files → done.
   const list = await gh.all(`/repos/${publicRepo}/releases`, 3);
   if (list.status !== 200) throw new Error(`could not list ${publicRepo} releases (HTTP ${list.status}): is the App installed on it?`);
@@ -204,7 +237,8 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
       if (!z) throw new Error(`web.zip ${ready.web.zip} is not a staged file`);
       webResult = await web({ files: webDeploy.readZip(await stagedBuf(z)), config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
     }
-    const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, make_latest: ready.latest === false ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
+    const commit = await writeRepoFiles(gh, publicRepo, Object.assign([...inRepo], { message: `${rel.name || id} ${tag}` }), log);
+    const r = await gh.request("PATCH", `/repos/${publicRepo}/releases/${pub.id}`, { body: { draft: false, ...(commit ? { target_commitish: commit } : {}), make_latest: ready.latest === false ? "false" : "true", ...(ready.body ? { body: ready.body } : {}) } });
     if (r.status !== 200) throw new Error(`could not publish ${tag} (HTTP ${r.status}): ${r.text.slice(0, 200)}`);
     log(`${id} ${tag}: published ${r.json.html_url}`);
   }
@@ -362,5 +396,5 @@ function newestStaged(items, publicTag = "") {
   return { publish, superseded };
 }
 
-module.exports = { checkStage, planCopy, publishOne, signFeeds, signOnly, stageRepoOf, publicClient, belongs, newestStaged, READY };
+module.exports = { repoFiles, checkStage, planCopy, publishOne, signFeeds, signOnly, stageRepoOf, publicClient, belongs, newestStaged, READY };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });

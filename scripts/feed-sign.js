@@ -39,9 +39,18 @@ const SAFE_PATH = /^(?!\/)(?!.*(^|\/)\.\.(\/|$))[^\\:\0]+$/;
 
 const EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 /** The release tag in a link to a blob of this public repo, or null for any other link. Pure. */
-function earlierTag(url, sha, publicRepo) { const m = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/releases\/download\/([\w.-]+)\/f-([0-9a-f]{64})$/.exec(String(url || "")); return m && m[1] === publicRepo && m[3] === sha ? m[2] : null; }
+function earlierTag(url, sha, publicRepo) { const m = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/releases\/download\/([\w.-]+)\/f-([0-9a-f]{64})$/.exec(String(url || "")); return m && feedBases(publicRepo, "").some((b) => b.startsWith(`https://github.com/${m[1]}/`)) && m[3] === sha ? m[2] : null; }
 /** Every earlier release a feed points at. Pure. */
 function earlierTags(buf, { tag, publicRepo }) { let l; try { l = JSON.parse(buf.toString("utf8")).files; } catch { return []; } return [...new Set((Array.isArray(l) ? l : []).map((f) => f && earlierTag(f.url, f.sha256, publicRepo)).filter((t) => t && t !== tag))]; }
+
+/** The download folders a feed may name: the public repo's own, and, once it moved to ZeeCreations, the same repo's old
+ *  address on arpeggi5150. GitHub sends the old address on to the new one, and programs installed before the move only take
+ *  a feed that names it. Pure. */
+function feedBases(publicRepo, tag) {
+  const repos = [publicRepo], m = /^ZeeCreations\/([\w.-]+)$/i.exec(publicRepo);
+  if (m) repos.push(`arpeggi5150/${m[1]}`);
+  return repos.map((r) => `https://github.com/${r}/releases/download/${tag}/`);
+}
 
 /** Check a staged feed before it is signed. Throws with the reason. earlier: tag → the assets of that public release. Pure. → the parsed feed */
 function checkFeed(buf, { id, tag, publicRepo, files, earlier = new Map() }) {
@@ -51,8 +60,8 @@ function checkFeed(buf, { id, tag, publicRepo, files, earlier = new Map() }) {
   // Several apps in one public repo (SolTone Convert + SolTone Ringtones, Dec 22 2026) tag <app id>-v<version>. The prefix
   // must be this app's own id, so one app's stage can never get a feed signed under another app's tag.
   if (`v${feed.version}` !== tag && `${id}-v${feed.version}` !== tag) throw new Error(`feed version ${feed.version} is not this release (${tag})`);
-  const base = `https://github.com/${publicRepo}/releases/download/${tag}/`;
-  if (feed.base !== base) throw new Error(`feed base ${feed.base} is not ${base}`);
+  const bases = feedBases(publicRepo, tag);
+  if (!bases.includes(feed.base)) throw new Error(`feed base ${feed.base} is not ${bases[0]}`);
   if (!Array.isArray(feed.files) || !feed.files.length) throw new Error("feed lists no files");
   const staged = new Map(files.map((f) => [f.name, f]));
   for (const f of feed.files) {

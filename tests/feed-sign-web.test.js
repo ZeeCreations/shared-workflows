@@ -63,6 +63,15 @@ test("checkFeed: two apps in one public repo tag <own id>-v<version>; another ap
   assert.throws(at("app-1.0.0"), /not this release/);
 });
 
+test("checkFeed: after a repo moved to ZeeCreations, a feed may still name its old arpeggi5150 address (older programs only take that)", () => {
+  const go = (publicRepo, owner, name = "App-Releases") => { const r = feedRelease({ base: `https://github.com/${owner}/${name}/releases/download/v1.0.0/` }); return () => checkFeed(r.feed.buf, { id: "app", tag: "v1.0.0", publicRepo, files: [...r.blobs, r.feed].map(meta) }); };
+  assert.doesNotThrow(go("ZeeCreations/App-Releases", "arpeggi5150"));
+  assert.doesNotThrow(go("ZeeCreations/App-Releases", "ZeeCreations"));
+  assert.throws(go("ZeeCreations/App-Releases", "arpeggi5150", "Other-Releases"), /base/);
+  assert.throws(go("ZeeCreations/App-Releases", "someone"), /base/);
+  assert.throws(go("Z/App-Releases", "arpeggi5150"), /base/);
+});
+
 /** In-memory GitHub, same shape as tests/publisher.test.js. */
 function fakeGitHub() {
   let next = 100;
