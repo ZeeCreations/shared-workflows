@@ -56,7 +56,7 @@ The build that passed on the pull request is the build the merge releases. Every
    mac-ready:
      needs: plan
      if: ${{ !cancelled() && contains(needs.plan.outputs.reuse, ',mac,') }}
-     runs-on: [self-hosted, Windows, sm-build]   # it moves every file down and up again, so a PC with a good connection
+     runs-on: [self-hosted, Windows, builder]   # it moves every file down and up again, so a PC with a good connection
      permissions: { contents: write }
      steps:
        - uses: ZeeCreations/shared-workflows/.github/actions/tested-build@main
@@ -66,6 +66,8 @@ The build that passed on the pull request is the build the merge releases. Every
    ```
    Windows gets the same job with `-windows`, and no job waits for both: take over "Windows never waits for the Mac" (next
    section) in the same update. When this job fails halfway, run only it again: files that are there already stay (BackupPerfect 0.1.1: 27 minutes and a lost connection on LuisV-PC, 4.5 minutes on another PC).
+   Ask for `builder` (Alienware-R9 and Alienware-R9-2), not `sm-build`: this job starts no new program, and both PCs with
+   `sm-build` are often busy (BurstShot 0.5.2: 58 minutes in line there, then 345 MB staged in 76 seconds on the R9).
 
 **Which code counts as the same:** the git tree, so every byte. When something else was merged in between, or anything can't
 be read, it is built and tested again. A run started by hand always does everything.
