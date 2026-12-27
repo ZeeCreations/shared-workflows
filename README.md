@@ -157,6 +157,8 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
 - **Files the public repo itself holds** (its `README.md`, Kami Garden's `latest.txt`): `stage-ready.json`
   `repo_files: [{ path, text }]`, up to 5 top-level `.md`, `.txt` or `.json` files. They are written just before the release
   is published, and the release points at that commit.
+- **Test versions:** `prerelease: true` publishes `v<major>.<minor>.<patch>-test.<n>` as a pre-release and never as "Latest"
+  (Command Center). The tag and `prerelease` must agree.
 - **Files only for the check:** a file marked `check_only: true` in `files` is staged so its signed feed can be checked, and is
   not published (the files inside Kami Garden's zip, which are public in the zip already).
 - **A public repo that moved to ZeeCreations:** a signed feed may still name the old `arpeggi5150/<same repo>` address as its
