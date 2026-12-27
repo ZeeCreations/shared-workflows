@@ -82,6 +82,17 @@ that still lack it (`WORKS TWICE`), and **Repeat check** reads the real job time
 
 A platform goes public as soon as its own build has passed. There is one Mac, so usually Windows is first; the Mac build
 joins the same version when it is ready. Each platform still ships only after its exact code passed on that platform.
+A waiting Mac never holds back anything of Windows, before the merge or after it ("rule from now on for all programs").
+
+**The merge**
+
+- Merge when every Windows check and every check without a platform is green, there is no conflict, and the Mac's check is
+  green, in line or still running. A red Mac check is fixed first, also when it only turns red later: then in the next update.
+- Merge by the checks themselves. GitHub calls such a pull request `unstable`, which here only means "the Mac isn't done".
+- Right after the merge, cancel the pull request's Mac run if no Mac has taken it: main's run does the same work.
+- A joint check that needs both platforms waits as the Mac does. Give each platform its own check instead. A change that is
+  only for the Mac waits for the Mac's check, as nothing of Windows is held back.
+- The merge bot does the same: `"platform": "windows"` and `"platform": "mac"` on the required checks in `merge-bot/config.json`.
 
 **What a program does**
 
@@ -113,7 +124,7 @@ joins the same version when it is ready. Each platform still ships only after it
 - **Registrar:** links the late installer, as it did already.
 - **Public registry** (schema 1.3.0): while a platform lags, `downloads` keeps the link to its newest build, and
   `platform_releases.macos` = `{ version, download, release }` names the release it is in. `release` stays the newest one.
-- **Who watches:** Setup check's row "own pace" refuses a new program whose release job waits for both, GitHub App check lists
+- **Who watches:** Setup check's row "own pace" refuses a new program whose hand-over or publishing job waits for both, GitHub App check lists
   the others (`WINDOWS WAITS FOR THE MAC`), and the publisher warns when one stage holds both installers.
 
 ## Urgent work first on the MacBook (Zee Dec 25 2026)

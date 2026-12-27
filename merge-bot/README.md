@@ -15,7 +15,7 @@ doubt it does not merge, and it says why.
    GitHub's own push record shows the head was pushed **before** the label (commit dates are not trusted) ·
    no file under `.github/` (workflow changes could rewrite their own checks; Claude merges those by hand) ·
    `mergeable` known and clean (`null` waits for the next run) · predecessor `merged === true` · every required check
-   passed on the exact head commit, from the expected App.
+   passed on the exact head commit, from the expected App (the Mac's may still be open, see `platform`).
 4. Right before the merge call it re-reads the kill switch and the whole PR (head, labels, draft, base, body), writes the audit record (a failed
    write stops the merge), then merges with `sha` = that head. One merge per repo per run.
 
@@ -49,6 +49,9 @@ A repo entry:
 - Two runs of one required check on the same commit block, unless `duplicate_checks` says otherwise:
   `"all-success"` (every run must pass: e.g. the push run and the pull_request run of one job) or
   `"latest-completed"`. Re-runs are collapsed first (the latest try per check suite counts).
+- `"platform": "mac"` beside a check with `"platform": "windows"`: a waiting Mac never holds Windows back (Zee, Dec 26 2026).
+  The Mac's check may be in line, running or not started at the merge; a red one blocks. `mergeable_state: unstable` passes
+  only when open Mac checks are the whole reason.
 - An empty `required_checks` blocks every pull request, except one whose files all match `docs_only_paths`.
 
 ## App permissions the bot uses

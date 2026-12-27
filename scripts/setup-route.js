@@ -138,8 +138,8 @@ function twiceVerdict(files) {
 }
 
 /**
- * Jobs of one workflow text that hand a release over only when the Windows AND the Mac build are there: they write
- * stage-ready.json and need a job of each. Zee, Dec 26 2026: Windows never waits for the Mac (README). A program that waits
+ * Jobs of one workflow text that hand a release over, or publish it, only when the Windows AND the Mac build are there: they
+ * write stage-ready.json or make the release, and need a job of each. Zee, Dec 26 2026: Windows never waits for the Mac (README). A program that waits
  * inside its own script can't be seen here; the publisher names it at its next release. Pure.
  */
 function waitingJobs(text) {
@@ -148,7 +148,7 @@ function waitingJobs(text) {
   return code.slice(at).split(/^(?=  [A-Za-z_][\w-]*:\s*(?:#.*)?$)/m).slice(1).filter((j) => {
     const needs = ((j.match(/^    needs:([\s\S]*?)(?=^ {4}[A-Za-z_-]+:|(?![\s\S]))/m) || [])[1] || "").match(/[\w-]+/g) || [];
     const has = (re) => needs.some((n) => re.test(n) && !/^plan/.test(n));
-    return /stage-ready/.test(j) && has(/(^|[-_])mac(os)?([-_]|$)/i) && has(/(^|[-_])win(dows)?([-_]|$)/i);
+    return /stage-ready|gh release (create|edit)/.test(j) && has(/(^|[-_])mac(os)?([-_]|$)/i) && has(/(^|[-_])win(dows)?([-_]|$)/i);
   }).map((j) => j.match(/^  ([\w-]+):/)[1]);
 }
 /** Verdict on a release that waits for both platforms. Pure. */

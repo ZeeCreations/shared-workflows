@@ -392,3 +392,30 @@ test("board: without the read right, the board's own record of the same event is
   assert.deepStrictEqual(sent, [ev]);
   for (const bad of [says({ status: "applied", project_id: "sof-app-x" }), says({ status: "duplicate", project_id: "sof-app-y", first_received_at: "T1" }), says({}, 500)]) assert.match(await back(bad), /not read back: .*did not confirm the push either/);
 });
+
+// ---------- a waiting Mac never holds Windows back (Zee, Dec 26 2026) ----------
+const both = () => ({ ...rc(), required_checks: ["windows", "mac"].map((n) => ({ name: n, app_slug: "github-actions", app_id: 15368, platform: n })) });
+const win = run({ id: 2, name: "windows" }); const mac = (extra) => run({ id: 3, name: "mac", conclusion: null, ...extra });
+const judge = (runs) => B.checksGate({ headSha: HEAD, runs, statuses: [], files: [], rc: both() });
+test("mac: in line, running or not started doesn't hold the merge; red does; Windows always counts", () => {
+  for (const s of ["queued", "in_progress"]) assert.match(judge([win, mac({ status: s })]).checks[1].later, /comes later/);
+  assert.ok(judge([win]).ok);
+  assert.match(judge([win, mac({ conclusion: "failure" })]).reason, /"mac" concluded failure/);
+  assert.ok(judge([win, mac({ conclusion: "success" })]).ok);
+  assert.strictEqual(judge([run({ name: "windows", status: "queued", conclusion: null }), mac({ status: "queued" })]).kind, "wait");
+  assert.strictEqual(judge([mac({ status: "queued" })]).kind, "wait");
+});
+test("mac: a check without a platform still holds, and a Mac alone may not come later", () => {
+  assert.strictEqual(B.checksGate({ headSha: HEAD, runs: [run({ status: "queued", conclusion: null })], statuses: [], files: [], rc: rc() }).kind, "wait");
+  const c = cfg(); c.repos[REPO].required_checks[0].platform = "mac"; assert.match(B.validateConfig(c).join(), /only beside/);
+  c.repos[REPO].required_checks[0].platform = "linux"; assert.match(B.validateConfig(c).join(), /"mac" or "windows"/);
+});
+test("run: unstable only because of the open Mac check merges; any other open or red check stops it", async () => {
+  const c = live(); c.repos[REPO] = both();
+  const go = async (runs) => { const f = fake({ ...ready(), prs: { [`${REPO}#1`]: pr(1, { mergeable_state: "unstable" }) }, runs }); const out = await B.runRepo(REPO, deps(f, { cfg: c })); return [out.results.at(-1), f.calls.some((x) => x.startsWith("PUT"))]; };
+  let [r, put] = await go([win, mac({ status: "queued" })]); assert.strictEqual(r.decision, "merged"); assert.ok(put);
+  [r, put] = await go([win, mac({ status: "queued" }), run({ id: 4, name: "web", status: "in_progress", conclusion: null })]); assert.match(r.reason, /"web" is in_progress/); assert.ok(!put);
+  [r, put] = await go([win, mac({ status: "queued" }), run({ id: 4, name: "web", conclusion: "failure" })]); assert.match(r.reason, /"web" concluded failure/); assert.ok(!put);
+  [r, put] = await go([win, mac({ conclusion: "failure" })]); assert.match(r.reason, /concluded failure/); assert.ok(!put);
+  [r, put] = await go([win, mac({ conclusion: "success" })]); assert.match(r.reason, /no open Mac check/); assert.ok(!put);
+});
