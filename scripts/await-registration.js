@@ -62,6 +62,38 @@ function newerOut(doc, id, version) {
   return compareVersions(v, version) > 0 && registeredIn(doc, id, v).ok ? v : "";
 }
 
+/** The platform a run releases, read from its workflow file (build-mac.yml, build-windows.yml), or "". Pure. */
+function platformOfWorkflow(ref) {
+  const f = String(ref || "").split("@")[0].split("/").pop() || "";
+  const mac = /(^|[^a-z])(mac|macos|darwin)([^a-z]|$)/i.test(f), win = /(^|[^a-z])(win|windows)([^a-z]|$)/i.test(f);
+  return mac === win ? "" : mac ? "macos" : "windows";
+}
+/** The tag this version has when `newer` is the registered one: same name in front, other number. Pure. */
+function tagOf(doc, id, version, newer) {
+  const tag = String((doc?.apps || []).find((x) => x.id === id)?.release?.tag_name || "");
+  return newer && tag.endsWith(newer) ? tag.slice(0, -newer.length) + version : "";
+}
+/** Windows can register the next version while this version's Mac build still waits (KiD.17 0.8.10, Dec 27 2026): the
+ *  registry then never names this version again. The run is done when this version's own release holds the installer of
+ *  the platform it releases, and the registry's download for that platform is that file or one of a newer version.
+ *  platform "": every platform the registry links must pass. release: this version's own. Pure. → the reason to wait, or "" */
+function olderGap(doc, id, version, newer, release, platform) {
+  const a = (doc?.apps || []).find((x) => x.id === id), tag = tagOf(doc, id, version, newer), front = tag.slice(0, -version.length);
+  if (!tag || release?.tag_name !== tag || release.draft) return `${id} ${newer} is registered, but the release of ${version} could not be read`;
+  const need = platform ? [platform] : ["windows", "macos"].filter((p) => a.downloads?.[p]);
+  if (!need.length) return `${id} ${newer} is registered, but the registry links no installer`;
+  const own = installersOf(release.assets, version, { zips: true }).filter((i) => i.asset_name.includes("{version}"));
+  for (const p of need) {
+    const file = own.find((i) => i.platform === p)?.asset_name.split("{version}").join(version), link = String(a.downloads?.[p] || "");
+    if (!file) return `${id} ${newer} is registered, but the release of ${version} has no ${p} installer yet`;
+    const [linkTag = "", linkFile = ""] = (link.split(`https://github.com/${a.release.repo}/releases/download/`)[1] || "").split("/").map(decodeURIComponent);
+    const v = linkTag.startsWith(front) ? linkTag.slice(front.length) : "";
+    const c = /^\d+\.\d+\.\d+/.test(v) ? compareVersions(v, version) : -1;
+    if (c < 0 || (c === 0 && linkFile !== file)) return `${id} ${newer} is registered, but its ${p} download is still ${linkTag || "not there"}, waiting for ${version}`;
+  }
+  return "";
+}
+
 /** Installers the public release holds now that the registry does not link yet. release: GitHub's own answer. Pure. → names */
 function notLinked(doc, id, version, release) {
   const a = (doc?.apps || []).find((x) => x.id === id), m = a?.manifest || {};
@@ -104,8 +136,14 @@ async function main() {
       const res = await fetch(`${url}?t=${Date.now()}`, { headers: { "Cache-Control": "no-cache" } });
       const doc = res.ok ? await res.json() : null;
       r = doc ? registeredIn(doc, id, version) : { ok: false, words: `public registry answered ${res.status}` };
-      const newer = platform && doc ? newerOut(doc, id, version) : "";
-      if (newer) { console.log(`::warning title=Await registration::${id} ${newer} is out already, so the ${platform} build of ${version} is not published. The ${newer} build takes its place.`); return; }
+      const newer = doc ? newerOut(doc, id, version) : "";
+      if (newer && !platform) {
+        const own = await liveRelease({ apps: [{ id, release: { repo: doc.apps.find((x) => x.id === id).release.repo, tag_name: tagOf(doc, id, version, newer) } }] }, id, process.env.GITHUB_TOKEN);
+        const wait = olderGap(doc, id, version, newer, own, platformOfWorkflow(process.env.GITHUB_WORKFLOW_REF));
+        r = { ok: !wait, words: wait || `${id} ${version}: registered and read back; ${newer} is out already on another platform` };
+        if (r.ok) { console.log(r.words); return; }
+      }
+      if (newer && platform) { console.log(`::warning title=Await registration::${id} ${newer} is out already, so the ${platform} build of ${version} is not published. The ${newer} build takes its place.`); return; }
       const gap = r.ok ? platformGap(doc, id, version, platform) : "";
       if (gap) r = { ok: false, words: gap };
       if (r.ok) {
@@ -122,5 +160,5 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn, platformGap, newerOut, notLinked, liveRelease, recordGap, callerVersion, main };
+module.exports = { registeredIn, platformGap, newerOut, platformOfWorkflow, tagOf, olderGap, notLinked, liveRelease, recordGap, callerVersion, main };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

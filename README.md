@@ -110,6 +110,9 @@ A waiting Mac never holds back anything of Windows, before the merge or after it
 2. Each platform plans for itself: a `plan-publish.yml` call with its own installer as `asset_name`.
 3. Each platform waits for its own registration: `await-registration.yml` with `platform: windows` or `platform: macos`.
    Without it the Mac's run passes at once, because Windows registered the same version before, and nothing starts the Registrar.
+   A run without `platform` also ends when a newer version is registered first (Windows is faster than the Mac): this version's
+   own release must hold the installer, and the registry's download for that platform must be that file or a newer version's.
+   The platform then comes from the workflow's file name (`build-mac.yml`); if that says nothing, every platform must pass.
 4. The program's updater treats a missing update list (404) at `releases/latest/download/` as "nothing new". Between the two
    builds a Mac finds no list there and stays on its version. BurstShot, KiD.17, Web AI Hub and BackupPerfect do this.
 5. The web page: both hand-overs name the same zip (`web: App-1.2.3-web.zip`, `web_links: version.json`); only Windows has
