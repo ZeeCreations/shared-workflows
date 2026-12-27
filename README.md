@@ -113,6 +113,8 @@ A waiting Mac never holds back anything of Windows, before the merge or after it
 5. The web page: both hand-overs name the same zip (`web: App-1.2.3-web.zip`, `web_links: version.json`); only Windows has
    it in `dir`. The links file holds this version's link for each platform. While one isn't public, the publisher lets that
    link lead to the newest version that has it, and it puts the page online again when the other platform joins.
+   A check of the published page must accept that: until the other platform joins, its button leads to an older version
+   (BurstShot 0.5.1's check was red only because it expected the Mac's button on 0.5.1).
 6. Each platform's files are complete by themselves: a source archive or notice that a licence asks for goes out with
    Windows too, not only with the Mac. The same file from both must have the same bytes.
 
