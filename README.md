@@ -97,8 +97,11 @@ joins the same version when it is ready. Each platform still ships only after it
    Without it the Mac's run passes at once, because Windows registered the same version before, and nothing starts the Registrar.
 4. The program's updater treats a missing update list (404) at `releases/latest/download/` as "nothing new". Between the two
    builds a Mac finds no list there and stays on its version. BurstShot, KiD.17, Web AI Hub and BackupPerfect do this.
-5. The web page: the Windows zip links the Mac button to the newest version that HAS a Mac build. The Mac hands over the
-   same page with its own new link (`web:`), and the publisher puts that page online after the Mac files are public.
+5. The web page: both hand-overs name the same zip (`web: App-1.2.3-web.zip`, `web_links: version.json`); only Windows has
+   it in `dir`. The links file holds this version's link for each platform. While one isn't public, the publisher lets that
+   link lead to the newest version that has it, and it puts the page online again when the other platform joins.
+6. Each platform's files are complete by themselves: a source archive or notice that a licence asks for goes out with
+   Windows too, not only with the Mac. The same file from both must have the same bytes.
 
 **What the shared parts do**
 

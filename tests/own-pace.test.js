@@ -79,19 +79,22 @@ test("a join that lost its connection is finished by the next run", async () => 
   assert.deepStrictEqual(joinPlan({ files: [] }, [{ name: "x", state: "uploaded" }]), { copy: [], keep: [], remove: [], clash: [] }); // others' files stay
 });
 
-test("the page: Windows puts it online before the release, the Mac's own page follows after its files", async () => {
-  const gh = hub(), seen = [], zip = zipOf("index.html", "<p>hi</p>"); const web = async ({ files }) => { seen.push([files.length, !!gh.repos[PUB][0].assets.some((a) => a.name === NAMES.mac[1]), gh.repos[PUB][0].draft]); return { url: "u" }; };
-  const o = { web: "App-1.1.0-web.zip" };
-  await hand(gh, "windows", { ...o, dir: pkg("windows", { [o.web]: zip }) }); await publish(gh, "windows", { web });
-  await hand(gh, "mac", { ...o, dir: pkg("mac", { [o.web]: zipOf("index.html", "<p>new Mac link</p>") }) }); await publish(gh, "mac", { web });
-  assert.deepStrictEqual(seen, [[1, false, true], [1, true, false]]);
-  assert.strictEqual(gh.repos[PUB][0].assets.filter((a) => a.name === o.web).length, 1);
+test("the page: Windows first, with the Mac link on the last version that has one; the Mac's link follows after its files", async () => {
+  const link = (v, p) => `https://github.com/${PUB}/releases/download/v${v}/App-${v}-${p}`, zip = zipOf("version.json", JSON.stringify({ version: "1.1.0", windows: link("1.1.0", WIN), mac: link("1.1.0", MAC) }), "index.html", "<p>hi</p>");
+  const o = { web: "App-1.1.0-web.zip", webLinks: "version.json" }, old = () => ({ id: 9000, tag_name: "v1.0.0", draft: false, assets: [WIN, MAC].map((p, i) => ({ id: 9001 + i, name: `App-1.0.0-${p}`, state: "uploaded", size: 1, digest: `sha256:${sha("x")}` })) });
+  const start = () => { const gh = hub(), seen = []; gh.repos[PUB].push(old()); return { gh, seen, web: async ({ files }) => { const l = JSON.parse(files.find((f) => f.path === "version.json").data), r = gh.repos[PUB].find((x) => x.tag_name === "v1.1.0"); seen.push([l.windows, l.mac, r.draft]); return { url: "u" }; } }; };
+  const win = (gh) => hand(gh, "windows", { ...o, dir: pkg("windows", { [o.web]: zip }) });
+  const a = start(); await win(a.gh); await publish(a.gh, "windows", { web: a.web }); await hand(a.gh, "mac", o); await publish(a.gh, "mac", { web: a.web });
+  assert.deepStrictEqual(a.seen, [[link("1.1.0", WIN), link("1.0.0", MAC), true], [link("1.1.0", WIN), link("1.1.0", MAC), false]]);
+  // Mac first: it has no page of its own, so the page comes with Windows, and both links lead to this version.
+  const b = start(); await hand(b.gh, "mac", o); await publish(b.gh, "mac", { web: b.web }); assert.deepStrictEqual(b.seen, []); await win(b.gh); await publish(b.gh, "windows", { web: b.web });
+  assert.deepStrictEqual(b.seen, [[link("1.1.0", WIN), link("1.1.0", MAC), false]]);
 });
 
 test("hand-over refuses an incomplete build and clears an earlier try", async () => {
   const gh = hub(), no = (o, re) => assert.rejects(hand(gh, "mac", o), re);
   await no({ dir: pkg("windows") }, /no Mac installer/); await no({ sign: ["other.json"] }, /other\.json is not among/); await no({ version: "1.1.1" }, /for version 1\.1\.0, not 1\.1\.1/);
-  await no({ dir: pkg("mac", { "App-1.1.0-win-x64.exe": "x" }) }, /belongs to the other platform/); await no({ web: "w.zip" }, /w\.zip is not among/); await no({ platform: "linux" }, /not windows or mac/);
+  await no({ dir: pkg("mac", { "App-1.1.0-win-x64.exe": "x" }) }, /belongs to the other platform/); await assert.rejects(hand(gh, "windows", { web: "w.zip" }), /w\.zip is not among/); await no({ platform: "linux" }, /not windows or mac/);
   const d = pkg("mac"); fs.rmSync(path.join(d, `f-${sha("mac")}`)); await no({ dir: d }, /names 1 file\(s\) that are not staged, such as mac/);
   assert.ok(!gh.repos[APP].flatMap((r) => r.assets).some((a) => a.name === "stage-ready.json"), "no note for the publisher");
   await hand(gh, "mac", { dir: pkg("mac", {}, "rebuilt") }); const r = gh.repos[APP].find((x) => x.tag_name === "v1.1.0-mac");
@@ -128,11 +131,15 @@ test("setup check: a release job that needs both platforms is named", () => {
   assert.deepStrictEqual(waitingJobs(text), ["stage"]); assert.match(waitingVerdict([{ name: "r.yml", text }]).why, /stage \(r\.yml\)/); assert.strictEqual(waitingVerdict([]).ok, true);
 });
 
-/** The smallest zip web-deploy reads: one stored file. */
-function zipOf(name, text) {
-  const n = Buffer.from(name), d = Buffer.from(text), crc = require("node:zlib").crc32 ? require("node:zlib").crc32(d) : 0;
-  const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt32LE(crc, 14); h.writeUInt32LE(d.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(n.length, 26);
-  const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt32LE(crc, 16); c.writeUInt32LE(d.length, 20); c.writeUInt32LE(d.length, 24); c.writeUInt16LE(n.length, 28);
-  const e = Buffer.alloc(22), body = 30 + n.length + d.length; e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(1, 8); e.writeUInt16LE(1, 10); e.writeUInt32LE(46 + n.length, 12); e.writeUInt32LE(body, 16);
-  return Buffer.concat([h, n, d, c, n, e]);
+/** The smallest zip web-deploy reads: stored files. */
+function zipOf(...parts) {
+  const local = [], central = []; let off = 0;
+  for (let i = 0; i < parts.length; i += 2) {
+    const n = Buffer.from(parts[i]), d = Buffer.from(parts[i + 1]), h = Buffer.alloc(30), c = Buffer.alloc(46);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt32LE(d.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(n.length, 26);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt32LE(d.length, 20); c.writeUInt32LE(d.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(off, 42);
+    local.push(h, n, d); central.push(c, n); off += 30 + n.length + d.length;
+  }
+  const e = Buffer.alloc(22), size = central.reduce((s, b) => s + b.length, 0); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(parts.length / 2, 8); e.writeUInt16LE(parts.length / 2, 10); e.writeUInt32LE(size, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...local, ...central, e]);
 }
