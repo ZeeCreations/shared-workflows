@@ -54,7 +54,11 @@ The names can't change, because installed copies ask for them. Proposed: each `a
 3. **After an update on Windows:** write the new `DisplayVersion` in the uninstall entry. For `kid17` and `web-ai-hub` also
    write the list itself (for `kid17` the inner one) to `resources/update-manifest.json`. It is not in the list, and they
    read it to know what they have.
-4. **Anything off** (signature, a part, a checksum, a folder that can't be written): the full installer, as now.
+4. **Read the installed version from the program:** `resources/app/package.json` first, then `DisplayVersion`. Avatar OS and
+   Web AI Hub don't write `DisplayVersion` when they update themselves (the Credential Broker does), so today it can name
+   an older version than the one that runs. And with `0.0.0.0` in the exe, a copy without an uninstall entry would
+   otherwise show as "version could not be read".
+5. **Anything off** (signature, a part, a checksum, a folder that can't be written): the full installer, as now.
 
 ## Keep the .exe the same between versions
 
