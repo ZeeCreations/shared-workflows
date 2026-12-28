@@ -67,10 +67,10 @@ async function run({ gh, repo, token, seed, hubs, again = false, now = () => new
 
 /** Every database this key can reach: { id, page } with the page it stands on. */
 async function reachOf(token, fetchImpl = fetch) {
-  const ask = async (method, url, body) => {
+  const ask = async (method, url, body, may = 200) => {
     const r = await fetchImpl(`https://api.notion.com${url}`, { method, headers: { authorization: `Bearer ${token}`, "notion-version": "2026-03-11", "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30000), redirect: "error" });
-    if (r.status !== 200) throw new Error(`Notion did not say what the key can reach (HTTP ${r.status}), so it is not sent`);
-    return r.json();
+    if (r.status !== 200 && r.status !== may) throw new Error(`Notion did not say what the key can reach (HTTP ${r.status}), so it is not sent`);
+    return r.status === 200 ? r.json() : null;
   };
   const out = new Map(); let cursor;
   for (let n = 0; ; n++) {
@@ -80,8 +80,10 @@ async function reachOf(token, fetchImpl = fetch) {
     for (const d of p.results) {
       const id = d.parent && d.parent.database_id; if (!id) throw new Error("Notion's answer about the key was not understood, so it is not sent");
       if (out.has(id)) continue;
-      const on = d.database_parent || (await ask("GET", `/v1/databases/${id}`)).parent; if (!on || !on.type) throw new Error("Notion's answer about the key was not understood, so it is not sent");
-      out.set(id, on.page_id || null);
+      let on = d.database_parent || (await ask("GET", `/v1/databases/${id}`)).parent;
+      for (let up = 0; on && on.type === "block_id" && up < 20; up++) { const b = await ask("GET", `/v1/blocks/${on.block_id}`, null, 404); on = b ? b.parent : { type: "hidden" }; } // in a column or a toggle of a page
+      if (!on || !on.type || on.type === "block_id") throw new Error("Notion's answer about the key was not understood, so it is not sent");
+      out.set(id, on.type === "hidden" ? "hidden" : on.page_id || null);
     }
     if (!p.has_more) break; cursor = p.next_cursor;
   }
@@ -91,7 +93,8 @@ const print = (id) => sha256(Buffer.from(String(id).replace(/-/g, "").toLowerCas
 /** How many of them it must not reach. Pure. */
 const tooMany = (reach, rule) => {
   if (!rule || !Array.isArray(rule.guarded) || !rule.guarded.length || !Array.isArray(rule.open)) throw new Error("data/hub-key-reach.json is not complete");
-  return reach.filter((d) => d.page && rule.guarded.includes(print(d.page)) && !rule.open.includes(print(d.id))).length;
+  // On a page that the key can't see: nobody can tell which page, so it counts as closed.
+  return reach.filter((d) => d.page && (d.page === "hidden" || rule.guarded.includes(print(d.page))) && !rule.open.includes(print(d.id))).length;
 };
 
 async function main() {

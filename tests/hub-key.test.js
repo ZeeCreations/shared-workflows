@@ -49,6 +49,8 @@ test("a key that opens a database closed to it is counted, and what Notion does 
   assert.strictEqual(await go([[ds(1, backend), ds(2, null)], [ds(3, id(8))]]), 0, "an open one, one on no page, one elsewhere");
   assert.strictEqual(await go([[ds(1, backend)], [ds(4, backend), ds(4, backend), ds(5, backend.replace(/-/g, ""))]]), 2, "the second page counts too, each database once");
   assert.strictEqual(await go([[ds(6, null, { database_parent: undefined })]], { parent: { type: "page_id", page_id: backend } }), 1); assert.ok(asked.includes(`GET /v1/databases/${id(6)}`));
+  const inBlock = [[ds(7, null, { database_parent: { type: "block_id", block_id: "b" } })]]; assert.strictEqual(await go(inBlock, { parent: { type: "page_id", page_id: backend } }), 1, "in a column of the page"); assert.strictEqual(await go(inBlock, { parent: { type: "page_id", page_id: id(8) } }), 0);
+  const hidden = notion(inBlock); assert.strictEqual(tooMany(await reachOf("k", async (u, o) => (o.method === "GET" ? { status: 404 } : hidden(u, o))), rule), 1, "on a page the key can't see");
   await assert.rejects(reachOf("k", async () => ({ status: 401 })), /HTTP 401.*not sent/); await assert.rejects(reachOf("k", async () => ({ status: 200, json: async () => ({}) })), /not understood/); await assert.rejects(go([[{ parent: {} }]]), /not understood/);
   assert.throws(() => tooMany([], { guarded: [], open: [] }), /not complete/); const real = require("../data/hub-key-reach.json"); assert.strictEqual(tooMany([], real), 0); assert.ok([...real.guarded, ...real.open].every((x) => /^[0-9a-f]{64}$/.test(x)));
 });
