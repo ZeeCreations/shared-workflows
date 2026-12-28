@@ -1,9 +1,9 @@
 {
  "app": "web-ai-hub",
- "version": "0.9.9",
- "tag": "v0.9.9",
+ "version": "0.9.10",
+ "tag": "v0.9.10",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T13:48:18.567Z",
- "run": "52307912628"
+ "at": "2026-12-28T19:26:08.272Z",
+ "run": "52367913531"
 }
