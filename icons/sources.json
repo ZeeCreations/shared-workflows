@@ -296,10 +296,10 @@
   "from": "PeopleDex-0.1.3-win-x64.exe"
  },
  "burstshot": {
-  "key": "ZeeCreations/BurstShot-Releases@v0.6.6#5",
+  "key": "ZeeCreations/BurstShot-Releases@v0.7.0#5",
   "file": "burstshot.png",
   "v": "54445ce89102",
-  "from": "BurstShot-0.6.6-win-x64.exe"
+  "from": "BurstShot-0.7.0-win-x64.exe"
  },
  "soltone-convert": {
   "key": "ZeeCreations/SolTone-Releases@soltone-convert-v0.1.1#5",
