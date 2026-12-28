@@ -1,9 +1,9 @@
 {
  "app": "soltone-convert",
- "version": "0.1.1",
- "tag": "soltone-convert-v0.1.1",
+ "version": "0.1.2",
+ "tag": "soltone-convert-v0.1.2",
  "ok": true,
- "why": "Master Board push landed (HTTP 201)",
- "at": "2026-12-25T07:09:27.360Z",
- "run": "51744244262"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-28T19:12:41.140Z",
+ "run": "52364707351"
 }
