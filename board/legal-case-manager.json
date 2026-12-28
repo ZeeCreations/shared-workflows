@@ -1,9 +1,9 @@
 {
  "app": "legal-case-manager",
- "version": "0.1.4",
- "tag": "v0.1.4",
+ "version": "0.1.5",
+ "tag": "v0.1.5",
  "ok": true,
- "why": "Master Board push landed (HTTP 200)",
- "at": "2026-12-25T18:08:01.202Z",
- "run": "51826016514"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-28T09:22:41.993Z",
+ "run": "52264578417"
 }
