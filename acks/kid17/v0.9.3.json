@@ -1,0 +1,18 @@
+{
+ "app": "kid17",
+ "tag": "v0.9.3",
+ "version": "0.9.2",
+ "result": "failed",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/52334281743",
+ "at": "2026-12-28T16:15:08.859Z",
+ "source": "ZeeCreations/KiD17-Releases",
+ "failures": [
+  {
+   "step": "Registrar: pushed release",
+   "app": "kid17",
+   "tag": "v0.9.3",
+   "reason": "release v0.9.3 has no installer (.exe / .dmg / -windows.zip / -mac.zip, or a library's <name>-<version>.tgz)"
+  }
+ ],
+ "published": []
+}
