@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-character-builder",
- "version": "0.2.0",
- "tag": "v0.2.0",
+ "version": "0.2.1",
+ "tag": "v0.2.1",
  "ok": true,
- "why": "Master Board push landed (HTTP 200)",
- "at": "2026-12-25T11:20:06.676Z",
- "run": "51776554349"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-28T21:33:22.447Z",
+ "run": "52388618369"
 }
