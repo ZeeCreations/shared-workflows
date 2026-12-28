@@ -1,0 +1,10 @@
+{
+ "app": "money-grows",
+ "tag": "money-grows-v0.1.4",
+ "version": "0.1.4",
+ "result": "already-registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/52361461252",
+ "at": "2026-12-28T18:48:17.822Z",
+ "source": "workflow_dispatch",
+ "published": []
+}
