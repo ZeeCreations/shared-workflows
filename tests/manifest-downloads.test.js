@@ -64,3 +64,11 @@ test("sumOf streams size + SHA-256", async () => {
   assert.equal(s.bytes, buf.length);
   assert.equal(s.sha256, crypto.createHash("sha256").update(buf).digest("hex"));
 });
+
+test("a VST3 plugin package zip is the Windows download; its CLAP zip is not (SolPlugs v0.1.1, Dec 28 2026)", () => {
+  const { WIN_ZIP, downloadKey } = require("../scripts/manifest-downloads");
+  assert.strictEqual(downloadKey("solplugs-0.1.1-windows-x64-vst3.zip"), "windows");
+  assert.ok(WIN_ZIP.test("solplugs-0.1.1-windows-x64-vst3.zip"));
+  assert.ok(!WIN_ZIP.test("solplugs-0.1.1-windows-x64-clap.zip"));
+  assert.ok(!WIN_ZIP.test("Song-Sense-1.0.1-VST3.zip"));
+});

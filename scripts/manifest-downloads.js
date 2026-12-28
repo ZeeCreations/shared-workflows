@@ -10,7 +10,9 @@ const crypto = require("crypto");
 
 /** A portable Windows build: -windows.zip, -win.zip, -win-x64.zip, -win-arm64.zip. The one rule for the Registrar, the
  *  manifest links and the public registry. */
-const WIN_ZIP = /-win(dows)?(-x64|-arm64)?\.zip$/i;
+// A VST3 plugin package (SolPlugs: <name>-<version>-windows-x64-vst3.zip) counts as the Windows download too (Dec 28 2026,
+// SolPlugs v0.1.1: "its release has no installer the Registrar knows"). The CLAP zip beside it is not picked.
+const WIN_ZIP = /-win(dows)?(-x64|-arm64)?(-vst3)?\.zip$/i;
 
 /** Which manifest key an installer name belongs to. null = not an installer we know. */
 function downloadKey(asset) {
