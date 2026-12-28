@@ -1,9 +1,9 @@
 {
  "app": "school-of-life",
- "version": "0.3.1",
- "tag": "v0.3.1",
+ "version": "0.3.2",
+ "tag": "v0.3.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T20:09:22.050Z",
- "run": "52375279999"
+ "at": "2026-12-28T23:04:44.318Z",
+ "run": "52403754786"
 }
