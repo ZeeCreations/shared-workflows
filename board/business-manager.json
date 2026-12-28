@@ -1,9 +1,9 @@
 {
  "app": "business-manager",
- "version": "0.3.1",
- "tag": "v0.3.1",
+ "version": "0.3.2",
+ "tag": "v0.3.2",
  "ok": true,
- "why": "Master Board push landed (HTTP 200)",
- "at": "2026-12-25T17:14:57.103Z",
- "run": "51819052864"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-28T21:06:13.897Z",
+ "run": "52383519064"
 }
