@@ -156,10 +156,15 @@ async function quick(e, { home, active }) {
 /** Urgent work first on the MacBook (mac-line.js). Its trouble must not stop the looks. */
 async function macFirst(e) { try { await macLine(e); } catch (x) { console.log(`::warning title=Mac line::${x.message}`); } }
 /** ROUNDS looks, 10 minutes apart, with a quick look every 2 minutes in between. One bad look is only logged; when none
- *  worked the run fails. */
-async function main({ e = process.env, look1 = once, look2 = quick, first = macFirst, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+ *  worked the run fails. The looks take time too, more with every repo: a round that would end past LAST isn't started, so
+ *  the run always ends well inside its 55 minutes and starts the next one (Dec 28 2026: 5 rounds took 55, the chain broke). */
+const LAST = 45 * MIN;
+async function main({ e = process.env, look1 = once, look2 = quick, first = macFirst, clock = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const rounds = Math.max(1, Number(e.ROUNDS) || 1); let good = 0; let last; let seen = null;
+  const start = clock(); let began = start; let longest = 10 * MIN;
   for (let n = 0; n < rounds; n++) {
+    longest = Math.max(longest, clock() - began); began = clock();
+    if (n && began - start + longest > LAST) { console.log(`${n} looks took ${mins(began - start)}: the next run goes on from here`); break; }
     if (n) for (let q = 1; q <= 5; q++) {
       await wait(2 * MIN);
       if (q < 5) await first(e);

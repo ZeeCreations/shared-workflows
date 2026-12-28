@@ -104,3 +104,10 @@ test("a finished stage starts the Registrar while the publish job still waits fo
   const wait = { name: "registered / await-registration (vigil)", status: "queued", created_at: T };
   assert.deepStrictEqual(owedBy(run, [stage("success"), wait], "vigil"), [{ app: "vigil", since: T }], "started once, for the waiting job");
 });
+test("slow looks: a round that would end past 45 minutes is left to the next run, so the chain never meets the 55-minute limit", async () => {
+  const { main } = require("../scripts/watchdog.js"); const M = 60000; const run = async (look) => { let t = 0; let n = 0; await main({ e: { ROUNDS: "5" }, first: async () => {}, clock: () => t, wait: async (ms) => { t += ms; }, look1: async () => { n++; t += look * M; return null; } }); return [n, t / M]; };
+  assert.deepStrictEqual(await run(0.5), [5, 42.5]); // quick looks: all five, as before
+  assert.deepStrictEqual(await run(2), [4, 38]);     // rounds of 12 minutes: a fifth would end at 50
+  assert.deepStrictEqual(await run(4), [3, 32]);     // Dec 28 2026: rounds of 14 minutes
+  assert.deepStrictEqual(await run(20), [2, 50]);
+});
