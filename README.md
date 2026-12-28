@@ -404,9 +404,12 @@ before anything that lists the folder's files:
    everything is uploaded, so the step can't take effect too early.
 3. A computer that still has a version older than `since` can't take a linked update by itself: it needs the installer once.
 
-**Apps with two lists.** Besides the signed list, many apps publish `update-manifest-<platform>-<arch>.json` (`sm-feed/1`),
-which Software Manager reads. A file stays, and is uploaded, while any list in the folder is without its link. So such an app
-saves nothing until Software Manager follows `url` as well; then name both lists in `feeds`. Packed files (`gz`) are never linked.
+**Software Manager's lists are left alone.** Besides the signed list, many apps publish
+`update-manifest-<platform>-<arch>.json` (`sm-feed/1`), which Software Manager reads, and Software Manager looks only in the
+newest release. So such a list never gets a link, even when `feeds` names it (the step then only warns), and every file it
+names is still uploaded. An app with such a list therefore saves little or nothing for now. This rule goes once a released
+Software Manager follows links. The list must be in `dir` when the step runs: a list that is made or uploaded elsewhere
+can't protect its files. Packed files (`gz`) are never linked.
 
 **Old releases must stay.** A linked update needs the earlier release it points at. Nothing in this repo deletes a public
 release or its finished files. Don't delete one by hand either while a newer list links to it.
