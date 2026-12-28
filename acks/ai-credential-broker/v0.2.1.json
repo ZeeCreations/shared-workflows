@@ -1,0 +1,10 @@
+{
+ "app": "ai-credential-broker",
+ "tag": "v0.2.1",
+ "version": "0.2.1",
+ "result": "already-registered",
+ "run": "https://github.com/ZeeCreations/shared-workflows/actions/runs/52319142205",
+ "at": "2026-12-28T14:52:41.874Z",
+ "source": "ZeeCreations/AI-Credential-Broker-Releases",
+ "published": []
+}
