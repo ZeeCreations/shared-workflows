@@ -80,8 +80,8 @@
   "from": "QuestManager.exe"
  },
  "legal-case-manager": {
-  "key": "ZeeCreations/Legal-Case-Manager-Releases@v0.1.7#5",
-  "note": "its release v0.1.7 carries only the NSIS installer's default icon (Legal-Case-Manager-Setup-0.1.7.exe), not an icon of its own"
+  "key": "ZeeCreations/Legal-Case-Manager-Releases@v0.1.8#5",
+  "note": "its release v0.1.8 carries only the NSIS installer's default icon (Legal-Case-Manager-Setup-0.1.8.exe), not an icon of its own"
  },
  "divination-suite": {
   "key": "ZeeCreations/Arcana-Suite-Releases@v0.1.0#5",
