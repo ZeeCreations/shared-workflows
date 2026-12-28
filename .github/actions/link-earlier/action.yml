@@ -1,0 +1,17 @@
+# link-earlier — an app's switch for "upload only the update files that changed" (README, "Only changed update files").
+# Runs on the finished release folder, just before release-upload, hand-over or tested-build (mode keep). A file that an
+# earlier public release already holds gets a link in the update list and leaves the folder, so it is not uploaded again.
+# Off for every app that does not have this step. On the runner's own Node, so nothing needs installing.
+#
+#   - uses: ZeeCreations/shared-workflows/.github/actions/link-earlier@main
+#     with: { dir: out/pkg, feeds: "app-feed-win-x64.json", since: "1.4.0" }
+name: link-earlier
+description: Leave out update files that an earlier public release already has, and link to them there
+inputs:
+  dir: { description: "The folder with exactly the files to publish", required: true }
+  feeds: { description: "The update lists in it, separated by commas, not signed yet. An update-manifest-*.json (sm-feed/1) only once Software Manager and every other reader of it follows links", required: true }
+  since: { description: "The first PUBLIC version whose updater follows a link (url) to an earlier release. Until it is public with this list, everything is uploaded", required: true }
+  token: { description: "The run's own token, only used to read public releases", required: false, default: "${{ github.token }}" }
+runs:
+  using: node24
+  main: index.js

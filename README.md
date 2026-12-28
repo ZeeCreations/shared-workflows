@@ -380,8 +380,39 @@ Shared actions, used the same way by every app (`uses: ZeeCreations/shared-workf
   first, every attempt time-limited by size, slow or failed attempts retried with backoff (10/20/40/80 s). The Dec 7
   rule stands: `f-<sha256>` files go up only when the draft lacks them and never with `--clobber`; named files keep
   `--clobber`. Tests: `node --test tests/release-upload.test.js` (a stand-in gh, no network).
+- **`link-earlier`** — only changed update files are uploaded; see the next section. Off unless an app has the step.
 
 Same assets, same delta feed, same registration chain, same publish-on-merge trigger: only the speed changes.
+
+## Only changed update files (Zee, Dec 28 2026)
+
+A switch per app, off by default. With it, an update file (`f-<sha256>`) that an earlier public release already holds is
+not uploaded again: its entry in the update list gets a `url` to that release. An app turns it on with one step in its own
+release workflow, on the finished release folder, before `release-upload`, `hand-over` or `tested-build` (`keep`), and
+before anything that lists the folder's files:
+
+```yaml
+- uses: ZeeCreations/shared-workflows/.github/actions/link-earlier@main
+  with: { dir: out/pkg, feeds: "my-app-feed-win-x64.json", since: "1.4.0" }
+```
+
+**The order, for each app:**
+
+1. Release an updater that downloads an entry from its `url` when it has one, and otherwise from `base` + `f-<sha256>`. It
+   must accept addresses of other releases of its own public repo, and ranged requests must use the `url` too.
+2. Then add the step, with that version as `since`. Until that version is public with this same list, nothing is linked and
+   everything is uploaded, so the step can't take effect too early.
+3. A computer that still has a version older than `since` can't take a linked update by itself: it needs the installer once.
+
+**Apps with two lists.** Besides the signed list, many apps publish `update-manifest-<platform>-<arch>.json` (`sm-feed/1`),
+which Software Manager reads. A file stays, and is uploaded, while any list in the folder is without its link. So such an app
+saves nothing until Software Manager follows `url` as well; then name both lists in `feeds`. Packed files (`gz`) are never linked.
+
+**Old releases must stay.** A linked update needs the earlier release it points at. Nothing in this repo deletes a public
+release or its finished files. Don't delete one by hand either while a newer list links to it.
+
+Every link is checked against GitHub's own name, SHA-256 and size, here and again by the publisher before it signs. When
+something can't be read, that list is left as it is and everything in it is uploaded. Tests: `node --test tests/link-earlier.test.js`.
 
 ## Never generic names in Task Manager (Hard Rule, Zee Dec 9 2026; Software Manager v0.9.2 §2)
 
