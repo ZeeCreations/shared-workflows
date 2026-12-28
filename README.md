@@ -430,6 +430,7 @@ once, for every program, and the work that needs one runs here. The **Setup chec
 | `RUNNER_LABELS_TOKEN` | The Watchdog only: puts `mac-open` on and off the MacBook, and keeps `sm-build` on the Alienware R9 (org, Self-hosted runners: read and write) |
 | `MASTER_BOARD_TOKEN` | Master Board cards |
 | `UPDATE_SIGNING_KEY`, `FIREBASE_SERVICE_ACCOUNT` | Signed update feeds, web deploys |
+| `CODEC_NOTION_TOKEN` | **Hub key** (`hub-key.yml`) only: the Notion key of our own hub, sealed for the hubs in `data/hub-keys.json` before it leaves here |
 | `NOTION_TEST_TOKEN` | **Sandbox check** only: a test Notion workspace, never the real one |
 
 Muse sets a missing one here by the approved route: never in a chat, never in an app repo, never Zee.
