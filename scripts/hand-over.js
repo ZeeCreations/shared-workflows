@@ -6,7 +6,7 @@
 // touch, or wait for, the other's files. `joins: true` lets the publisher add the later one to the public version.
 "use strict";
 const fs = require("node:fs"); const path = require("node:path"); const crypto = require("node:crypto");
-const { client } = require("./gh-api.js"); const { drafts, put, PATIENT } = require("./tested-build.js"); const { downloadKey } = require("./manifest-downloads.js");
+const { client } = require("./gh-api.js"); const { drafts, put, stagingDraft, PATIENT } = require("./tested-build.js"); const { downloadKey } = require("./manifest-downloads.js");
 const READY = "stage-ready.json"; const PLATFORMS = ["windows", "mac"];
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const stageTag = (version, platform, app = "") => `${app ? `${app}-` : ""}v${version}-${platform}`;
@@ -47,8 +47,7 @@ async function handOver({ gh, repo, platform, version, dir = "", sign = [], comm
   let rel = (await drafts(gh, repo, (x) => x.tag_name === tag)).sort((a, b) => a.id - b.id)[0];
   if (!rel) {
     if (!local) throw new Error(`there is no staging draft ${tag}`);
-    const r = await gh.request("POST", `/repos/${repo}/releases`, { body: { tag_name: tag, name: `v${version}`, draft: true, ...(commit ? { target_commitish: commit } : {}) } });
-    if (r.status !== 201) throw new Error(`the staging draft ${tag} could not be made: HTTP ${r.status} (the job needs contents: write)`); rel = r.json;
+    rel = await stagingDraft(gh, repo, { tag, name: `v${version}`, commit });
   }
   const list = async () => { const r = await gh.all(`/repos/${repo}/releases/${rel.id}/assets`); if (r.status !== 200) throw new Error(`the files of ${tag} could not be read: HTTP ${r.status}`); return r.items; };
   // A draft that changes is not ready: the note goes first and comes back last. Files of an earlier try go too.
