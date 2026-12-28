@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), crypto = require("node:crypto"), path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { run, hubsOf, TAG } = require("../scripts/hub-key");
+const { run, hubsOf, TAG, reachOf, tooMany, print } = require("../scripts/hub-key");
 const { signer, verify } = require("../scripts/feed-sign");
 const box = require("../scripts/sealed-box");
 
@@ -39,4 +39,18 @@ test("a box that somebody else put on the draft does not hold the key back", asy
 test("without the secret it ends quietly, and the hub list holds public keys only", () => {
   const out = execFileSync(process.execPath, [path.join(__dirname, "../scripts/hub-key.js")], { env: { PATH: process.env.PATH }, encoding: "utf8" }); assert.match(out, /not set yet/);
   assert.ok(hubsOf(require("../data/hub-keys.json")).length); assert.throws(() => hubsOf([{ name: "x", key: "abc" }]), /not a public key/); assert.throws(() => hubsOf([]), /names no hub/);
+});
+
+test("a key that opens a database closed to it is counted, and what Notion does not answer is an error", async () => {
+  const id = (n) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`, backend = id(9), rule = { guarded: [print(backend)], open: [print(id(1))] };
+  const ds = (n, page, more = {}) => ({ object: "data_source", parent: { type: "database_id", database_id: id(n) }, database_parent: page ? { type: "page_id", page_id: page } : { type: "workspace", workspace: true }, ...more });
+  const asked = []; const notion = (pages, one) => async (url, o) => { asked.push(`${o.method} ${url.slice(22)}`); if (o.method === "GET") return { status: 200, json: async () => one }; const at = JSON.parse(o.body).start_cursor ? 1 : 0; return { status: 200, json: async () => ({ results: pages[at], has_more: at + 1 < pages.length, next_cursor: "c" }) }; };
+  const go = async (...x) => tooMany(await reachOf("k", notion(...x)), rule);
+  assert.strictEqual(await go([[ds(1, backend), ds(2, null)], [ds(3, id(8))]]), 0, "an open one, one on no page, one elsewhere");
+  assert.strictEqual(await go([[ds(1, backend)], [ds(4, backend), ds(4, backend), ds(5, backend.replace(/-/g, ""))]]), 2, "the second page counts too, each database once");
+  assert.strictEqual(await go([[ds(6, null, { database_parent: undefined })]], { parent: { type: "page_id", page_id: backend } }), 1); assert.ok(asked.includes(`GET /v1/databases/${id(6)}`));
+  const inBlock = [[ds(7, null, { database_parent: { type: "block_id", block_id: "b" } })]]; assert.strictEqual(await go(inBlock, { parent: { type: "page_id", page_id: backend } }), 1, "in a column of the page"); assert.strictEqual(await go(inBlock, { parent: { type: "page_id", page_id: id(8) } }), 0);
+  const hidden = notion(inBlock); assert.strictEqual(tooMany(await reachOf("k", async (u, o) => (o.method === "GET" ? { status: 404 } : hidden(u, o))), rule), 1, "on a page the key can't see");
+  await assert.rejects(reachOf("k", async () => ({ status: 401 })), /HTTP 401.*not sent/); await assert.rejects(reachOf("k", async () => ({ status: 200, json: async () => ({}) })), /not understood/); await assert.rejects(go([[{ parent: {} }]]), /not understood/);
+  assert.throws(() => tooMany([], { guarded: [], open: [] }), /not complete/); const real = require("../data/hub-key-reach.json"); assert.strictEqual(tooMany([], real), 0); assert.ok([...real.guarded, ...real.open].every((x) => /^[0-9a-f]{64}$/.test(x)));
 });

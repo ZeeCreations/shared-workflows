@@ -1,0 +1,21 @@
+{
+  "about": "What the hub key may not reach (scripts/hub-key.js). Everything on a guarded page is closed to it, except the databases listed as open. Only fingerprints (SHA-256 of the Notion id, without dashes), because this repo is public. Zee decides what is added.",
+  "guarded": [
+    "42ff4bdd8430d52cf0ebea35b52d0c1e9d92e18b0e09b28aba0cc1c32a6a9faf"
+  ],
+  "open": [
+    "47e74c67ec08e231d2ccf5defce409588d42a325d9b1167e1e28f73778950a96",
+    "523ed6b4baa24013f8ac61f23a46b2df0dd99cf6404fc651bcb734ccfb61333d",
+    "d4d6adc41c83564a78a2cf21188931c6434bda5358544f307b5473a40d3923b4",
+    "6fd998fb7a73d080ba958e980216aee35fb922169d1d102e923efb13719faf75",
+    "69beac435a283b21a41668ec2be61c7e4043ee3265c8279762cda655e81f1995",
+    "2094ed20c8654e55042602fcd391cc845870b7eb5e10c21e86f171f34f842e2b",
+    "d8b86daccf53df6eef9d2904fe7add1b6dfa9610a3b4f3bd23d236070bedf6e2",
+    "26f0f466f94704f2894bae620431f3ebb3759aef75fa2626ae2e228a80fe28be",
+    "029c9a4e7605c175f793b825ed55a384679f38535242060fbccd7dd4d1f1feb0",
+    "1d00daac4c848f1a8749f6a865cf1e3441e9ea9b876d6f4324ee84df35e66fcf",
+    "bd73042a73a9f6dd9f541e0a6e578f7c1d7a55ecbb8ad7675aa5905859cefc10",
+    "e0dbef64d6f663084c2d9d60865d4c0792814115d2a4c724267b26f35cacf3ed",
+    "a22069d91b74299b4fb0c8e3d87f2e4bd65fd824ddb42da3f76ae66835ccab6b"
+  ]
+}
