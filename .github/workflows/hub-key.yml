@@ -1,0 +1,56 @@
+# The hub's Notion key: from the Actions secret CODEC_NOTION_TOKEN, sealed for our own hub and signed, to a draft release in
+# the private Web-AI-Hub repo. Its "Overseer seed" workflow carries it to the hub half an hour later (scripts/hub-key.js).
+# Muse sets the secret once; nobody starts anything. Public repo: GitHub-hosted, never runs for pull requests.
+name: Hub key
+on:
+  schedule:
+    - cron: "17 13,19 * * *"
+  workflow_dispatch:
+    inputs:
+      again:
+        description: Seal the same key once more (Notion was disconnected on the hub by hand)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: hub-key
+  cancel-in-progress: false
+jobs:
+  key:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_KEY: ${{ secrets.CODEC_NOTION_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: App private key (check, repair paste damage, mask)
+        id: app-key
+        if: env.HAS_KEY == 'true'
+        env:
+          RAW_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: bash scripts/app-key.sh
+      - name: GitHub App token for the one private repo
+        id: token
+        if: env.HAS_KEY == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ steps.app-key.outputs.pem }}
+          owner: ZeeCreations
+          repositories: Web-AI-Hub
+          permission-contents: write
+      - name: Seal, sign and stage
+        env:
+          CODEC_NOTION_TOKEN: ${{ secrets.CODEC_NOTION_TOKEN }}
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ZeeCreations/Web-AI-Hub
+          AGAIN: ${{ inputs.again }}
+        run: node scripts/hub-key.js
