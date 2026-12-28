@@ -356,5 +356,11 @@
   "file": "school-of-life.ico",
   "v": "8461d15d52df",
   "from": "SchoolOfLife-0.3.0-win-x64.exe"
+ },
+ "sleuthperfect": {
+  "key": "ZeeCreations/SleuthPerfect-Releases@v0.1.0#5",
+  "file": "sleuthperfect.png",
+  "v": "61b1945677ae",
+  "from": "SleuthPerfect-0.1.0-win-x64.exe"
  }
 }
