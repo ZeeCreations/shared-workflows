@@ -69,6 +69,7 @@ async function run({ gh, repo, token, seed, hubs, again = false, now = () => new
 async function reachOf(token, fetchImpl = fetch) {
   const ask = async (method, url, body, may = 200) => {
     const r = await fetchImpl(`https://api.notion.com${url}`, { method, headers: { authorization: `Bearer ${token}`, "notion-version": "2026-03-11", "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30000), redirect: "error" });
+    if (r.status === 401) throw new Error(`Notion does not accept CODEC_NOTION_TOKEN, so it is not sent. ${/^(ntn_|secret_)[A-Za-z0-9]+$/.test(token) ? "It is written like a Notion key, so it is an old one, a deleted one or not copied to the end." : "It is not written like a Notion key (ntn_...), so something else was pasted, or something around it."} Muse copies the connection's secret from Notion again and sets it here.`);
     if (r.status !== 200 && r.status !== may) throw new Error(`Notion did not say what the key can reach (HTTP ${r.status}), so it is not sent`);
     return r.status === 200 ? r.json() : null;
   };
