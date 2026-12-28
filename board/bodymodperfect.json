@@ -1,9 +1,9 @@
 {
  "app": "bodymodperfect",
- "version": "0.1.0",
- "tag": "v0.1.0",
+ "version": "0.2.0",
+ "tag": "v0.2.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T18:27:28.210Z",
- "run": "52357347275"
+ "at": "2026-12-28T23:31:39.419Z",
+ "run": "52408036268"
 }
