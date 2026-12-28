@@ -308,10 +308,10 @@
   "from": "SolTone-Convert-0.1.1-win-x64.exe"
  },
  "soltone-ringtones": {
-  "key": "ZeeCreations/SolTone-Releases@soltone-ringtones-v0.1.1#5",
+  "key": "ZeeCreations/SolTone-Releases@soltone-ringtones-v0.1.2#5",
   "file": "soltone-ringtones.png",
   "v": "3f025773d7aa",
-  "from": "SolTone-Ringtones-0.1.1-win-x64.exe"
+  "from": "SolTone-Ringtones-0.1.2-win-x64.exe"
  },
  "controlperfect": {
   "key": "ZeeCreations/ControlPerfect-Releases@v0.1.0#5",
