@@ -78,12 +78,17 @@ test("when GitHub can't be read, everything is uploaded and the release goes on"
   const r = await run(gh, now(), { get: async () => { throw new Error("connection lost"); } }); assert.match(r.log, /connection lost/); assert.strictEqual(r.gone, 0);
 });
 
-test("a file stays while another list still takes it from this release (the older list that Software Manager reads)", async () => {
+test("a list that Software Manager reads is never changed, named in feeds or not, and every file it names stays", async () => {
   const old = (v, own) => JSON.stringify({ format: "sm-feed/1", app: "app", version: v, platform: "windows", arch: "x64", files: { "same.dll": { size: 4, sha256: sha("same") }, [`${own}.dll`]: { size: 3, sha256: sha(own) } } });
   const gh = hub(); before(gh).assets.push(gh.asset(OLD, Buffer.from(old("1.0.0", "aaa"))));
-  const one = await run(gh, now({ [OLD]: old("1.1.0", "bbb") })); assert.strictEqual(one.gone, 0); assert.ok(one.files.includes(blob("same")));
-  const dir = now({ [OLD]: old("1.1.0", "bbb") }), both = await run(gh, dir, { feeds: [LIST, OLD] }); assert.strictEqual(both.gone, 1);
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, OLD), "utf8")).files, { "same.dll": { size: 4, sha256: sha("same"), url: at("v1.0.0") + blob("same") }, "bbb.dll": { size: 3, sha256: sha("bbb") } });
+  for (const [name, feeds] of [[OLD, [LIST]], [OLD, [LIST, OLD]], [OLD, [OLD]], ["other-name.json", [LIST, "other-name.json"]]]) {
+    const dir = now({ [name]: old("1.1.0", "bbb") }), r = await run(gh, dir, { feeds });
+    assert.strictEqual(r.gone, 0); assert.ok(r.files.includes(blob("same")) && r.files.includes(blob("bbb")));
+    assert.strictEqual(fs.readFileSync(path.join(dir, name), "utf8"), old("1.1.0", "bbb")); assert.strictEqual(/left as it is/.test(r.log), feeds.includes(name));
+  }
+  // The same name with another updater's kind of list: left alone too.
+  const dir = now({ [OLD]: feed("1.1.0", [entry("same")]) }), r = await run(gh, dir, { feeds: [LIST, OLD] });
+  assert.strictEqual(r.gone, 0); assert.strictEqual(fs.readFileSync(path.join(dir, OLD), "utf8"), feed("1.1.0", [entry("same")]));
 });
 
 test("a wrong setup stops with the reason: no list, no version, a signed list, another base", async () => {

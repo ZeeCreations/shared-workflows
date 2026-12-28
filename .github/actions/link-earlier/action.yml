@@ -9,7 +9,7 @@ name: link-earlier
 description: Leave out update files that an earlier public release already has, and link to them there
 inputs:
   dir: { description: "The folder with exactly the files to publish", required: true }
-  feeds: { description: "The update lists in it, separated by commas, not signed yet. An update-manifest-*.json (sm-feed/1) only once Software Manager and every other reader of it follows links", required: true }
+  feeds: { description: "The update lists in it, separated by commas, not signed yet. Not an update-manifest-*.json (sm-feed/1): Software Manager reads it and can't follow links yet, so it is left as it is", required: true }
   since: { description: "The first PUBLIC version whose updater follows a link (url) to an earlier release. Until it is public with this list, everything is uploaded", required: true }
   token: { description: "The run's own token, only used to read public releases", required: false, default: "${{ github.token }}" }
 runs:
