@@ -322,10 +322,10 @@
   "from": "PhotoShelf-0.1.4-win-x64.exe"
  },
  "softwareshelf": {
-  "key": "ZeeCreations/SoftwareShelf-Releases@v0.1.0#5",
+  "key": "ZeeCreations/SoftwareShelf-Releases@v0.1.1#5",
   "file": "softwareshelf.png",
   "v": "877d1178e435",
-  "from": "SoftwareShelf-0.1.0-win-x64.exe"
+  "from": "SoftwareShelf-0.1.1-win-x64.exe"
  },
  "mediashelf": {
   "key": "ZeeCreations/MediaShelf-Releases@v0.1.2#5",
