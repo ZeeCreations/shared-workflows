@@ -280,10 +280,10 @@
   "from": "Master-Board-0.4.4-Setup.exe"
  },
  "syncperfect": {
-  "key": "ZeeCreations/SyncPerfect-Releases@v0.1.1#5",
+  "key": "ZeeCreations/SyncPerfect-Releases@v0.1.2#5",
   "file": "syncperfect.png",
   "v": "820f4606ee04",
-  "from": "SyncPerfect-0.1.1-win-x64.exe"
+  "from": "SyncPerfect-0.1.2-win-x64.exe"
  },
  "peopledex": {
   "key": "ZeeCreations/PeopleDex-Releases@v0.1.2#5",
