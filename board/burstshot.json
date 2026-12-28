@@ -1,9 +1,9 @@
 {
  "app": "burstshot",
- "version": "0.6.3",
- "tag": "v0.6.3",
+ "version": "0.6.4",
+ "tag": "v0.6.4",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T06:29:36.170Z",
- "run": "52239486689"
+ "at": "2026-12-28T11:16:33.636Z",
+ "run": "52283270694"
 }
