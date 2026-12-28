@@ -15,6 +15,10 @@
   "v": "85e8016c3b69",
   "from": "CommandCenter-0.3.6-test.165-setup.exe"
  },
+ "solplugs": {
+  "key": "ZeeCreations/SolPlugs-Releases@v0.1.0#5",
+  "note": "no icon inside its release v0.1.0"
+ },
  "screensavers": {
   "key": "ZeeCreations/Command-Center-Releases@command-center-v0.3.6-test.165#5",
   "file": "screensavers.png",
@@ -362,5 +366,11 @@
   "file": "sleuthperfect.png",
   "v": "61b1945677ae",
   "from": "SleuthPerfect-0.1.0-win-x64.exe"
+ },
+ "recursion-engine": {
+  "key": "ZeeCreations/Recursion-Engine-Releases@v0.1.0#5",
+  "file": "recursion-engine.png",
+  "v": "f9599de660e4",
+  "from": "Recursion-Engine-0.1.0-win-x64.exe"
  }
 }
