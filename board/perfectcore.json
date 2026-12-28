@@ -1,9 +1,9 @@
 {
  "app": "perfectcore",
- "version": "0.3.1",
- "tag": "v0.3.1",
+ "version": "0.3.2",
+ "tag": "v0.3.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-26T20:50:29.943Z",
- "run": "52006710772"
+ "at": "2026-12-28T19:08:00.746Z",
+ "run": "52365058922"
 }
