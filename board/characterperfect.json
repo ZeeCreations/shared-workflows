@@ -1,9 +1,9 @@
 {
  "app": "characterperfect",
- "version": "0.2.0",
- "tag": "v0.2.0",
+ "version": "0.3.0",
+ "tag": "v0.3.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T12:33:16.856Z",
- "run": "52294584779"
+ "at": "2026-12-28T23:56:57.681Z",
+ "run": "52411449108"
 }
