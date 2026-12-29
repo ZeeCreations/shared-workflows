@@ -1,9 +1,9 @@
 {
  "app": "kid17",
- "version": "0.9.5",
- "tag": "v0.9.5",
+ "version": "0.9.6",
+ "tag": "v0.9.6",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T22:29:03.004Z",
- "run": "52399191911"
+ "at": "2026-12-29T10:20:07.325Z",
+ "run": "52499633257"
 }
