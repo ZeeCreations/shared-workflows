@@ -100,8 +100,12 @@ async function run({ env = process.env, fetchFn = fetch, log = console.log } = {
   const rows = [];
   const row = (step, state) => { rows.push([step, state]); log(`${dry && /would/.test(state) ? "PLAN" : "OK  "} ${step}: ${state}`); };
   log(`Project ${P}; apps: ${apps.map((a) => a.app).join(", ")}${dry ? " (dry run)" : ""}`);
+  const blocked = [];
+  // A dry run reads every step even when one is refused, so a single run names every missing permission.
+  const step = async (name, fn) => { try { await fn(); } catch (e) { if (!dry) throw e; blocked.push(e.message); log(`FAIL ${name}: ${e.message}`); } };
 
   // 1. web config per site
+  await step("web config", async () => {
   const webApps = need(await call("GET", `${API.fbm}/projects/${P}/webApps?pageSize=100`), "list web apps").apps || [];
   for (const a of apps) {
     const site = need(await call("GET", `${API.hosting}/projects/${P}/sites/${a.site}`), `Hosting site ${a.site}`);
@@ -115,8 +119,10 @@ async function run({ env = process.env, fetchFn = fetch, log = console.log } = {
     need(await call("PATCH", `${API.hosting}/projects/${P}/sites/${a.site}?updateMask=appId`, { appId: app.appId }), `link ${a.site} to its web app`);
     row(`web config ${a.site}`, `linked to web app ${app.appId}`);
   }
+  });
 
   // 2. sign-in: email link + domains
+  await step("sign-in", async () => {
   const cfgR = await call("GET", `${API.auth}/projects/${P}/config`);
   if (cfgR.status === 404 || (cfgR.json && cfgR.json.error && /CONFIGURATION_NOT_FOUND/.test(cfgR.json.error.message || ""))) throw new Error("sign-in: Firebase Authentication was never started in this project (one-time: Firebase console > Authentication > Get started, done centrally by Muse)");
   const cfg = need(cfgR, "read the sign-in setup");
@@ -124,8 +130,10 @@ async function run({ env = process.env, fetchFn = fetch, log = console.log } = {
   if (!patch) row("sign-in", "email link on; domains authorized");
   else if (dry) row("sign-in", `would set ${patch.mask}${patch.added.length ? ` (+${patch.added.join(", ")})` : ""}`);
   else { need(await call("PATCH", `${API.auth}/projects/${P}/config?updateMask=${encodeURIComponent(patch.mask)}`, patch.body), "switch on email-link sign-in"); row("sign-in", `set ${patch.mask}`); }
+  });
 
   // 3. storage: the (default) Firestore database
+  await step("storage", async () => {
   const dbR = await call("GET", `${API.fs}/projects/${P}/databases/(default)`);
   if (dbR.ok) row("storage", `Firestore (default) in ${dbR.json.locationId}`);
   else if (dbR.status !== 404) need(dbR, "read the Firestore database");
@@ -135,8 +143,10 @@ async function run({ env = process.env, fetchFn = fetch, log = console.log } = {
     await waitOp(call, API.fs, op, "make the Firestore database");
     row("storage", "made Firestore (default) in nam5");
   }
+  });
 
   // 4. rules
+  await step("rules", async () => {
   const relR = await call("GET", `${API.rules}/projects/${P}/releases/cloud.firestore`);
   let live = "";
   if (relR.ok) live = ((need(await call("GET", `${API.rules}/${relR.json.rulesetName}`), "read the live rules").source || {}).files || []).map((f) => f.content).join("\n");
@@ -154,6 +164,8 @@ async function run({ env = process.env, fetchFn = fetch, log = console.log } = {
       row("rules", `released ${rs.name.split("/").pop()} (${can.why})`);
     }
   }
+  });
+  if (blocked.length) throw new Error(`dry run: ${blocked.length} step(s) can't go ahead: ${blocked.join(" | ")}`);
 
   // read-back (skipped in a dry run: nothing changed)
   if (!dry) {
