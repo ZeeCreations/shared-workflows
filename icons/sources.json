@@ -84,10 +84,10 @@
   "note": "its release v0.1.8 carries only the NSIS installer's default icon (Legal-Case-Manager-Setup-0.1.8.exe), not an icon of its own"
  },
  "perfect-suite": {
-  "key": "ZeeCreations/Perfect-Suite-Releases@v0.3.0#5",
+  "key": "ZeeCreations/Perfect-Suite-Releases@v0.4.0#5",
   "file": "perfect-suite.png",
   "v": "a078de26260a",
-  "from": "Perfect-Suite-0.3.0-win-x64.exe"
+  "from": "Perfect-Suite-0.4.0-win-x64.exe"
  },
  "patchperfect": {
   "key": "ZeeCreations/PatchPerfect-Releases@v0.4.0#5",

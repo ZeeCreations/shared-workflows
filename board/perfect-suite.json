@@ -1,9 +1,9 @@
 {
  "app": "perfect-suite",
- "version": "0.3.0",
- "tag": "v0.3.0",
+ "version": "0.4.0",
+ "tag": "v0.4.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T20:25:01.620Z",
- "run": "52377662934"
+ "at": "2026-12-29T00:28:45.845Z",
+ "run": "52416550030"
 }
