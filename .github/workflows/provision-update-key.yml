@@ -15,7 +15,7 @@ name: Provision update signing key
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/provision-update-key.yml]
+    paths: [.github/workflows/provision-update-key.yml, 'data/apk-certs/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,6 +41,11 @@ jobs:
         run: |
           pub=$(node -e 'console.log(require("./scripts/feed-sign").signer(process.env.UPDATE_SIGNING_KEY).publicKey)')
           echo "UPDATE_SIGNING_KEY: present (not replaced). Ed25519 public key (compile into apps): $pub" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Android certificates (public; made from the same key, one per app)
+        if: ${{ env.HAS_KEY == 'true' }}
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/apk-sign.js
       - name: App private key (check, repair paste damage, mask)
         id: app-key
         if: ${{ env.HAS_KEY != 'true' && env.HAS_APP == 'true' }}
