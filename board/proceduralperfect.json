@@ -1,9 +1,9 @@
 {
  "app": "proceduralperfect",
- "version": "0.3.0",
- "tag": "v0.3.0",
+ "version": "0.4.0",
+ "tag": "v0.4.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T22:34:26.646Z",
- "run": "52399576308"
+ "at": "2026-12-29T03:55:56.737Z",
+ "run": "52444227213"
 }
