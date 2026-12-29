@@ -99,6 +99,14 @@ function unlinked(manifest, release, version, installers) {
   for (const f of installers.flatMap((i) => assetList(i.asset_name, i.extra_assets, version))) { const k = downloadKey(f); if (k) byKey.set(k, [...(byKey.get(k) || []), f]); }
   return [...byKey].filter(([k, fs]) => !fs.some((f) => String(links[k] || "").endsWith(end(f)))).map(([, fs]) => fs[0]);
 }
+/** When a release got its newest installer. The Mac's build may join long after Windows (DiskPerfect 0.1.0, Dec 29 2026:
+ *  16 h, and its Mac link never reached Notion). list: GitHub's releases. Pure. → ISO date or "" */
+function installerAdded(list, tag) {
+  const assets = (Array.isArray(list) ? list : []).find((r) => r?.tag_name === tag)?.assets || [];
+  return assets.filter((a) => /\.(exe|dmg|zip|tgz)$/i.test(a?.name || "")).map((a) => String(a.created_at || "")).sort().pop() || "";
+}
+/** The later of a release's publishing and its newest installer (installer_added, set by main). Pure. → ms */
+const freshAt = (release) => Math.max(...[release.published_at, release.installer_added].map((t) => Date.parse(t || "")).filter(Number.isFinite));
 /** What to do with one app. Pure. → { action: "register"|"verify"|"current"|"skip", why, version, tag, installers,
  *  source_versioned }. entry: its software-registry.json entry (holds registered { version, tag } for source-versioned
  *  apps). */
@@ -117,7 +125,7 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     const base = { version, tag: tagName, installers, source_versioned: true };
     if (rv && compareVersions(version, rv) < 0) return { action: "current", why: `registered ${rv} > release ${version}` };
     if (rv && compareVersions(version, rv) === 0) {
-      const age = now - Date.parse(release.published_at || "");
+      const age = now - freshAt(release);
       if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, ...base };
       const late = unlinked(manifest, release, version, installers);
       if (late.length) return { action: "verify", why: `release ${version} has ${late.join(", ")}, which the manifest does not link yet`, ...base };
@@ -138,7 +146,7 @@ function decide(manifest, release, now = Date.now(), entry = null) {
     // Same version: registered already. A release only hours old may still be getting its other platform's installer
     // (Web AI Hub publishes Windows and Mac from two workflows): each platform is read back, and one that does not read
     // back is registered then. Older releases are left to the daily drift audit (no Notion calls every 5 minutes).
-    const age = now - Date.parse(release.published_at || "");
+    const age = now - freshAt(release);
     const installers = installersOf(release.assets, version, { zips: true, library: manifest.kind === "library" });
     if (age >= 0 && age < RECENT_MS && installers.length) return { action: "verify", why: `release ${version} is under ${RECENT_MS / 3600000} h old: read back each platform`, version, tag: release.tag_name, installers, ...tagged };
     const late = unlinked(manifest, release, version, installers);
@@ -229,7 +237,7 @@ async function main() {
       if (res.status !== 404 && !res.ok) throw new Error(`GitHub ${res.status}`);
       const list = res.status === 404 ? [] : await res.json();
       if (pushedTag) pushed.tags = list.filter((r) => !r.draft).map((r) => String(r.tag_name));
-      if (res.status !== 404) { rel = newestPublicRelease(list, m.public_repo, m.release?.tag_prefix ? String(m.release.tag_prefix) : ""); }
+      if (res.status !== 404) { rel = newestPublicRelease(list, m.public_repo, m.release?.tag_prefix ? String(m.release.tag_prefix) : ""); if (rel) rel.installer_added = installerAdded(list, rel.tag_name); }
     } catch (err) { report.failed.push({ id, step: "read releases", error: err.message }); console.log(`::error::${id}: could not read ${m.public_repo} releases (${err.message})`); continue; }
     let d = decide(m, rel, Date.now(), e);
     if (audit && d.action === "current" && rel) {
@@ -327,5 +335,5 @@ async function main() {
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { decide, unlinked, pushedProblem, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
+module.exports = { installerAdded, decide, unlinked, pushedProblem, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
