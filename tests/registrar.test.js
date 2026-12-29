@@ -1,7 +1,7 @@
 // node --test tests/registrar.test.js — the registrar's decisions, no network.
 const test = require("node:test");
 const assert = require("node:assert");
-const { decide, installersOf, compareVersions } = require("../scripts/registrar.js");
+const { installerAdded, decide, installersOf, compareVersions } = require("../scripts/registrar.js");
 
 const rel = (tag, names) => ({ tag_name: tag, assets: names.map((name) => ({ name })) });
 const m = (version, extra = {}) => ({ version, public_repo: "ZeeCreations/App-Releases", ...extra });
@@ -107,6 +107,18 @@ test("decide: same version, release under 6 h old → read back each platform (W
   const d = decide(m("0.6.0"), r, now);
   assert.strictEqual(d.action, "verify"); assert.deepStrictEqual(d.installers.map((i) => i.platform), ["windows", "macos"]);
   assert.strictEqual(decide(m("0.6.0"), { ...r, published_at: "2026-12-12T10:00:00Z" }, now).action, "current");
+});
+
+test("decide: the Mac's installer joins an older release → read back each platform, whether or not the manifest lists downloads", () => {
+  const now = Date.parse("2026-12-29T08:50:00Z");
+  const names = ["DiskPerfect-0.1.0-win-x64.exe", "DiskPerfect-0.1.0-mac-arm64.dmg", "f-0011"];
+  const list = [{ tag_name: "v0.1.0", published_at: "2026-12-28T17:15:00Z", assets: names.map((name, i) => ({ name, created_at: ["2026-12-28T17:14:00Z", "2026-12-29T08:45:00Z", "2026-12-29T08:49:00Z"][i] })) }];
+  assert.strictEqual(installerAdded(list, "v0.1.0"), "2026-12-29T08:45:00Z", "an installer counts, a single file of an update does not");
+  assert.strictEqual(installerAdded(list, "v9.9.9"), "");
+  const r = { ...rel("v0.1.0", names), published_at: list[0].published_at, installer_added: installerAdded(list, "v0.1.0") };
+  const d = decide(m("0.1.0"), r, now);
+  assert.strictEqual(d.action, "verify"); assert.deepStrictEqual(d.installers.map((i) => i.platform), ["windows", "macos"]);
+  assert.strictEqual(decide(m("0.1.0"), r, now + 7 * 3600000).action, "current", "hours later it is old again");
 });
 
 test("installersOf picks this version's files from a release that keeps older ones (Web AI Hub v0.6.0)", () => {
