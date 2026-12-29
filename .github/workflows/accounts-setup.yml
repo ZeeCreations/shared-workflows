@@ -1,0 +1,43 @@
+# Online accounts, switched on centrally (SchoolOfLife v0.4.0, Zee Dec 28 2026: local profile first, optional email-link
+# sign-in for backup and sync, sign-up open to anyone). scripts/accounts-setup.js links each app's Hosting site to a
+# Firebase web app (so the app reads its public config from /__/firebase/init.json and carries no key), turns on email-link
+# sign-in for the app's domains, makes the Firestore database, releases data/firestore.rules, and reads all of it back.
+# Fails closed and names the step. Uses only the org secret FIREBASE_SERVICE_ACCOUNT (the publisher's own): no app repo
+# holds a secret and Zee does nothing. Public repo: GitHub-hosted, run by hand, never for pull requests.
+name: Online accounts setup
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Read and print what would change; change nothing"
+        type: boolean
+        default: true
+      only:
+        description: "One app id from data/accounts.json (empty = all)"
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: accounts-setup
+  cancel-in-progress: false
+jobs:
+  setup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tests first
+        run: node --test tests/accounts-setup.test.js
+      - name: Switch on and read back
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          ONLY: ${{ inputs.only }}
+        run: node scripts/accounts-setup.js
