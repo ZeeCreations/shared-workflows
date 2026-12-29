@@ -1,0 +1,6 @@
+{
+  "about": "Apps whose online accounts accounts-setup.yml switches on in the shared Firebase project (Zee Dec 28 2026). signIn email-link = Firebase Authentication email link, no password. Rules for every app live in data/firestore.rules.",
+  "apps": [
+    { "app": "school-of-life", "name": "SchoolOfLife", "site": "school-of-life-zeecreations", "signIn": "email-link", "storage": "sol-backup/{uid}/objects" }
+  ]
+}

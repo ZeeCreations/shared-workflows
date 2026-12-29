@@ -1,0 +1,14 @@
+rules_version = '2';
+// managed by shared-workflows accounts-setup
+// The only Cloud Firestore rules of the shared Firebase project. Edit here, never in the console: accounts-setup.yml
+// releases this file and reads it back. Everything not matched below is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // SchoolOfLife online backup (v0.4.0): each signed-in account reads and writes only its own records.
+    match /sol-backup/{uid}/objects/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && (request.resource == null || request.resource.data.keys().hasOnly(['o', 'rev', 'kind', 'at']))
+        && (request.resource == null || request.resource.data.o.size() < 200000);
+    }
+  }
+}
