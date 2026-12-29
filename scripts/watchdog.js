@@ -35,6 +35,10 @@ function history(jobs) {
   for (const j of jobs) for (const s of j.steps || []) { if (s.conclusion !== "success" || !s.started_at || !s.completed_at) continue; const k = `${j.name}\n${s.name}`; if (!m.has(k)) m.set(k, []); m.get(k).push(Date.parse(s.completed_at) - Date.parse(s.started_at)); }
   return (job, step) => middle(m.get(`${job}\n${step}`) || []);
 }
+/** The states of a run that isn't over. "pending": GitHub gives it to a whole run while one of its jobs waits for its
+ *  concurrency group, also when its other jobs run. Perfect Suite 0.4.0 waited unseen like that behind the Mac build of
+ *  0.3.0 (Dec 29 2026). */
+const LIVE = ["in_progress", "queued", "pending"];
 /** The app a job waits for the Registrar with, or "": from the job name await-registration.yml gives it. home is the app
  *  this repo builds (homes below). It is used for a caller pinned to an older await-registration.yml, whose job name has no
  *  app, and for a job in a step "Wait for the central publisher": the Registrar's run also publishes the staged draft. */
@@ -83,7 +87,7 @@ async function startRegistrar({ owed, here, repo, log = console.log }) {
 async function waitingIn({ gh, name, home = "", branch = "" }) {
   const runs = new Map(); const owed = [];
   const get = async (path) => { const r = await gh.request("GET", `/repos/${name}/actions/${path}`); if (r.status !== 200) throw new Error(`${name}: ${path.split("?")[0]} could not be read: HTTP ${r.status}`); return r.json; };
-  for (const st of ["in_progress", "queued"]) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) if (!branch || r.head_branch === branch) runs.set(r.id, r);
+  for (const st of LIVE) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) if (!branch || r.head_branch === branch) runs.set(r.id, r);
   for (const run of runs.values()) owed.push(...owedBy(run, (await get(`runs/${run.id}/jobs?per_page=100`)).jobs, home));
   return owed;
 }
@@ -100,7 +104,7 @@ async function scan({ gh, now = Date.now(), log = console.log, home = new Map() 
   const found = []; const blind = []; const busy = []; const owed = []; const active = []; let live = 0;
   for (const repo of list.filter((r) => !r.archived && !r.disabled && now - Date.parse(r.pushed_at) < 14 * 24 * 60 * MIN)) {
     const name = repo.full_name; const runs = [];
-    for (const st of ["in_progress", "queued"]) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
+    for (const st of LIVE) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
     const main = repo.default_branch || "main"; if (runs.some((r) => r.head_branch === main)) active.push({ name, branch: main });
     const past = new Map();
     for (const run of new Map(runs.map((r) => [r.id, { ...r, name: publicName(repo, r) }])).values()) {

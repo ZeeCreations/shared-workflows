@@ -46,10 +46,20 @@ test("scan finds a release that waits, with the time its job began", async () =>
     "/installation/repositories?per_page=100&page=1": { repositories: [{ full_name: "o/app", private: true, pushed_at: T }] },
     "/repos/o/app/actions/runs?status=in_progress&per_page=50": { workflow_runs: [{ id: 1, workflow_id: 2, path: ".github/workflows/release.yml", created_at: BEFORE }] },
     "/repos/o/app/actions/runs?status=queued&per_page=50": { workflow_runs: [] },
+    "/repos/o/app/actions/runs?status=pending&per_page=50": { workflow_runs: [] },
     "/repos/o/app/actions/runs/1/jobs?per_page=100": { jobs: [{ name: "register / await-registration (my-app)", status: "queued", created_at: T, labels: ["self-hosted"] }] },
   };
   const r = await scan({ gh: { request: async (_m, url) => ({ status: 200, json: answers[url] }) }, now, log: () => {} });
   assert.deepStrictEqual(r.owed, [{ app: "my-app", since: T }]);
+});
+
+test("a run that GitHub calls pending is seen: its Mac job waits for an older one while its release waits for the Registrar", async () => {
+  const jobs = [{ name: "mac", status: "pending", created_at: BEFORE }, { name: "register-windows / await-registration (my-app)", status: "in_progress", created_at: T, started_at: T }];
+  const gh = { request: async (_m, p) => ({ status: 200, json: p.includes("/installation/") ? { repositories: [{ full_name: "o/app", pushed_at: T }] } : p.includes("/jobs") ? { jobs } : { workflow_runs: p.includes("status=pending") ? [{ id: 1, workflow_id: 2, path: ".github/workflows/build.yml", head_branch: "main", created_at: BEFORE }] : [] } }) };
+  const full = await scan({ gh, now: Date.parse(LATER), log: () => {} });
+  assert.deepStrictEqual(full.owed, [{ app: "my-app", since: T }]);
+  assert.deepStrictEqual(full.active, [{ name: "o/app", branch: "main" }]);
+  assert.deepStrictEqual(await waitingIn({ gh, name: "o/app", branch: "main" }), [{ app: "my-app", since: T }]);
 });
 
 test("the workflows give the names the Watchdog and the heartbeat read", () => {
