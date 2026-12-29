@@ -16,7 +16,7 @@ const PLATFORMS = ["mac", "windows", "web"]; const KEEP_DAYS = 7;
  *  (BackupPerfect 0.1.1, Dec 26: 77 files copied, then gone for longer than the usual 30 seconds). */
 const PATIENT = [2, 4, 8, 16, 30, 60, 60, 90].map((s) => s * 1000);
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
-const draftTag = (tree) => `tested-${tree.slice(0, 16)}`; const recordName = (p) => `tested-${p}.json`;
+const draftTag = (tree) => `tested-${tree.slice(0, 16)}`; const recordName = (p, part = "") => `tested-${p}${part && `.${part}`}.json`;
 
 // ---- which machines a change can't affect ---------------------------------------------------------------------------
 const TEXT = /^docs\/|(^|\/)[^/]+\.md$/i;
@@ -108,7 +108,25 @@ async function stagingDraft(gh, repo, { tag, name, commit = "" }) {
   if (r.status !== 201) throw new Error(`the staging draft ${tag} could not be made: HTTP ${r.status} ${r.json?.message || ""} (the job needs contents: write)`);
   return r.json;
 }
-async function doKeep({ gh, repo, platform, suite, dir, tree, run, now = Date.now(), log = console.log }) {
+/** Several jobs that together are one platform's pass. Each keeps its own files as a `part`; the last job names the `parts`
+ *  it needs, and only then does the platform count as passed. */
+async function joinParts(gh, repo, tree, platform, parts) {
+  const assets = await keptAssets(gh, repo, tree), files = new Map();
+  for (const part of parts) {
+    const a = assets.find((x) => x.name === recordName(platform, part) && x.state === "uploaded"), rec = a && JSON.parse((await download(gh, repo, a)).toString("utf8"));
+    if (!rec || rec.tree !== tree || rec.platform !== platform || rec.part !== part) throw new Error(`${platform}: the part "${part}" has not passed on ${tree.slice(0, 16)}`);
+    for (const f of rec.files) {
+      if (!assets.some((x) => x.name === f.name && x.state === "uploaded" && x.size === f.size && x.digest === `sha256:${f.sha256}`)) throw new Error(`${f.name} of the part "${part}" is not in the draft as it was kept`);
+      if (files.has(f.name) && files.get(f.name).sha256 !== f.sha256) throw new Error(`two parts have a different ${f.name}`);
+      files.set(f.name, f);
+    }
+  }
+  return [...files.values()];
+}
+async function doKeep({ gh, repo, platform, suite, dir, tree, run, part = "", parts = [], now = Date.now(), log = console.log }) {
+  for (const p of [part, ...parts]) if (p && !/^[a-z0-9-]+$/.test(p)) throw new Error(`a part is named with small letters, digits and dashes, not "${p}"`);
+  if (parts.length && (dir || part)) throw new Error("parts joins what other jobs kept, so it takes no dir and no part");
+  const joined = parts.length ? await joinParts(gh, repo, tree, platform, parts) : null;
   if (!PLATFORMS.includes(platform)) throw new Error(`platform "${platform}" is not one of ${PLATFORMS.join(", ")}`);
   const files = dir ? fs.readdirSync(dir).map((n) => path.join(dir, n)).filter((f) => fs.statSync(f).isFile() && fs.statSync(f).size).map((f) => ({ name: path.basename(f), buf: fs.readFileSync(f) })) : [];
   if (dir && !files.length) throw new Error(`${dir} has no files to keep`);
@@ -117,9 +135,10 @@ async function doKeep({ gh, repo, platform, suite, dir, tree, run, now = Date.no
   let rel = (await drafts(gh, repo, (x) => x.tag_name === draftTag(tree)))[0];
   if (!rel) { const r = await gh.request("POST", `/repos/${repo}/releases`, { body: { tag_name: draftTag(tree), name: `Tested build ${tree.slice(0, 16)}`, draft: true, body: "Kept by tested-build so a merge does not build the same code again. Not a release. Removed by itself." } }); if (r.status !== 201) throw new Error(`the draft for the tested build could not be made: HTTP ${r.status} (the job needs contents: write)`); rel = r.json; }
   await put(gh, repo, rel, files);
-  const rec = { tree, platform, suite, run, at: new Date(now).toISOString(), files: files.map((f) => ({ name: f.name, size: f.buf.length, sha256: sha(f.buf) })) };
-  await put(gh, repo, rel, [{ name: recordName(platform), buf: Buffer.from(JSON.stringify(rec, null, 1)) }]);
-  log(`Kept: ${platform} passed (${suite}) on ${tree.slice(0, 16)}, ${files.length} files. A merge of exactly this code won't build it again.`);
+  const rec = { tree, platform, ...(part ? { part } : {}), suite, run, at: new Date(now).toISOString(), files: joined ?? files.map((f) => ({ name: f.name, size: f.buf.length, sha256: sha(f.buf) })) };
+  await put(gh, repo, rel, [{ name: recordName(platform, part), buf: Buffer.from(JSON.stringify(rec, null, 1)) }]);
+  if (part) { log(`Kept: ${platform}'s part "${part}" passed on ${tree.slice(0, 16)}, ${files.length} files.`); return rec; }
+  log(`Kept: ${platform} passed (${suite}) on ${tree.slice(0, 16)}, ${rec.files.length} files. A merge of exactly this code won't build it again.`);
   return rec;
 }
 async function doUse({ gh, repo, platform, tag, tree, commit, log = console.log }) {
@@ -148,7 +167,7 @@ async function main(e = process.env) {
     fs.appendFileSync(e.GITHUB_OUTPUT, `skip=${l(r.skip)}\nreuse=${l(r.reuse)}\nwhy=${why}\n`); console.log(`::notice title=Build once::${why}`); return;
   }
   // keep: the tree that was really tested. use: no checkout needed.
-  if (mode === "keep") await doKeep({ gh, repo, platform: input("platform"), suite: input("suite") || "full", dir: input("dir"), tree: await testedTree(gh, repo, e.GITHUB_SHA), run: e.GITHUB_RUN_ID });
+  if (mode === "keep") await doKeep({ gh, repo, platform: input("platform"), suite: input("suite") || "full", dir: input("dir"), tree: await testedTree(gh, repo, e.GITHUB_SHA), run: e.GITHUB_RUN_ID, part: input("part"), parts: input("parts").split(",").map((s) => s.trim()).filter(Boolean) });
   else if (mode === "use") await doUse({ gh, repo, platform: input("platform"), tag: input("tag"), tree: await treeOf(gh, repo, e.GITHUB_SHA), commit: e.GITHUB_SHA });
   else throw new Error(`mode "${mode}" is not plan, keep or use`);
 }

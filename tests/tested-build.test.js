@@ -108,3 +108,14 @@ test("a checkout with a Git folder: the tree is the checkout's own, and a broken
   const broken = pkg({ ".git": "gitdir: /nowhere" });
   await assert.rejects(testedTree(gh, "o/r", "3".repeat(40), broken)); assert.deepStrictEqual(gh.calls, []);
 });
+
+test("one platform in several jobs counts only when every part passed on this code", async () => {
+  const gh = hub(), win = (o) => keep(gh, { platform: "windows", ...o }), planned = async () => (await doPlan({ ...push, gh, publish: true })).skip;
+  await win({ part: "desktop", dir: pkg({ "App.exe": "the app", "LICENSES.txt": "same" }) }); assert.deepStrictEqual(await planned(), []);
+  await assert.rejects(win({ dir: "", parts: ["desktop", "phone"] }), /the part "phone" has not passed/); assert.deepStrictEqual(await planned(), []);
+  await win({ part: "phone", dir: pkg({ "App.apk": "the phone app", "LICENSES.txt": "same" }) }); await win({ part: "core", dir: "" }); assert.deepStrictEqual(await planned(), []);
+  await win({ dir: "", parts: ["desktop", "phone", "core"] }); assert.deepStrictEqual(await planned(), ["windows"]);
+  const r = await doUse({ gh, repo: "o/r", platform: "windows", tag: "v1.0.0", tree: TREE, commit: "c", log: () => {} }); assert.deepStrictEqual(r.files.map((f) => f.name).sort(), ["App.apk", "App.exe", "LICENSES.txt"]);
+  await assert.rejects(win({ dir: "", parts: ["desktop"], tree: OTHER }), /has not passed/); await assert.rejects(win({ parts: ["desktop"] }), /takes no dir/); await assert.rejects(win({ part: "../x" }), /small letters/);
+  await win({ part: "phone", dir: pkg({ "LICENSES.txt": "other" }) }); await assert.rejects(win({ dir: "", parts: ["desktop", "phone"] }), /not in the draft|different/);
+});

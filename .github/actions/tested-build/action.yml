@@ -11,6 +11,8 @@ inputs:
   platform: { description: "keep, use: mac | windows | web", required: false, default: "" }
   suite: { description: "keep: full (everything a release needs) or core", required: false, default: "full" }
   dir: { description: "keep: the folder with the files a release would upload (empty: only the pass is remembered)", required: false, default: "" }
+  part: { description: "keep: this job is only one part of the platform's pass, such as android. Its files wait until a job joins the parts", required: false, default: "" }
+  parts: { description: "keep: the last job, after every other one passed: the parts it needs, separated by commas", required: false, default: "" }
   tag: { description: "use: the staging draft's tag, such as v1.2.3", required: false, default: "" }
   publish: { description: "plan: true when this run publishes", required: false, default: "false" }
   token: { description: "The run's own token; needs contents: write", required: false, default: "${{ github.token }}" }

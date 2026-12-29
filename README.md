@@ -51,6 +51,9 @@ The build that passed on the pull request is the build the merge releases. Every
      with: { mode: keep, platform: mac, dir: "${{ needs.plan.outputs.candidate == 'true' && 'out/pkg' || '' }}" }
    ```
    A pull request that runs only quick checks says `suite: core`; a release never uses that.
+   When one platform's pass is several jobs (PassMaster: the Windows program on one PC, the phone app on another), each keeps
+   `part: <name>` with its own files, and a small last job that needs them all says `parts: "<name>,<name>"`. Only that job makes
+   the platform count as passed, and it moves no files.
 3. **Use** on the merge, on any computer, so the Mac is not needed:
    ```yaml
    mac-ready:
