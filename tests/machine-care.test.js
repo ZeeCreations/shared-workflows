@@ -1,6 +1,6 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
-const { run, morePlaces } = require("../.github/actions/machine-care/index.js");
+const { run, morePlaces, checkouts } = require("../.github/actions/machine-care/index.js");
 const { parse, reports, wrong, tell, TITLE } = require("../scripts/disk-alert.js");
 const LATER = 8 * 3600e3, hash = "a".repeat(64);
 
@@ -94,4 +94,21 @@ test("below 30 GB, every folder git ignores goes from idle checkouts, with old G
   m.go({ now: Date.now() + LATER, free: () => 40e9 }, env); assert.ok(m.has(`${w}/App/App/node_modules/a`), "enough space");
   m.go({ now: Date.now() + LATER, free }, env); assert.ok(!m.has(`${w}/App/App/node_modules`));
   for (const n of [`${w}/App/App/src/a`, `${w}/App/App/notes/a`, `${w}/App/App/own/.git/HEAD`, `${w}/Busy/Busy/node_modules/a`, `${go}/README`, `${go}/bb/other`, "runner/_diag/notes.txt", "runner/_diag/Worker_2.log", "runner/.runner"]) assert.ok(m.has(n), n);
+});
+test("report mode says which checkouts hold work that is nowhere else, and changes nothing", () => {
+  const { execFileSync } = require("node:child_process"), m = machine(), w = path.join(m.root, "_work"), g = (r, ...a) => execFileSync("git", ["-C", r, "-c", "user.name=a", "-c", "user.email=a@b", ...a], { stdio: "ignore" });
+  for (const n of ["Clean", "Own"]) {
+    m.put(`_work/${n}/${n}`, "src/a", "node_modules/a"); const r = path.join(w, n, n); fs.writeFileSync(path.join(r, ".gitignore"), "node_modules/\n");
+    g(r, "init", "-q"); g(r, "add", "."); g(r, "commit", "-qm", "1"); g(r, "update-ref", "refs/remotes/origin/main", "HEAD"); g(r, "checkout", "-q", "--detach");
+  }
+  const own = path.join(w, "Own", "Own"); fs.writeFileSync(path.join(own, "src/a"), "mine"); g(own, "stash"); fs.writeFileSync(path.join(own, "b"), "b"); g(own, "add", "b"); g(own, "commit", "-qm", "2"); fs.writeFileSync(path.join(own, "src/a"), "mine"); fs.writeFileSync(path.join(own, "new"), "n");
+  m.put("_work/Plain/Plain", "a"); m.put("_work/_tool", "a");
+  const got = Object.fromEntries(checkouts({ RUNNER_WORKSPACE: path.join(w, "Clean") }, Date.now(), () => {}, Date.now() + 60e3, "git").map((c) => [c.name, c]));
+  const four = (c) => [c.state, c.changed, c.unknown, c.stashes, c.unpushed];
+  assert.deepEqual(four(got.Clean), ["read", 0, 0, 0, 0]); assert.deepEqual(four(got.Own), ["read", 1, 1, 1, 1]); assert.equal(got.Plain.state, "no git folder"); assert.equal(got._tool, undefined);
+  assert.ok(m.has("_work/Own/Own/new") && m.has("_work/Clean/Clean/node_modules/a"));
+});
+test("a shared-job PC that was low stays listed until it reports again, for a week at most", () => {
+  const at = "2026-12-26T16:03:00.000Z", l = (free, low) => new Map([["PC", { machine: "PC", at, free_gb: free, low, kept: 0, url: "u" }]]), t = Date.parse(at), H = 3600e3;
+  assert.match(wrong(l(6, true), t + 60 * H, [])[0], /had 6 GB free .* no report since/); assert.equal(wrong(l(6, true), t + 200 * H, []).length, 0); assert.equal(wrong(l(90, false), t + 60 * H, []).length, 0);
 });

@@ -92,6 +92,46 @@ function oldFiles(env, now, home = os.homedir(), platform = process.platform) {
   return out;
 }
 
+/** A git that starts: the installed one, or windows-tools' portable copy on this PC. "" when there is none. */
+function findGit(env = process.env, platform = process.platform) {
+  const starts = (g) => { try { execFileSync(g, ["--version"], { stdio: "ignore", timeout: 20e3 }); return true; } catch { return false; } };
+  if (starts("git")) return "git";
+  if (platform !== "win32") return "";
+  const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
+  for (const root of [env.WINDOWS_TOOLS_ROOT || "C:\\sm-cache\\tools", env.RUNNER_TOOL_CACHE && path.join(env.RUNNER_TOOL_CACHE, "windows-tools"), env.RUNNER_TOOL_CACHE && path.join(env.RUNNER_TOOL_CACHE, "perfect-suite")].filter(Boolean)) {
+    for (const n of ls(root)) { const g = path.join(root, n, "cmd", "git.exe"); if (fs.existsSync(g) && starts(g)) return g; }
+  }
+  return "";
+}
+
+/**
+ * For report mode: may the checkouts in this runner's work folder be cleaned? Per checkout: its size, the part git ignores
+ * (what a clean-up takes), when a job last used it, and whether it holds work that is nowhere else: changed files, files
+ * git doesn't know, stashes, commits on no remote branch. Only counts. Reads, changes nothing (git's own lock files too).
+ */
+function checkouts(env, now, log, until, gitExe = findGit(env)) {
+  if (!env.RUNNER_WORKSPACE) return [];
+  const work = path.dirname(env.RUNNER_WORKSPACE), out = []; let names = []; try { names = fs.readdirSync(work); } catch { return out; }
+  if (!gitExe) log("  no git on this machine: its checkouts can't be judged, and a clean-up skips them");
+  for (const n of names.filter((x) => !x.startsWith("_"))) {
+    const repo = path.join(work, n, n); if (!fs.existsSync(repo)) continue;
+    const c = { name: n, gb: gb(sizeOf(repo, until).sum), idle_h: Math.floor((now - usedAt(repo)) / HOUR) };
+    const ask = (...args) => execFileSync(gitExe, ["--no-optional-locks", "-c", `safe.directory=${repo.replace(/\\/g, "/")}`, "-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60e3, maxBuffer: 1 << 26 });
+    const count = (s, by) => s.split(by).filter(Boolean).length;
+    if (!fs.existsSync(path.join(repo, ".git"))) c.state = "no git folder";
+    else if (!gitExe) c.state = "not read";
+    else try {
+      const st = ask("status", "--porcelain", "-z", "--no-renames", "--untracked-files=normal").split("\0").filter(Boolean);
+      c.unknown = st.filter((l) => l.startsWith("??")).length; c.changed = st.length - c.unknown;
+      c.stashes = count(ask("stash", "list"), "\n"); c.unpushed = count(ask("log", "--format=%H", "--branches", "HEAD", "--not", "--remotes"), "\n");
+      c.ignored_gb = gb(ask("ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory").split("\0").filter((x) => x.endsWith("/")).reduce((a, x) => a + sizeOf(path.join(repo, x), until).sum, 0));
+      c.state = "read";
+    } catch (e) { c.state = `git could not read it (${e.code || e.status || "error"})`; }
+    out.push(c); log(`CHECKOUT ${JSON.stringify(c)}`);
+  }
+  return out;
+}
+
 /** Size of a folder, until the time is up. */
 function sizeOf(dir, until) {
   let sum = 0; const todo = [dir];
@@ -185,6 +225,10 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
     if (files.length) log(clean ? `removed: ${gone} old files of Go's build cache and the runner's logs` : `could go: ${files.length} old files of Go's build cache and the runner's logs`);
   }
   if (!clean && process.platform === "darwin") macDisk(log);
+  if (!clean) {
+    try { const s = fs.statfsSync(disk); log(`the disk holds ${gb(s.blocks * s.bsize)} GB, ${gb(s.bavail * s.bsize)} GB free`); } catch { /* no size */ }
+    checkouts(env, now, log, Date.now() + 300e3);
+  }
   if (!clean) biggest([...roots, ...(env.RUNNER_WORKSPACE ? [path.dirname(env.RUNNER_WORKSPACE)] : [])], log, caches);
   const after = free(disk);
   const report = { machine: env.RUNNER_NAME || os.hostname(), at: new Date(now).toISOString(), free_gb: gb(after), freed_gb: Math.max(0, gb(after - before)), removed, kept, low: after < low * 1e9 };
@@ -194,5 +238,5 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
   return report;
 }
 
-module.exports = { run, find, tempRoots, morePlaces, oldFiles };
+module.exports = { run, checkouts, find, tempRoots, morePlaces, oldFiles };
 if (require.main === module) { try { run(); } catch (e) { console.log(`::warning title=machine-care::${e.message}`); } }
