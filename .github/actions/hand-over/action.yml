@@ -9,6 +9,7 @@ inputs:
   version: { description: "Such as 1.2.3", required: true }
   dir: { description: "Folder with exactly the files to publish. Empty: they are in the draft already (tested-build, mode use)", required: false, default: "" }
   sign: { description: "The update lists to sign, separated by commas", required: false, default: "" }
+  sign_apk: { description: "Android files (.apk) that the publisher signs with this app's own key, separated by commas. They are staged unsigned", required: false, default: "" }
   web: { description: "The web page's zip, if there is one. Windows has it in dir. The Mac only names it: the public one is put online again with the Mac's link", required: false, default: "" }
   web_links: { description: "The page's JSON file with this version's download links, such as version.json. A link to a build that is not public yet leads to the newest one that is", required: false, default: "" }
   web_headers: { description: "firebase.json hosting headers for the page, as JSON", required: false, default: "" }

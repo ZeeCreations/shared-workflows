@@ -13,7 +13,7 @@ const stageTag = (version, platform, app = "") => `${app ? `${app}-` : ""}v${ver
 
 /** The note for the publisher, from the draft's files; throws with the reason when the build is not complete. feeds: name →
  *  parsed list. Pure. */
-function readyFor({ platform, version, tag, publicTag, assets, feeds, web = "", webLinks = "", webHeaders = [], body = "", app = "" }) {
+function readyFor({ platform, version, tag, publicTag, assets, feeds, web = "", webLinks = "", webHeaders = [], body = "", app = "", signApk = [] }) {
   const files = assets.filter((a) => a.name !== READY), names = new Set(files.map((a) => a.name));
   for (const a of files) if (a.state !== "uploaded" || !/^sha256:[0-9a-f]{64}$/.test(a.digest || "")) throw new Error(`${a.name} is not fully uploaded (${a.state})`);
   const kind = (n) => String((/^f-[0-9a-f]{64}$/.test(n) ? "" : downloadKey(n)) || "").replace(/_.*/, "");
@@ -27,13 +27,14 @@ function readyFor({ platform, version, tag, publicTag, assets, feeds, web = "", 
     const miss = (feed.files || []).filter((f) => f.sha256 && f.size && !f.link && (!f.url || !feed.base || f.url.startsWith(feed.base)) && !names.has(`f-${f.sha256}`));
     if (miss.length) throw new Error(`the update list ${n} names ${miss.length} file(s) that are not staged, such as ${miss[0].path}`);
   }
+  for (const n of signApk) if (!names.has(n) || !/\.apk$/.test(n)) throw new Error(`the Android app ${n} is not among the files`);
   const sign = [...feeds.keys()];
   // The publisher copies in this order: the installer after everything else, and the update lists after that.
   const rank = (n) => (sign.includes(n) ? 2 : kind(n) === platform ? 1 : 0);
   return {
     ...(app ? { app } : {}), tag, public_tag: publicTag, joins: true, platform,
     files: files.map((a) => ({ name: a.name, size: a.size, sha256: a.digest.slice(7) })).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name)),
-    last: [...files.map((a) => a.name).filter((n) => kind(n) === platform), ...sign], ...(sign.length ? { sign } : {}), latest: true,
+    last: [...files.map((a) => a.name).filter((n) => kind(n) === platform), ...sign], ...(sign.length ? { sign } : {}), ...(signApk.length ? { sign_apk: signApk } : {}), latest: true,
     ...(body ? { body } : {}), ...(web ? { web: { zip: web, headers: webHeaders, ...(webLinks ? { links: webLinks } : {}), ...(names.has(web) ? {} : { published: true }) } } : {}),
   };
 }
@@ -69,6 +70,6 @@ async function handOver({ gh, repo, platform, version, dir = "", sign = [], comm
 async function main(e = process.env) {
   const input = (k) => (e[`INPUT_${k.toUpperCase()}`] || "").trim();
   await handOver({ gh: client(input("token"), { backoffMs: PATIENT }), repo: e.GITHUB_REPOSITORY, commit: e.GITHUB_SHA, platform: input("platform"), version: input("version").replace(/^v/, ""), dir: input("dir"),
-    sign: input("sign").split(",").map((s) => s.trim()).filter(Boolean), web: input("web"), webLinks: input("web_links"), webHeaders: input("web_headers") ? JSON.parse(input("web_headers")) : [], body: input("body"), app: input("app"), publicTag: input("public_tag") });
+    sign: input("sign").split(",").map((s) => s.trim()).filter(Boolean), signApk: input("sign_apk").split(",").map((s) => s.trim()).filter(Boolean), web: input("web"), webLinks: input("web_links"), webHeaders: input("web_headers") ? JSON.parse(input("web_headers")) : [], body: input("body"), app: input("app"), publicTag: input("public_tag") });
 }
 module.exports = { main, handOver, readyFor, stageTag };

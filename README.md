@@ -272,6 +272,11 @@ app's `stage-ready.json`, and both run BEFORE the release is made public (a fail
 - **Signature only** — `sign_only: true` next to `sign`, for an app whose public repo the App can't write to (Web AI
   Hub: `arpeggi5150/Web-AI-Hub-Releases`). The same checks and the same key, but each `<feed>.sig` goes back onto the
   staged draft and nothing is published: the app's own workflow does that once the signatures are there.
+- **Android apps** — `sign_apk: ["<App>-<version>-android.apk"]` (hand-over input `sign_apk`; PassMaster, Dec 29 2026). The app stages
+  the file unsigned under its public name, and the publisher puts the signed one in its place (`scripts/apk-sign.js`). The key is made
+  from `UPDATE_SIGNING_KEY` and the app's id, so there is no second secret. Android takes an update only with the certificate the
+  installed app has, so `data/apk-certs/<app>.pem` (public) never changes once a version is out. New app: add it to
+  `data/apk-certs/apps.json`, merge, and copy the certificate that "Provision update signing key" prints. Signing without it fails.
 - **Signed for a private delivery** — `data/signed-private.json` names what is only ever signed (`id`, its `stage_repo`,
   and `with`: the app in the same repo whose Registrar run also serves it). It needs no manifest. Its list has the stage
   repo's own download folder as `base` and the tag `<id>-v<version>`. A stage of it without `sign_only` is an error, so

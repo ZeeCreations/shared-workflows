@@ -30,6 +30,7 @@ const fs = require("fs");
 const path = require("path");
 const { client, sha256 } = require("./gh-api");
 const { signer: makeSigner, checkFeed, earlierTags } = require("./feed-sign");
+const { signApk } = require("./apk-sign");
 const webDeploy = require("./web-deploy");
 const { newestPublicRelease } = require("./public-registry");
 const { downloadKey } = require("./manifest-downloads");
@@ -170,8 +171,15 @@ function belongs(ready, id, shared) {
  * Central signing (stage-ready.json `sign: [feed names]`): each feed is checked (checkFeed) and signed with the org
  * key; `<feed>.sig` joins the release just before its feed. → the stage plan with the signatures added + their bytes.
  */
-async function signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf = async () => [] }) {
-  const made = new Map();
+async function signFeeds({ id, tag, publicRepo, ready: asked, signer, stagedBuf, log, assetsOf = async () => [], publicBuf = async () => null, apk = (buf, before) => signApk(buf, { id, before, seed: process.env.UPDATE_SIGNING_KEY }) }) {
+  const made = new Map(); let ready = asked;
+  // `sign_apk`: the staged Android file is unsigned; what becomes public under that name is the signed one (apk-sign.js).
+  for (const n of ready.sign_apk || []) {
+    const f = ready.files.find((x) => x.name === n);
+    if (!f || !/\.apk$/.test(n)) throw new Error(`sign_apk: ${n} is not a staged .apk file`);
+    const buf = apk(await stagedBuf(f), await publicBuf(n)), done = { ...f, size: buf.length, sha256: sha256(buf) };
+    made.set(n, buf); ready = { ...ready, files: ready.files.map((x) => (x === f ? done : x)) }; log(`${id} ${tag}: signed ${n} with this app's own Android key (sha256 ${done.sha256})`);
+  }
   if (!Array.isArray(ready.sign) || !ready.sign.length) return { plan: ready, made };
   if (!signer) throw new Error("the stage asks for a signed update feed, but UPDATE_SIGNING_KEY is not available to the publisher (set it once as a ZeeCreations org secret)");
   const files = [...ready.files], last = new Set(ready.last || []);
@@ -200,6 +208,7 @@ async function signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, a
 async function signOnly(gh, { id, stageRepo, publicRepo, rel, ready, dry, log, stageGh, signer }) {
   const sg = stageGh || gh, tag = ready.public_tag || rel.tag_name, sigs = (ready.sign || []).map((n) => `${n}.sig`);
   if (!sigs.length) throw new Error("sign_only, but no feed is named to sign");
+  if (ready.sign_apk?.length) throw new Error("sign_only gives back signatures, not a signed .apk");
   const staged = await sg.all(`/repos/${stageRepo}/releases/${rel.id}/assets`);
   if (staged.status !== 200) throw new Error(`could not list the staged files (HTTP ${staged.status})`);
   const c = checkStage(ready, rel, staged.items.filter((a) => !sigs.includes(a.name)));
@@ -267,8 +276,13 @@ async function publishOne(gh, { id, stageRepo, publicRepo, rel, ready, dry, log,
     }
     return web({ files: page, config: webDeploy.hostingConfig(ready.web.headers), message: `${id} ${tag}` });
   };
-  const signNow = () => signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
-  const typeOf = (f, made) => (made.has(f.name) ? "text/plain" : byName.get(f.name).content_type || "application/octet-stream");
+  // A file that an earlier try of this run made public already, or put in the draft.
+  const publicBuf = async (name) => {
+    const a = pub && (await gh.all(`/repos/${publicRepo}/releases/${pub.id}/assets`)).items.find((x) => x.name === name && x.state === "uploaded"); if (!a) return null;
+    const r = await gh.request("GET", `/repos/${publicRepo}/releases/assets/${a.id}`, { headers: { Accept: "application/octet-stream" }, raw: true }); return r.status === 200 && `sha256:${sha256(r.buf)}` === a.digest ? r.buf : null;
+  };
+  const signNow = () => signFeeds({ id, tag, publicRepo, ready, signer, stagedBuf, publicBuf, log, assetsOf: async (t) => { const o = list.items.find((r) => r.tag_name === t && !r.draft); return o ? (await gh.all(`/repos/${publicRepo}/releases/${o.id}/assets`)).items : []; } });
+  const typeOf = (f, made) => (made.has(f.name) && !/\.apk$/.test(f.name) ? "text/plain" : byName.get(f.name).content_type || "application/octet-stream");
   if (pub && !pub.draft && ready.joins) {
     // The other platform's build of a version that is public already (README, "Windows never waits for the Mac"). Only
     // files are added: one that is public with other bytes stops the join before anything is uploaded.
