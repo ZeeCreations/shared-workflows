@@ -1,9 +1,9 @@
 {
  "app": "softwareshelf",
- "version": "0.1.1",
- "tag": "v0.1.1",
+ "version": "0.1.2",
+ "tag": "v0.1.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T22:54:16.272Z",
- "run": "52402415494"
+ "at": "2026-12-29T00:50:50.263Z",
+ "run": "52419855458"
 }
