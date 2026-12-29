@@ -310,10 +310,10 @@
   "from": "SolTone-Ringtones-0.1.2-win-x64.exe"
  },
  "controlperfect": {
-  "key": "ZeeCreations/ControlPerfect-Releases@v0.1.0#5",
+  "key": "ZeeCreations/ControlPerfect-Releases@v0.1.1#5",
   "file": "controlperfect.png",
   "v": "7d8ba2b408b5",
-  "from": "ControlPerfect-0.1.0-win-x64-setup.exe"
+  "from": "ControlPerfect-0.1.1-win-x64-setup.exe"
  },
  "photoshelf": {
   "key": "ZeeCreations/PhotoShelf-Releases@v0.1.4#5",
