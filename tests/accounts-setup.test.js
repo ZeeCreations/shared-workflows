@@ -101,3 +101,11 @@ test("fails closed: another app's rules are never replaced, and sign-in that was
   const h = google({ authStarted: false });
   await assert.rejects(run({ env: { FIREBASE_SERVICE_ACCOUNT: SA }, fetchFn: h.fetchFn, log: quiet }), /never started/);
 });
+
+test("a dry run names every step it can't do, not just the first", async () => {
+  const g = google({ authStarted: false, rules: "rules_version = '2';\nservice cloud.firestore { match /databases/{d}/documents { match /gardens/{g} { allow read: if true; } } }" });
+  const out = [];
+  await assert.rejects(run({ env: { FIREBASE_SERVICE_ACCOUNT: SA, DRY_RUN: "true" }, fetchFn: g.fetchFn, log: (l) => out.push(l) }), /2 step\(s\) can't go ahead/);
+  assert.ok(out.some((l) => /^FAIL sign-in/.test(l)) && out.some((l) => /^FAIL rules/.test(l)) && out.some((l) => /storage/.test(l)), out.join("\n"));
+  assert.deepStrictEqual(g.st.writes.filter((w) => !w.includes("oauth2")), []);
+});
