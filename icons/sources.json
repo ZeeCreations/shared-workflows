@@ -112,7 +112,7 @@
   "from": "AchievementEditor.exe"
  },
  "kami-garden-building-designer": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-building-designer-v0.1.0#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-building-designer-v0.1.1#5",
   "file": "kami-garden-building-designer.png",
   "v": "5d7cc1911b50",
   "from": "BuildingDesigner.exe"
@@ -190,7 +190,7 @@
   "from": "MechBuilder.exe"
  },
  "kami-garden-mechanic-editor": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mechanic-editor-v0.2.0#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mechanic-editor-v0.2.1#5",
   "file": "kami-garden-mechanic-editor.png",
   "v": "5d7cc1911b50",
   "from": "MechanicEditor.exe"
@@ -226,7 +226,7 @@
   "from": "MusicEditor.exe"
  },
  "kami-garden-nature-designer": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-nature-designer-v0.1.0#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-nature-designer-v0.1.1#5",
   "file": "kami-garden-nature-designer.png",
   "v": "5d7cc1911b50",
   "from": "NatureDesigner.exe"
