@@ -71,6 +71,8 @@ The build that passed on the pull request is the build the merge releases. Every
 
 **Which code counts as the same:** the git tree, so every byte. When something else was merged in between, or anything can't
 be read, it is built and tested again. A run started by hand always does everything.
+On a computer without Git (LuisV-PC) checkout leaves no Git folder, and `keep` asks GitHub for the tree of the run's own commit.
+So a job that uses `keep` checks out without a `ref`.
 
 **What a change can't affect** (`untouched` in `scripts/tested-build.js`): text only (`docs/`, `*.md`) needs no machine; files
 named for Windows only leave the Mac out, and the other way round. This never applies to a release: no platform's build goes

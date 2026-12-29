@@ -51,6 +51,15 @@ function plan({ event, main, publish, tree, records, assets, files }) {
 // ---- GitHub -------------------------------------------------------------------------------------------------------------
 async function drafts(gh, repo, match) { const r = await gh.all(`/repos/${repo}/releases`); if (r.status !== 200) throw new Error(`the releases of ${repo} could not be read: HTTP ${r.status}`); return r.items.filter((x) => x.draft && match(x)); }
 async function treeOf(gh, repo, commit) { const c = await gh.request("GET", `/repos/${repo}/commits/${commit}`); return c.json?.commit?.tree?.sha || ""; }
+/** The tree that a job tested. From the checkout; a computer without Git (LuisV-PC) has no .git folder, because checkout
+ *  then downloads the run's own commit (GITHUB_SHA) as an archive, so GitHub is asked for that commit's tree. Git that is
+ *  there but fails still stops here: the checkout may be another commit. */
+async function testedTree(gh, repo, commit, cwd = process.cwd()) {
+  if (fs.existsSync(path.join(cwd, ".git"))) return execFileSync("git", ["rev-parse", "HEAD^{tree}"], { cwd, encoding: "utf8" }).trim();
+  const tree = commit ? await treeOf(gh, repo, commit) : "";
+  if (!/^[0-9a-f]{40}$/.test(tree)) throw new Error(`no Git folder here, and GitHub did not name the files of commit ${commit || "(none)"}: this build is not kept`);
+  return tree;
+}
 /** Every asset of the drafts for one tree. Two jobs that finish together can each make a draft, so all of them are read. */
 async function keptAssets(gh, repo, tree) {
   const out = []; for (const d of await drafts(gh, repo, (x) => x.tag_name === draftTag(tree))) { const a = await gh.all(`/repos/${repo}/releases/${d.id}/assets`); if (a.status === 200) out.push(...a.items); }
@@ -138,9 +147,9 @@ async function main(e = process.env) {
     const l = (a) => (a.length ? `,${a.join(",")},` : ""); const why = r.why.join("; ") || "every platform is built and tested";
     fs.appendFileSync(e.GITHUB_OUTPUT, `skip=${l(r.skip)}\nreuse=${l(r.reuse)}\nwhy=${why}\n`); console.log(`::notice title=Build once::${why}`); return;
   }
-  // keep: the tree that was really tested, from the checkout. use: no checkout needed.
-  if (mode === "keep") await doKeep({ gh, repo, platform: input("platform"), suite: input("suite") || "full", dir: input("dir"), tree: execFileSync("git", ["rev-parse", "HEAD^{tree}"], { encoding: "utf8" }).trim(), run: e.GITHUB_RUN_ID });
+  // keep: the tree that was really tested. use: no checkout needed.
+  if (mode === "keep") await doKeep({ gh, repo, platform: input("platform"), suite: input("suite") || "full", dir: input("dir"), tree: await testedTree(gh, repo, e.GITHUB_SHA), run: e.GITHUB_RUN_ID });
   else if (mode === "use") await doUse({ gh, repo, platform: input("platform"), tag: input("tag"), tree: await treeOf(gh, repo, e.GITHUB_SHA), commit: e.GITHUB_SHA });
   else throw new Error(`mode "${mode}" is not plan, keep or use`);
 }
-module.exports = { drafts, put, stagingDraft, main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag, PATIENT };
+module.exports = { drafts, put, stagingDraft, main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag, testedTree, PATIENT };

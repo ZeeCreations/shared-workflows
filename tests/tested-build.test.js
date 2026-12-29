@@ -1,6 +1,6 @@
 "use strict";
 const { test } = require("node:test"); const assert = require("node:assert"); const fs = require("node:fs"); const os = require("node:os"); const path = require("node:path"); const crypto = require("node:crypto");
-const { plan, untouched, doPlan, doKeep, doUse, draftTag, PATIENT } = require("../scripts/tested-build.js"); const { repeats } = require("../scripts/repeat-check.js");
+const { plan, untouched, doPlan, doKeep, doUse, draftTag, testedTree, PATIENT } = require("../scripts/tested-build.js"); const { repeats } = require("../scripts/repeat-check.js");
 const TREE = "a".repeat(40), OTHER = "b".repeat(40), sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
 /** A small GitHub: releases with assets, one commit, one compare. */
@@ -88,4 +88,23 @@ test("a connection that is gone for some minutes is waited out", async () => {
   const { client } = require("../scripts/gh-api.js"); let t = 0;
   const gh = client("x", { backoffMs: PATIENT, log: () => {}, sleep: async (ms) => { t += ms; }, fetch: async () => { if (t < 4 * 60000) throw new Error("fetch failed"); return { ok: true, status: 200, headers: new Map(), text: async () => "[]" }; } });
   assert.strictEqual((await gh.all("/repos/o/r/releases")).status, 200); assert.ok(t >= 4 * 60000);
+});
+
+test("a checkout without a Git folder: the tree comes from GitHub, and the merge finds that build", async () => {
+  const gh = hub(), cwd = pkg({ "package.json": "{}" }), commit = "3".repeat(40);
+  const tree = await testedTree(gh, "o/r", commit, cwd);
+  assert.strictEqual(tree, TREE); assert.deepStrictEqual(gh.calls, [`GET /repos/o/r/commits/${commit}`]);
+  await keep(gh, { platform: "web", tree });
+  assert.deepStrictEqual((await doPlan({ ...push, gh, publish: true })).reuse, ["web"]);
+  await assert.rejects(testedTree(hub({ tree: "" }), "o/r", commit, cwd), /not kept/);
+  await assert.rejects(testedTree(gh, "o/r", "", cwd), /not kept/);
+});
+
+test("a checkout with a Git folder: the tree is the checkout's own, and a broken one is never guessed", async () => {
+  const { execFileSync } = require("node:child_process"); const gh = hub(), cwd = pkg({ "a.txt": "a" });
+  const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  git("init", "-q"); git("add", "."); git("commit", "-q", "-m", "x");
+  assert.strictEqual(await testedTree(gh, "o/r", "3".repeat(40), cwd), git("rev-parse", "HEAD^{tree}"));
+  const broken = pkg({ ".git": "gitdir: /nowhere" });
+  await assert.rejects(testedTree(gh, "o/r", "3".repeat(40), broken)); assert.deepStrictEqual(gh.calls, []);
 });
