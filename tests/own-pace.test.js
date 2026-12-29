@@ -91,6 +91,11 @@ test("the page: Windows first, with the Mac link on the last version that has on
   assert.deepStrictEqual(b.seen, [[link("1.1.0", WIN), link("1.1.0", MAC), false]]);
 });
 
+test("a Mac that waited while a newer version changed a workflow still hands over: GitHub refuses a draft that names that commit", async () => {
+  const gh = hub(), { request } = gh; let refuse = (b) => !!b.target_commitish; gh.request = async (m, u, o = {}) => (m === "POST" && refuse(o.body) ? { status: 403, json: { message: "Resource not accessible by integration" } } : request(m, u, o));
+  const ready = await hand(gh, "mac", { commit: "c0mm1t" }); assert.equal(ready.platform, "mac"); assert.ok(gh.repos[APP][0].assets.some((a) => a.name === "stage-ready.json"));
+  refuse = () => true; gh.repos[APP] = []; await assert.rejects(hand(gh, "mac", { commit: "c0mm1t" }), /HTTP 403 Resource not accessible by integration/);
+});
 test("hand-over refuses an incomplete build and clears an earlier try", async () => {
   const gh = hub(), no = (o, re) => assert.rejects(hand(gh, "mac", o), re);
   await no({ dir: pkg("windows") }, /no Mac installer/); await no({ sign: ["other.json"] }, /other\.json is not among/); await no({ version: "1.1.1" }, /for version 1\.1\.0, not 1\.1\.1/);

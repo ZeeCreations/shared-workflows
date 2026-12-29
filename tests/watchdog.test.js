@@ -46,10 +46,20 @@ test("scan finds a release that waits, with the time its job began", async () =>
     "/installation/repositories?per_page=100&page=1": { repositories: [{ full_name: "o/app", private: true, pushed_at: T }] },
     "/repos/o/app/actions/runs?status=in_progress&per_page=50": { workflow_runs: [{ id: 1, workflow_id: 2, path: ".github/workflows/release.yml", created_at: BEFORE }] },
     "/repos/o/app/actions/runs?status=queued&per_page=50": { workflow_runs: [] },
+    "/repos/o/app/actions/runs?status=pending&per_page=50": { workflow_runs: [] },
     "/repos/o/app/actions/runs/1/jobs?per_page=100": { jobs: [{ name: "register / await-registration (my-app)", status: "queued", created_at: T, labels: ["self-hosted"] }] },
   };
   const r = await scan({ gh: { request: async (_m, url) => ({ status: 200, json: answers[url] }) }, now, log: () => {} });
   assert.deepStrictEqual(r.owed, [{ app: "my-app", since: T }]);
+});
+
+test("a run that GitHub calls pending is seen: its Mac job waits for an older one while its release waits for the Registrar", async () => {
+  const jobs = [{ name: "mac", status: "pending", created_at: BEFORE }, { name: "register-windows / await-registration (my-app)", status: "in_progress", created_at: T, started_at: T }];
+  const gh = { request: async (_m, p) => ({ status: 200, json: p.includes("/installation/") ? { repositories: [{ full_name: "o/app", pushed_at: T }] } : p.includes("/jobs") ? { jobs } : { workflow_runs: p.includes("status=pending") ? [{ id: 1, workflow_id: 2, path: ".github/workflows/build.yml", head_branch: "main", created_at: BEFORE }] : [] } }) };
+  const full = await scan({ gh, now: Date.parse(LATER), log: () => {} });
+  assert.deepStrictEqual(full.owed, [{ app: "my-app", since: T }]);
+  assert.deepStrictEqual(full.active, [{ name: "o/app", branch: "main" }]);
+  assert.deepStrictEqual(await waitingIn({ gh, name: "o/app", branch: "main" }), [{ app: "my-app", since: T }]);
 });
 
 test("the workflows give the names the Watchdog and the heartbeat read", () => {
@@ -103,4 +113,11 @@ test("a finished stage starts the Registrar while the publish job still waits fo
   assert.deepStrictEqual(owedBy({ ...run, event: "pull_request" }, [stage("success"), queued], "vigil"), []);
   const wait = { name: "registered / await-registration (vigil)", status: "queued", created_at: T };
   assert.deepStrictEqual(owedBy(run, [stage("success"), wait], "vigil"), [{ app: "vigil", since: T }], "started once, for the waiting job");
+});
+test("slow looks: a round that would end past 45 minutes is left to the next run, so the chain never meets the 55-minute limit", async () => {
+  const { main } = require("../scripts/watchdog.js"); const M = 60000; const run = async (look) => { let t = 0; let n = 0; await main({ e: { ROUNDS: "5" }, first: async () => {}, clock: () => t, wait: async (ms) => { t += ms; }, look1: async () => { n++; t += look * M; return null; } }); return [n, t / M]; };
+  assert.deepStrictEqual(await run(0.5), [5, 42.5]); // quick looks: all five, as before
+  assert.deepStrictEqual(await run(2), [4, 38]);     // rounds of 12 minutes: a fifth would end at 50
+  assert.deepStrictEqual(await run(4), [3, 32]);     // Dec 28 2026: rounds of 14 minutes
+  assert.deepStrictEqual(await run(20), [2, 50]);
 });

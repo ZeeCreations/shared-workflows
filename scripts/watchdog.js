@@ -35,6 +35,10 @@ function history(jobs) {
   for (const j of jobs) for (const s of j.steps || []) { if (s.conclusion !== "success" || !s.started_at || !s.completed_at) continue; const k = `${j.name}\n${s.name}`; if (!m.has(k)) m.set(k, []); m.get(k).push(Date.parse(s.completed_at) - Date.parse(s.started_at)); }
   return (job, step) => middle(m.get(`${job}\n${step}`) || []);
 }
+/** The states of a run that isn't over. "pending": GitHub gives it to a whole run while one of its jobs waits for its
+ *  concurrency group, also when its other jobs run. Perfect Suite 0.4.0 waited unseen like that behind the Mac build of
+ *  0.3.0 (Dec 29 2026). */
+const LIVE = ["in_progress", "queued", "pending"];
 /** The app a job waits for the Registrar with, or "": from the job name await-registration.yml gives it. home is the app
  *  this repo builds (homes below). It is used for a caller pinned to an older await-registration.yml, whose job name has no
  *  app, and for a job in a step "Wait for the central publisher": the Registrar's run also publishes the staged draft. */
@@ -83,7 +87,7 @@ async function startRegistrar({ owed, here, repo, log = console.log }) {
 async function waitingIn({ gh, name, home = "", branch = "" }) {
   const runs = new Map(); const owed = [];
   const get = async (path) => { const r = await gh.request("GET", `/repos/${name}/actions/${path}`); if (r.status !== 200) throw new Error(`${name}: ${path.split("?")[0]} could not be read: HTTP ${r.status}`); return r.json; };
-  for (const st of ["in_progress", "queued"]) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) if (!branch || r.head_branch === branch) runs.set(r.id, r);
+  for (const st of LIVE) for (const r of (await get(`runs?status=${st}&per_page=100`)).workflow_runs) if (!branch || r.head_branch === branch) runs.set(r.id, r);
   for (const run of runs.values()) owed.push(...owedBy(run, (await get(`runs/${run.id}/jobs?per_page=100`)).jobs, home));
   return owed;
 }
@@ -100,7 +104,7 @@ async function scan({ gh, now = Date.now(), log = console.log, home = new Map() 
   const found = []; const blind = []; const busy = []; const owed = []; const active = []; let live = 0;
   for (const repo of list.filter((r) => !r.archived && !r.disabled && now - Date.parse(r.pushed_at) < 14 * 24 * 60 * MIN)) {
     const name = repo.full_name; const runs = [];
-    for (const st of ["in_progress", "queued"]) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
+    for (const st of LIVE) { const r = await gh.request("GET", `/repos/${name}/actions/runs?status=${st}&per_page=50`); if (r.status !== 200) { blind.push(`${name} (HTTP ${r.status})`); break; } runs.push(...r.json.workflow_runs); }
     const main = repo.default_branch || "main"; if (runs.some((r) => r.head_branch === main)) active.push({ name, branch: main });
     const past = new Map();
     for (const run of new Map(runs.map((r) => [r.id, { ...r, name: publicName(repo, r) }])).values()) {
@@ -156,10 +160,15 @@ async function quick(e, { home, active }) {
 /** Urgent work first on the MacBook (mac-line.js). Its trouble must not stop the looks. */
 async function macFirst(e) { try { await macLine(e); } catch (x) { console.log(`::warning title=Mac line::${x.message}`); } }
 /** ROUNDS looks, 10 minutes apart, with a quick look every 2 minutes in between. One bad look is only logged; when none
- *  worked the run fails. */
-async function main({ e = process.env, look1 = once, look2 = quick, first = macFirst, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+ *  worked the run fails. The looks take time too, more with every repo: a round that would end past LAST isn't started, so
+ *  the run always ends well inside its 55 minutes and starts the next one (Dec 28 2026: 5 rounds took 55, the chain broke). */
+const LAST = 45 * MIN;
+async function main({ e = process.env, look1 = once, look2 = quick, first = macFirst, clock = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const rounds = Math.max(1, Number(e.ROUNDS) || 1); let good = 0; let last; let seen = null;
+  const start = clock(); let began = start; let longest = 10 * MIN;
   for (let n = 0; n < rounds; n++) {
+    longest = Math.max(longest, clock() - began); began = clock();
+    if (n && began - start + longest > LAST) { console.log(`${n} looks took ${mins(began - start)}: the next run goes on from here`); break; }
     if (n) for (let q = 1; q <= 5; q++) {
       await wait(2 * MIN);
       if (q < 5) await first(e);

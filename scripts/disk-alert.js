@@ -5,7 +5,7 @@
 // Needs You item for Zee), and closes itself. Env: WATCH_TOKEN (App token, Actions: read), GITHUB_TOKEN (issues here).
 "use strict";
 const { client } = require("./gh-api.js");
-const TITLE = "Build machines: low disk space", LABEL = "disk-alert", SILENT = 26 * 3600e3;
+const TITLE = "Build machines: low disk space", LABEL = "disk-alert", SILENT = 26 * 3600e3, WEEK = 7 * 24 * 3600e3;
 const SOURCE = { repo: "ZeeCreations/Batcave-Security-AI", workflow: "machine-care.yml" };
 // Each has a job of its own there. The other Windows runners share one job, so one of them may go days without a report.
 const EXPECTED = ["Zees-MacBook-Neo", "R7-WIN11"];
@@ -36,10 +36,13 @@ async function reports(gh, { source = SOURCE } = {}) {
   return latest;
 }
 
-/** What is wrong now; a low report older than SILENT says nothing about now. Pure. */
+/** What is wrong now. A low report older than SILENT says nothing about now, but nobody has seen room there since either: a PC
+ *  that shares its job with others stays listed for a week, or until its next report. Without that, DESKTOP-ILE9VD2 (6 GB on
+ *  Dec 26 2026) left the list unseen and ran full on Dec 29. Pure. */
 function wrong(latest, now, expected = EXPECTED) {
   const out = [];
   for (const m of latest.values()) if (m.low && now - Date.parse(m.at) <= SILENT) out.push(`- \`${m.machine}\` has ${m.free_gb} GB free after its clean-up (${m.at.slice(0, 16)}Z). ${m.kept} known test folders were left. ${m.url}`);
+  for (const m of latest.values()) { const age = now - Date.parse(m.at); if (m.low && age > SILENT && age <= WEEK && !expected.includes(m.machine)) out.push(`- \`${m.machine}\` had ${m.free_gb} GB free on ${m.at.slice(0, 16)}Z and has sent no report since. ${m.url}`); }
   for (const name of expected) { const m = latest.get(name); if (!m || now - Date.parse(m.at) > SILENT) out.push(`- \`${name}\` has sent no disk report ${m ? `since ${m.at.slice(0, 16)}Z` : "yet"}: it is off, or its line of waiting jobs is that long.`); }
   return out;
 }

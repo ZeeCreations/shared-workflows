@@ -8,6 +8,9 @@
 //
 // A key that is already on the draft is left alone. `mark` in the note tells: a keyed fingerprint of the token, useless
 // without the signing key. AGAIN=true seals the same key once more, for a hub where Notion was disconnected by hand.
+//
+// First it asks Notion what the key can reach. A key that opens a database it must not (data/hub-key-reach.json) is not
+// sent, and neither is one that Notion does not answer for: private data stays off the hub (Zee, Dec 28 2026).
 // Env: CODEC_NOTION_TOKEN, UPDATE_SIGNING_KEY, GH_TOKEN (contents: write on REPO), REPO, AGAIN.
 "use strict";
 const crypto = require("node:crypto");
@@ -62,12 +65,48 @@ async function run({ gh, repo, token, seed, hubs, again = false, now = () => new
   return made;
 }
 
+/** Every database this key can reach: { id, page } with the page it stands on. */
+async function reachOf(token, fetchImpl = fetch) {
+  const ask = async (method, url, body, may = 200) => {
+    const r = await fetchImpl(`https://api.notion.com${url}`, { method, headers: { authorization: `Bearer ${token}`, "notion-version": "2026-03-11", "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30000), redirect: "error" });
+    if (r.status === 401) throw new Error(`Notion does not accept CODEC_NOTION_TOKEN, so it is not sent. ${/^(ntn_|secret_)[A-Za-z0-9]+$/.test(token) ? "It is written like a Notion key, so it is an old one, a deleted one or not copied to the end." : "It is not written like a Notion key (ntn_...), so something else was pasted, or something around it."} Muse copies the connection's secret from Notion again and sets it here.`);
+    if (r.status !== 200 && r.status !== may) throw new Error(`Notion did not say what the key can reach (HTTP ${r.status}), so it is not sent`);
+    return r.status === 200 ? r.json() : null;
+  };
+  const out = new Map(); let cursor;
+  for (let n = 0; ; n++) {
+    if (n >= 200) throw new Error("the key can reach more than the check can read, so it is not sent");
+    const p = await ask("POST", "/v1/search", { filter: { property: "object", value: "data_source" }, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) });
+    if (!Array.isArray(p.results)) throw new Error("Notion's answer about the key was not understood, so it is not sent");
+    for (const d of p.results) {
+      const id = d.parent && d.parent.database_id; if (!id) throw new Error("Notion's answer about the key was not understood, so it is not sent");
+      if (out.has(id)) continue;
+      let on = d.database_parent || (await ask("GET", `/v1/databases/${id}`)).parent;
+      for (let up = 0; on && on.type === "block_id" && up < 20; up++) { const b = await ask("GET", `/v1/blocks/${on.block_id}`, null, 404); on = b ? b.parent : { type: "hidden" }; } // in a column or a toggle of a page
+      if (!on || !on.type || on.type === "block_id") throw new Error("Notion's answer about the key was not understood, so it is not sent");
+      out.set(id, on.type === "hidden" ? "hidden" : on.page_id || null);
+    }
+    if (!p.has_more) break; cursor = p.next_cursor;
+  }
+  return [...out].map(([id, page]) => ({ id, page }));
+}
+const print = (id) => sha256(Buffer.from(String(id).replace(/-/g, "").toLowerCase()));
+/** How many of them it must not reach. Pure. */
+const tooMany = (reach, rule) => {
+  if (!rule || !Array.isArray(rule.guarded) || !rule.guarded.length || !Array.isArray(rule.open)) throw new Error("data/hub-key-reach.json is not complete");
+  // On a page that the key can't see: nobody can tell which page, so it counts as closed.
+  return reach.filter((d) => d.page && (d.page === "hidden" || rule.guarded.includes(print(d.page))) && !rule.open.includes(print(d.id))).length;
+};
+
 async function main() {
   const { CODEC_NOTION_TOKEN = "", UPDATE_SIGNING_KEY: seed, GH_TOKEN, REPO: repo, AGAIN } = process.env, token = CODEC_NOTION_TOKEN.trim();
   if (!token) { console.log("::notice::CODEC_NOTION_TOKEN is not set yet, so there is nothing to seal. Muse sets it here, once, by the approved route."); return; }
   if (/\s/.test(token)) throw new Error("CODEC_NOTION_TOKEN has a space or a line break in it, so it is not one key");
   if (!seed || !GH_TOKEN || !repo) throw new Error("UPDATE_SIGNING_KEY, GH_TOKEN and REPO must be set");
+  const reach = await reachOf(token), closed = tooMany(reach, JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "hub-key-reach.json"), "utf8")));
+  if (closed) throw new Error(`the key can reach ${closed} database(s) that are closed to it, so it is not sent. Muse takes them off the Notion connection (the list is in Muse's note); then this goes by itself.`);
+  console.log(`The key reaches ${reach.length} database(s), none of them closed to it.`);
   await run({ gh: client(GH_TOKEN), repo, token, seed, again: AGAIN === "true", hubs: hubsOf(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "hub-keys.json"), "utf8"))) });
 }
-module.exports = { run, pack, hubsOf, markOf, TAG };
+module.exports = { reachOf, tooMany, print, run, pack, hubsOf, markOf, TAG };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });

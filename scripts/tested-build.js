@@ -99,6 +99,15 @@ async function doPlan({ gh, repo, event, eventName, ref, publish, sha: commit })
   }
   return plan({ event: eventName, main, publish, tree, records, assets, files: publish ? null : await changed(gh, repo, event) });
 }
+/** A staging draft for `commit`. GitHub refuses the run's own token (403) for a commit whose workflow files are not the ones
+ *  on the default branch any more: a Mac run that waited in line while the next version changed a workflow. The draft is never
+ *  made public, so it is then made without naming the commit. */
+async function stagingDraft(gh, repo, { tag, name, commit = "" }) {
+  const make = (more) => gh.request("POST", `/repos/${repo}/releases`, { body: { tag_name: tag, name, draft: true, ...more } });
+  let r = await make(commit ? { target_commitish: commit } : {}); if (r.status === 403 && commit) r = await make({});
+  if (r.status !== 201) throw new Error(`the staging draft ${tag} could not be made: HTTP ${r.status} ${r.json?.message || ""} (the job needs contents: write)`);
+  return r.json;
+}
 async function doKeep({ gh, repo, platform, suite, dir, tree, run, now = Date.now(), log = console.log }) {
   if (!PLATFORMS.includes(platform)) throw new Error(`platform "${platform}" is not one of ${PLATFORMS.join(", ")}`);
   const files = dir ? fs.readdirSync(dir).map((n) => path.join(dir, n)).filter((f) => fs.statSync(f).isFile() && fs.statSync(f).size).map((f) => ({ name: path.basename(f), buf: fs.readFileSync(f) })) : [];
@@ -117,7 +126,7 @@ async function doUse({ gh, repo, platform, tag, tree, commit, log = console.log 
   const assets = await keptAssets(gh, repo, tree), rec = (await readRecords(gh, repo, tree, assets))[platform];
   if (!counts(rec, { tree, platform, publish: true, assets })) throw new Error(`no complete kept ${platform} build for ${tree.slice(0, 16)}`);
   let rel = (await drafts(gh, repo, (x) => x.tag_name === tag)).sort((a, b) => a.id - b.id)[0];
-  if (!rel) { const r = await gh.request("POST", `/repos/${repo}/releases`, { body: { tag_name: tag, name: tag, draft: true, target_commitish: commit } }); if (r.status !== 201) throw new Error(`the staging draft ${tag} could not be made: HTTP ${r.status}`); rel = r.json; }
+  if (!rel) rel = await stagingDraft(gh, repo, { tag, name: tag, commit });
   await each(rec.files, 4, async (f) => {
     const buf = await download(gh, repo, assets.find((a) => a.name === f.name && a.digest === `sha256:${f.sha256}`));
     if (sha(buf) !== f.sha256) throw new Error(`${f.name}: the kept file is not the one that passed`);
@@ -143,4 +152,4 @@ async function main(e = process.env) {
   else if (mode === "use") await doUse({ gh, repo, platform: input("platform"), tag: input("tag"), tree: await treeOf(gh, repo, e.GITHUB_SHA), commit: e.GITHUB_SHA });
   else throw new Error(`mode "${mode}" is not plan, keep or use`);
 }
-module.exports = { drafts, put, main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag, testedTree, PATIENT };
+module.exports = { drafts, put, stagingDraft, main, plan, recordName, untouched, counts, doPlan, doKeep, doUse, draftTag, testedTree, PATIENT };
