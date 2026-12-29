@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-level-manager",
- "version": "0.1.0",
- "tag": "kami-garden-level-manager-v0.1.0",
+ "version": "0.1.1",
+ "tag": "kami-garden-level-manager-v0.1.1",
  "ok": true,
- "why": "Master Board push landed (HTTP 201, created)",
- "at": "2026-12-26T04:55:59.174Z",
- "run": "51899417620"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-29T10:11:52.031Z",
+ "run": "52497542223"
 }
