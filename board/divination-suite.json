@@ -1,9 +1,9 @@
 {
  "app": "divination-suite",
- "version": "0.1.0",
- "tag": "v0.1.0",
+ "version": "0.2.0",
+ "tag": "divination-suite-v0.2.0",
  "ok": true,
- "why": "Master Board push landed (HTTP 201)",
- "at": "2026-12-25T07:33:48.131Z",
- "run": "51748143084"
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2026-12-29T00:29:46.354Z",
+ "run": "52416897541"
 }
