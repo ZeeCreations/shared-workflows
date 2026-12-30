@@ -53,7 +53,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: [data/genres.json, scripts/registry-reader.js, scripts/publisher.js, scripts/apk-sign.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/registrar-gates.js, scripts/register.js, scripts/gate.js, scripts/software-list.js, .github/workflows/public-registry.yml]
+    paths: [data/genres.json, scripts/registry-reader.js, scripts/publisher.js, scripts/proven-source.js, data/proven-source.json, scripts/apk-sign.js, scripts/feed-sign.js, scripts/web-deploy.js, scripts/public-registry.js, scripts/release-icon.js, scripts/registrar.js, scripts/registrar-gates.js, scripts/register.js, scripts/gate.js, scripts/software-list.js, .github/workflows/public-registry.yml]
 permissions:
   contents: write
   issues: write
