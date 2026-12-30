@@ -78,17 +78,35 @@ test("when GitHub can't be read, everything is uploaded and the release goes on"
   const r = await run(gh, now(), { get: async () => { throw new Error("connection lost"); } }); assert.match(r.log, /connection lost/); assert.strictEqual(r.gone, 0);
 });
 
-test("a list that Software Manager reads is never changed, named in feeds or not, and every file it names stays", async () => {
-  const old = (v, own) => JSON.stringify({ format: "sm-feed/1", app: "app", version: v, platform: "windows", arch: "x64", files: { "same.dll": { size: 4, sha256: sha("same") }, [`${own}.dll`]: { size: 3, sha256: sha(own) } } });
-  const gh = hub(); before(gh).assets.push(gh.asset(OLD, Buffer.from(old("1.0.0", "aaa"))));
-  for (const [name, feeds] of [[OLD, [LIST]], [OLD, [LIST, OLD]], [OLD, [OLD]], ["other-name.json", [LIST, "other-name.json"]]]) {
-    const dir = now({ [name]: old("1.1.0", "bbb") }), r = await run(gh, dir, { feeds });
-    assert.strictEqual(r.gone, 0); assert.ok(r.files.includes(blob("same")) && r.files.includes(blob("bbb")));
-    assert.strictEqual(fs.readFileSync(path.join(dir, name), "utf8"), old("1.1.0", "bbb")); assert.strictEqual(/left as it is/.test(r.log), feeds.includes(name));
+const old = (v, own, same = {}) => JSON.stringify({ format: "sm-feed/1", app: "app", version: v, platform: "windows", arch: "x64", files: { "same.dll": { size: 4, sha256: sha("same"), ...same }, [`${own}.dll`]: { size: 3, sha256: sha(own) } } });
+const sameLink = { url: at("v1.0.0") + blob("same") };
+const beforeBoth = () => { const gh = hub(); before(gh).assets.push(gh.asset(OLD, Buffer.from(old("1.0.0", "aaa")))); return gh; };
+
+test("the list that Software Manager reads: linked only when feeds names it; not named, it is not changed and every file it names stays", async () => {
+  const gh = beforeBoth(); const dir = now({ [OLD]: old("1.1.0", "bbb") }), one = await run(gh, dir);
+  assert.strictEqual(one.gone, 0); assert.ok(one.files.includes(blob("same")) && one.files.includes(blob("bbb"))); assert.strictEqual(fs.readFileSync(path.join(dir, OLD), "utf8"), old("1.1.0", "bbb"));
+  for (const feeds of [[LIST, OLD], [OLD, LIST]]) {
+    const d = now({ [OLD]: old("1.1.0", "bbb") }), both = await run(gh, d, { feeds }); assert.strictEqual(both.gone, 1); assert.ok(both.files.includes(blob("bbb")));
+    assert.strictEqual(fs.readFileSync(path.join(d, OLD), "utf8"), old("1.1.0", "bbb", sameLink));
   }
-  // The same name with another updater's kind of list: left alone too.
-  const dir = now({ [OLD]: feed("1.1.0", [entry("same")]) }), r = await run(gh, dir, { feeds: [LIST, OLD] });
-  assert.strictEqual(r.gone, 0); assert.strictEqual(fs.readFileSync(path.join(dir, OLD), "utf8"), feed("1.1.0", [entry("same")]));
+  // Without the signed list there is no address to go by; with another version's, neither.
+  await assert.rejects(run(gh, now({ [OLD]: old("1.1.0", "bbb") }), { feeds: [OLD] }), /needs the signed list/);
+  await assert.rejects(run(gh, now({ [OLD]: old("1.0.9", "bbb") }), { feeds: [LIST, OLD] }), /needs the signed list/);
+});
+
+test("Software Manager's list: `since` counts for it on its own, and only for a release that has that list", async () => {
+  const gh = hub(); before(gh); const dir = now({ [OLD]: old("1.1.0", "bbb") }), r = await run(gh, dir, { feeds: [LIST, OLD] });
+  assert.match(r.log, /update-manifest-windows-x64\.json: v1\.0\.0, .* is not public with this list/); assert.strictEqual(r.gone, 0); assert.ok(r.files.includes(blob("same"))); assert.strictEqual(fs.readFileSync(path.join(dir, OLD), "utf8"), old("1.1.0", "bbb"));
+});
+
+test("a packed file (gz) is never linked, and the parts of a linked file stay in the folder", async () => {
+  const gh = beforeBoth(); const packed = gh.repos[PUB][0].assets.find((a) => a.name === blob("same")), was = { ...packed };
+  Object.assign(packed, { digest: `sha256:${sha("zip")}`, size: 3 });
+  const gz = await run(gh, now({ [OLD]: old("1.1.0", "bbb", { gz: 3 }) }), { feeds: [LIST, OLD] }); assert.strictEqual(gz.gone, 0); assert.ok(gz.files.includes(blob("same")));
+  Object.assign(packed, was);
+  const parts = { parts: [{ sha256: sha("sa"), size: 2 }, { sha256: sha("me"), size: 2 }] }, dir = now({ [OLD]: old("1.1.0", "bbb", parts), [blob("sa")]: "sa", [blob("me")]: "me" });
+  const r = await run(gh, dir, { feeds: [LIST, OLD] }); assert.strictEqual(r.gone, 1); assert.ok(r.files.includes(blob("sa")) && r.files.includes(blob("me")));
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, OLD), "utf8")).files["same.dll"], { size: 4, sha256: sha("same"), ...parts, ...sameLink });
 });
 
 test("a wrong setup stops with the reason: no list, no version, a signed list, another base", async () => {

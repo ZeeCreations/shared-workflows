@@ -414,17 +414,29 @@ before anything that lists the folder's files:
    everything is uploaded, so the step can't take effect too early.
 3. A computer that still has a version older than `since` can't take a linked update by itself: it needs the installer once.
 
-**Software Manager's lists are left alone.** Besides the signed list, many apps publish
-`update-manifest-<platform>-<arch>.json` (`sm-feed/1`), which Software Manager reads, and Software Manager looks only in the
-newest release. So such a list never gets a link, even when `feeds` names it (the step then only warns), and every file it
-names is still uploaded. An app with such a list therefore saves little or nothing for now. This rule goes once a released
-Software Manager follows links. The list must be in `dir` when the step runs: a list that is made or uploaded elsewhere
-can't protect its files. Packed files (`gz`) are never linked.
+**The list that Software Manager reads.** Besides the signed list, many apps publish
+`update-manifest-<platform>-<arch>.json` (`sm-feed/1`), which Software Manager reads. Such a list gets links only when `feeds`
+names it, next to the signed list of the same version (it has no address of its own). While it is not named it is not
+changed, every file it names is still uploaded, and the app saves little or nothing. It must be in `dir` when the step
+runs: a list that is made or uploaded elsewhere can't protect its files.
+
+**The limit: Software Manager before 0.9.47 can't follow links.** It looks only in the newest release. On a PC that still
+has one, an app whose `update-manifest` list has links does not update through Software Manager: the update fails and the
+installed app stays as it was, until Software Manager itself is 0.9.47 or later. Software Manager normally gets there by
+itself: it gets its own update ready while it is open and installs it when it is closed. It does not when "Update
+immediately" is off, when it is never closed, or when it is installed in a protected folder such as Program Files, which
+needs a yes to Windows' administrator prompt. So, before naming this list in `feeds`:
+
+- `since` can't check this. It is a version of the app, not of Software Manager.
+- Older versions of the app itself may read this list too. `since` must be the first version that follows links in it.
+- Never do it for Software Manager's own lists while a PC may still have one before 0.9.47: it could no longer update itself.
+
+Packed files (`gz`) and a file's `parts` are never linked.
 
 **Old releases must stay.** A linked update needs the earlier release it points at. Nothing in this repo deletes a public
 release or its finished files. Don't delete one by hand either while a newer list links to it.
 
-Every link is checked against GitHub's own name, SHA-256 and size, here and again by the publisher before it signs. When
+Every link is checked against GitHub's own name, SHA-256 and size, here and, in a list that it signs, again by the publisher. When
 something can't be read, that list is left as it is and everything in it is uploaded. Tests: `node --test tests/link-earlier.test.js`.
 
 ## Never generic names in Task Manager (Hard Rule, Zee Dec 9 2026; Software Manager v0.9.2 §2)
