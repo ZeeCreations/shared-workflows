@@ -1,7 +1,8 @@
 # Sandbox check: an app's sync test against the test Notion workspace (Zee's rule, Dec 24 2026: secrets live here only).
 # App repos are private, so the organization's secrets never reach them. This runs the app's acceptance/sandbox.test.ts from
 # its main branch here instead, where NOTION_TEST_TOKEN is. By hand only; no pull request can start it.
-# This log is public and the app's code is not, so the test's own output is never printed: only counts are.
+# This log is public and the app's code is not, so the test's own output is never printed: only counts are,
+# and what Notion says about the token (scripts/sandbox-check.js).
 name: Sandbox check
 on:
   workflow_dispatch:
@@ -21,6 +22,9 @@ jobs:
           [ "$SET" = true ] || { echo "::error::NOTION_TEST_TOKEN is not set in shared-workflows. Owner: Muse, once, here only."; exit 1; }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false, path: pipeline }
+      - name: What the token reaches (only counts are printed)
+        env: { NOTION_TEST_TOKEN: "${{ secrets.NOTION_TEST_TOKEN }}" }
+        run: node pipeline/scripts/sandbox-check.js
       - name: App private key (check, repair paste damage, mask)
         id: app-key
         env: { RAW_KEY: "${{ secrets.RELEASE_APP_PRIVATE_KEY }}" }
