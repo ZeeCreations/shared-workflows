@@ -364,9 +364,9 @@
   "from": "SleuthPerfect-0.1.0-win-x64.exe"
  },
  "recursion-engine": {
-  "key": "ZeeCreations/Recursion-Engine-Releases@v0.2.0#5",
+  "key": "ZeeCreations/Recursion-Engine-Releases@v0.2.1#5",
   "file": "recursion-engine.png",
   "v": "f9599de660e4",
-  "from": "Recursion-Engine-0.2.0-win-x64.exe"
+  "from": "Recursion-Engine-0.2.1-win-x64.exe"
  }
 }
