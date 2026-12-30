@@ -1,0 +1,3 @@
+{
+  "passmaster": { "version_file": "VERSION", "workflow": ".github/workflows/release.yml", "from": "1.0.0" }
+}

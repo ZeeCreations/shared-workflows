@@ -34,6 +34,7 @@ const { signApk } = require("./apk-sign");
 const webDeploy = require("./web-deploy");
 const { newestPublicRelease } = require("./public-registry");
 const { downloadKey } = require("./manifest-downloads");
+const { provenSource, canAsk } = require("./proven-source");
 
 const REPO_RE = /^[A-Za-z0-9_.-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/;
 const READY = "stage-ready.json";
@@ -400,6 +401,7 @@ async function main() {
     const shared = !!priv || stageCount.get(stageRepo.toLowerCase()) > 1;
     const sg = ghFor(stageRepo);
     if (!sg) { if (m.stage_repo) console.log(`::warning::${id}: stages in ${stageRepo} but there is no VAULT_APP_TOKEN (install the App on ZeeCreations, All repositories).`); continue; }
+    await canAsk(sg, { id, stageRepo }).catch((e) => console.log(`::warning::${id}: ${e.message}`));
     let rels;
     try {
       const r = await sg.all(`/repos/${stageRepo}/releases`, 2);
@@ -449,6 +451,7 @@ async function main() {
     for (const { rel, ready } of toPublish) {
       try {
         if (priv && !ready.sign_only) throw new Error("it is on data/signed-private.json, so its stage must say sign_only: nothing of it is ever published");
+        await provenSource(sg, { id, stageRepo, ready, tag: ready.public_tag || rel.tag_name, log: (t) => console.log(t) });
         if (ready.sign_only) { const x = await signOnly(gh, { id, stageRepo, publicRepo, rel, ready, dry, log: (t) => console.log(t), stageGh: sg, signer }); (report.signed = report.signed || []).push(x); continue; }
         report.staged++;
         console.log(`\n== ${id} ${rel.tag_name}: staged in ${stageRepo}, ${ready.files?.length || 0} files -> ${publicRepo} ${ready.public_tag || rel.tag_name}`);

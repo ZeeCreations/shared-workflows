@@ -280,6 +280,11 @@ app's `stage-ready.json`, and both run BEFORE the release is made public (a fail
   from `UPDATE_SIGNING_KEY` and the app's id, so there is no second secret. Android takes an update only with the certificate the
   installed app has, so `data/apk-certs/<app>.pem` (public) never changes once a version is out. New app: add it to
   `data/apk-certs/apps.json`, merge, and copy the certificate that "Provision update signing key" prints. Signing without it fails.
+- **Proven source** — an app in `data/proven-source.json` (PassMaster, from its security audit of Dec 30 2026) is only signed and
+  published when GitHub confirms where the draft comes from: its commit is on the default branch, the version file there holds this
+  version and it is not before `from`, and the run it names is the app's release workflow on that commit (`scripts/proven-source.js`).
+  `hand-over` writes `commit` and `run_id` into the stage for every app. Such an app gives its pull requests no write token, so it
+  can't use "Build once" for its release files: the release run builds them again from the merged code.
 - **Signed for a private delivery** — `data/signed-private.json` names what is only ever signed (`id`, its `stage_repo`,
   and `with`: the app in the same repo whose Registrar run also serves it). It needs no manifest. Its list has the stage
   repo's own download folder as `base` and the tag `<id>-v<version>`. A stage of it without `sign_only` is an error, so
