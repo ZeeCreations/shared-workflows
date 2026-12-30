@@ -486,6 +486,7 @@ Muse sets a missing one here by the approved route: never in a chat, never in an
 
 **Sandbox check** (`sandbox-check.yml`): runs an app's `acceptance/sandbox.test.ts` from its `main` against the test Notion
 workspace, on a GitHub-hosted machine. The log shows only counts, because app repos are private and this log is public.
+It first says whether Notion accepts the token and how many databases named as a sandbox it reaches.
 
 ## Runner scope and Master Board push (hard rule, Dec 24 2026)
 
