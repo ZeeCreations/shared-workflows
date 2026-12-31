@@ -1,9 +1,9 @@
 {
  "app": "recursion-engine",
- "version": "0.3.0",
- "tag": "v0.3.0",
+ "version": "0.4.0",
+ "tag": "v0.4.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-31T14:23:08.746Z",
- "run": "52980781048"
+ "at": "2026-12-31T15:55:52.541Z",
+ "run": "52994517335"
 }
