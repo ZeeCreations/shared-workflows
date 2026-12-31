@@ -187,6 +187,10 @@ Notion token at all. `VAULT_TOKEN` + `NOTION_TOKEN` are ZeeCreations **org secre
   `register.js`, then **reads it back** with the same `gate.js`; Vault changes are pushed and the pushed commit is checked.
   Then it rebuilds the public registry. Any failure opens/updates the issue **"Registrar failed"** (assigned to Zee);
   the next clean run closes it. Manual run: Actions → Registrar + public registry → Run workflow (dry run / one app).
+- **The one library is a release gate** (`scripts/library-gate.js`, Zee Dec 31 2026, CharacterPerfect#6): a manifest says how the program works with
+  the one library, `"one_library": { "format": "shared-library/1", "access": "read-write", "since": "<version>" }`. CharacterPerfect, Kami
+  Garden and its editors must; a new version of theirs that doesn't, or from before `since`, is not registered. The others get a note until they
+  are named there.
 - **Await registration** (`await-registration.yml`, reusable, no Vault or Notion token): an app's release run calls it after its
   installers are public, instead of `register.yml` + `check-registration.yml`. It waits (default 40 min) until the public
   registry shows the app at this version with this release, and fails the release run otherwise.
