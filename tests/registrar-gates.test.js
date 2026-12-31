@@ -196,3 +196,20 @@ test("embedded engine: the Vault registration is read back and its board card is
   const src = fs.readFileSync(path.join(__dirname, "..", "scripts", "registrar.js"), "utf8");
   assert.ok(src.indexOf('m.kind === "embedded-engine"') < src.indexOf('if (!REPO_RE.test(String(m.public_repo || ""))) continue;'), "embedded engines are handled before repo-less manifests are skipped");
 });
+
+test("a release that can't be registered is told on its card, once per cause", () => {
+  const { failureEvent, failureTold, registrationEvent } = require("../scripts/registrar-gates");
+  const f = { id: "kami-garden-loot-editor", version: "0.1.2", step: "one library", error: "its manifest doesn't say how it works with the one library (one_library)" }, ev = failureEvent(f, { name: "Loot Editor", repo: "ZeeCreations/X-Releases" });
+  assert.equal(ev.data.lane, "blocked"); assert.match(ev.data.status_line, /^v0\.1\.2 is built but not registered/); assert.match(ev.data.waiting_on, /^one library: its manifest/); assert.match(ev.data.next_action, /Nothing for Zee/);
+  assert.equal(ev.target.project_id, "sof-app-kami-garden-loot-editor");
+  const rec = { ok: true, why: ev.data.waiting_on, status: ev.data.status_line };
+  assert.ok(failureTold(rec, ev)); assert.ok(!failureTold({ ...rec, ok: false }, ev)); assert.ok(!failureTold(rec, failureEvent({ ...f, error: "something else" }))); assert.ok(!failureTold(rec, failureEvent({ ...f, version: "0.1.3" }))); assert.ok(!failureTold(null, ev));
+  assert.equal(registrationEvent({ id: f.id, version: "0.1.2" }).data.waiting_on, "");
+});
+test("the board not answering, GitHub not answering and the registry itself get no card", () => {
+  const { failureEvent } = require("../scripts/registrar-gates");
+  for (const f of [{ id: "a", step: "Master Board push: unreachable" }, { id: "a", step: "read releases", error: "HTTP 502" }, { id: "software-registry", step: "x" }]) assert.equal(failureEvent(f), null);
+});
+test("a long cause is cut at a word", () => {
+  const w = require("../scripts/registrar-gates").failureEvent({ id: "a", version: "1.0.0", step: "register", error: "word ".repeat(80) }).data.waiting_on; assert.ok(w.length <= 200 && /word…$/.test(w), w);
+});

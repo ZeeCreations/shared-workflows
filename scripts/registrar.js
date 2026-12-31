@@ -27,7 +27,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
 const { WIN_ZIP, assetList, downloadKey } = require("./manifest-downloads");
-const { runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, embeddedReadBack } = require("./registrar-gates");
+const { runnerScope, registrationEvent, failureEvent, failureTold, boardGate, readBoardRecord, writeBoardRecord, boardOwed, embeddedReadBack } = require("./registrar-gates");
 const { libraryGate } = require("./library-gate");
 const { boardPush } = require("./merge-bot");
 
@@ -339,6 +339,17 @@ async function main() {
     fs.writeFileSync(regFile, JSON.stringify(after) + "\n");
     report.failed.push({ id: "software-registry", step: `register.js dropped ${lost.map((x) => x.id).join(", ")} (put back)` });
     console.log(`::error::register.js dropped ${lost.map((x) => x.id).join(", ")} from the registry; they were put back`);
+  }
+  if (!dry) for (const f of report.failed) {
+    let m = {}; try { m = JSON.parse(fs.readFileSync(path.join(vault, String((registry.apps || []).find((x) => x.id === f.id)?.manifest_path || "")), "utf8")); } catch { /* its id will do */ }
+    const ev = failureEvent(f, { name: m.name, repo: m.public_repo, runId: process.env.GITHUB_RUN_ID || "local" }), key = `${f.id}--failed`;
+    const own = readBoardRecord(outDir, f.id);
+    if (!ev || (own?.ok === false && failureTold(readBoardRecord(outDir, key), ev))) continue;
+    const b = await boardGate(ev, { url: process.env.MASTER_BOARD_URL || boardTarget(), token: process.env.MASTER_BOARD_TOKEN, push: boardPush });
+    console.log(`  Master Board, ${f.id} is stuck: ${b.ok ? "ok" : "FAIL"}: ${b.why}`);
+    writeBoardRecord(outDir, key, { version: f.version || "", ok: b.ok, why: ev.data.waiting_on, status: ev.data.status_line, at: ev.occurred_at, run: process.env.GITHUB_RUN_ID || "local" });
+    // Its card says "blocked" now, so a green one is owed again as soon as it's well, also when nothing has to be registered then.
+    writeBoardRecord(outDir, f.id, { ...own, version: own?.version || f.version || "", ok: false, why: "stuck: " + ev.data.waiting_on });
   }
   fs.writeFileSync(process.env.REPORT || "registrar-report.json", JSON.stringify(report, null, 1) + "\n");
   console.log(`\nRegistrar: ${report.checked} apps checked, ${report.registered.length} registered${dry ? " (dry run)" : ""}, ${report.skipped.length} need a hand, ${report.failed.length} failed.`);
