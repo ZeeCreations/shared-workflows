@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-music-editor",
- "version": "0.2.1",
- "tag": "v0.2.1",
+ "version": "0.2.2",
+ "tag": "v0.2.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-29T03:41:09.553Z",
- "run": "52442103177"
+ "at": "2026-12-31T16:57:45.166Z",
+ "run": "53003157082"
 }
