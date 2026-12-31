@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-kami-raising-editor",
- "version": "0.1.1",
- "tag": "kami-garden-kami-raising-editor-v0.1.1",
+ "version": "0.1.2",
+ "tag": "kami-garden-kami-raising-editor-v0.1.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-29T07:53:59.296Z",
- "run": "52475875943"
+ "at": "2026-12-31T17:56:42.136Z",
+ "run": "53011846616"
 }
