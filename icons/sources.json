@@ -141,12 +141,6 @@
   "v": "5d7cc1911b50",
   "from": "EditorsSuite.exe"
  },
- "kami-garden-inventory-equipment-editor": {
-  "key": "ZeeCreations/Kami-Garden-Inventory-Equipment-Editor-Releases@v0.3.1#5",
-  "file": "kami-garden-inventory-equipment-editor.png",
-  "v": "5d7cc1911b50",
-  "from": "InventoryEquipmentEditor.exe"
- },
  "kami-garden-kami-kome-editor": {
   "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-kami-kome-editor-v0.1.1#5",
   "file": "kami-garden-kami-kome-editor.png",
@@ -262,10 +256,10 @@
   "from": "ViewersEditor.exe"
  },
  "characterperfect": {
-  "key": "ZeeCreations/CharacterPerfect-Releases@v0.5.0#5",
+  "key": "ZeeCreations/CharacterPerfect-Releases@v0.7.0#5",
   "file": "characterperfect.png",
   "v": "a465a6350495",
-  "from": "CharacterPerfect-0.5.0-win-x64.exe"
+  "from": "CharacterPerfect-0.7.0-win-x64.exe"
  },
  "solution-registry": {
   "key": "ZeeCreations/Solution-Registry-Releases@v0.2.0#5",
