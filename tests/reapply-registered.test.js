@@ -82,3 +82,15 @@ test("push step: games/ manifest record reaches Vault main even when the train b
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(seed, "programs/app/app-manifest.json"), "utf8")).version, "0.2.0");
   assert.match(git(seed, "log", "-1", "--format=%s"), /^Registrar: kami-garden 1\.2\.3554$/);
 });
+
+test("push step: two registrations at the same moment both land in the one-line software registry", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "regpair-")), git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(), id = ["-c", "user.name=t", "-c", "user.email=t@t"];
+  const reg = "programs/software-registry.json", app = (n, version) => ({ id: n, version }), text = (updated, ...apps) => JSON.stringify({ apps, protocol: "app-library/1.0", updated }) + "\n";
+  git(dir, "init", "-q", "--bare", "-b", "main", "origin.git"); git(dir, "clone", "-q", "origin.git", "seed"); const seed = path.join(dir, "seed"); fs.mkdirSync(path.join(seed, "programs"));
+  fs.writeFileSync(path.join(seed, reg), text("2026-12-30", app("a", "1"), app("b", "1"), app("c", "1"))); git(seed, "add", "-A"); git(seed, ...id, "commit", "-q", "-m", "seed"); git(seed, "push", "-q", "origin", "HEAD:main");
+  git(dir, "clone", "-q", "--depth", "1", "file://" + path.join(dir, "origin.git"), "vault"); fs.writeFileSync(path.join(dir, "vault", reg), text("2026-12-31", app("a", "1"), app("b", "2"), app("c", "1"), app("new", "1")));
+  fs.writeFileSync(path.join(seed, reg), text("2026-12-31", app("a", "2"), app("b", "1"), app("c", "1"))); git(seed, ...id, "commit", "-q", "-am", "Registrar: a 2"); git(seed, "push", "-q", "origin", "HEAD:main");
+  fs.symlinkSync(path.join(__dirname, "../scripts"), path.join(dir, "scripts")); fs.writeFileSync(path.join(dir, "registrar-report.json"), JSON.stringify({ registered: [{ id: "b", version: "2" }] }));
+  execFileSync("bash", ["-e", "-c", pushStep().replace(/sleep \$\(\(i \* 3\)\)/, "true")], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+  git(seed, "pull", "-q", "--ff-only", "origin", "main"); assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(seed, reg), "utf8")).apps, [app("a", "2"), app("b", "2"), app("c", "1"), app("new", "1")]);
+});
