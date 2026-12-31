@@ -232,6 +232,19 @@ function registrationEvent({ id, name, version, tag, repo, runId = "local", now 
   };
 }
 
+const cut = (t, n = 200) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, "")}…`; };
+/** A release that could not be registered, told on the program's card at once (Zee, Dec 31 2026, CharacterPerfect#6 step G: a silent failure is
+ *  a defect). null: nothing to tell there: the board itself didn't answer, or GitHub didn't (the next run, minutes later, reads again).
+ *  The next registration clears it (registrationEvent empties waiting_on). Pure. */
+function failureEvent({ id, version = "", tag = "", step = "", error = "" }, { name, repo = "", runId = "local", now = () => new Date().toISOString() } = {}) {
+  if (!id || id === "software-registry" || /^Master Board push/.test(step) || step === "read releases") return null;
+  const v = version ? `v${version}` : tag || "a release", what = cut([step, error].filter(Boolean).join(": "));
+  const ev = registrationEvent({ id, name, version: version || "?", tag: tag || (version && `v${version}`), repo, runId, now, statusLine: `${v} is built but not registered: it isn't offered as an update yet` });
+  return { ...ev, event_id: `${ev.event_id}-failed`, data: { ...ev.data, lane: "blocked", waiting_on: what, next_action: "Claude fixes the cause; the next run then registers it by itself. Nothing for Zee to do." } };
+}
+/** Told already, for the same version and the same cause? Then not again every few minutes. Pure. */
+const failureTold = (rec, ev) => !!rec && rec.ok === true && rec.why === ev.data.waiting_on && rec.status === ev.data.status_line;
+
 /** Gate 2: Master Board push. → { ok, why } (boardPush from merge-bot: 200/201 only). */
 async function boardGate(ev, { url, token, push }) {
   if (!url) return { ok: false, why: "no Master Board target (merge-bot/config.json board.target): push missing" };
@@ -271,4 +284,4 @@ function embeddedReadBack(m = {}, entry = null, versionFile = null) {
   return { ok: true, why: `embedded engine v${version} in ${m.hosts.join(", ")}`, version };
 }
 
-module.exports = { buildersOf, embeddedReadBack, personalHint, groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };
+module.exports = { buildersOf, embeddedReadBack, personalHint, groupAccess, buildRepoOf, runnerStateOf, platformsOf, jobProof, runnerScope, registrationEvent, failureEvent, failureTold, boardGate, readBoardRecord, writeBoardRecord, boardOwed, ORG };
