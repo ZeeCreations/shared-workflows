@@ -262,10 +262,10 @@
   "from": "ViewersEditor.exe"
  },
  "characterperfect": {
-  "key": "ZeeCreations/CharacterPerfect-Releases@v0.7.0#5",
+  "key": "ZeeCreations/CharacterPerfect-Releases@v0.7.1#5",
   "file": "characterperfect.png",
   "v": "a465a6350495",
-  "from": "CharacterPerfect-0.7.0-win-x64.exe"
+  "from": "CharacterPerfect-0.7.1-win-x64.exe"
  },
  "solution-registry": {
   "key": "ZeeCreations/Solution-Registry-Releases@v0.2.0#5",
