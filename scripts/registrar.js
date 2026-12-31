@@ -28,6 +28,7 @@ const { spawnSync } = require("child_process");
 const { newestPublicRelease } = require("./public-registry");
 const { WIN_ZIP, assetList, downloadKey } = require("./manifest-downloads");
 const { runnerScope, registrationEvent, boardGate, readBoardRecord, writeBoardRecord, boardOwed, embeddedReadBack } = require("./registrar-gates");
+const { libraryGate } = require("./library-gate");
 const { boardPush } = require("./merge-bot");
 
 const RECENT_MS = 6 * 3600000;
@@ -261,7 +262,10 @@ async function main() {
     report.runner_scope = report.runner_scope || [];
     report.runner_scope.push({ id, repo: scope.repo, ok: scope.ok, online: scope.online ?? 0, idle: scope.idle ?? 0, why: scope.why });
     console.log(`  runner scope: ${scope.ok ? "ok" : "FAIL"}: ${scope.why}`);
-    if (dry) { if (d.action === "register") report.registered.push({ id, version: d.version, tag: d.tag, dry: true, installers: d.installers, runner_scope: scope.ok }); continue; }
+    // Gate 2 (Zee, Dec 31 2026): it works with the one library. Only a new registration is stopped, never a read-back.
+    const lib = libraryGate(m, d.version);
+    console.log(`  one library: ${lib.ok ? (lib.said ? "ok" : "note") : "FAIL"}: ${lib.why}`);
+    if (dry) { if (d.action === "register") report.registered.push({ id, version: d.version, tag: d.tag, dry: true, installers: d.installers, runner_scope: scope.ok, one_library: lib.ok }); continue; }
     // The two files register.js / gate.js read from "the app repo", written from the manifest + release.
     const work = fs.mkdtempSync(path.join(os.tmpdir(), `reg-${id}-`));
     const vp = String(e.vault_path || m.vault_path || `programs/${id}/`);
@@ -293,6 +297,12 @@ async function main() {
       fs.rmSync(work, { recursive: true, force: true });
       report.failed.push({ id, version: d.version, step: "runner scope", error: scope.why }); console.log(`::error::${id} v${d.version}: runner scope: ${scope.why}`);
       if (audit) report.audit_results.push({ id, version: d.version, result: "gap", why: `runner scope: ${scope.why}` });
+      continue;
+    }
+    if (!lib.ok && d.action === "register") {
+      fs.rmSync(work, { recursive: true, force: true });
+      report.failed.push({ id, version: d.version, step: "one library", error: lib.why }); console.log(`::error::${id} v${d.version}: one library: ${lib.why}`);
+      if (audit) report.audit_results.push({ id, version: d.version, result: "gap", why: `one library: ${lib.why}` });
       continue;
     }
     for (const i of todo) {
