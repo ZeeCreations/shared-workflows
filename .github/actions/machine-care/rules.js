@@ -11,4 +11,6 @@ module.exports = [
   { prefix: "ps-ut-", by: "Perfect-Suite tests/e2e/update-test.ts", holds: /^(Programs|data|release|marker\.json|\.DS_Store)$/ },
   // Copies of app files on their way to a release; the build they came from is not touched.
   { prefix: "feed-", by: "scripts/publish-release.js of KiD17 and Web-AI-Hub", holds: /^(f-[0-9a-f]{64}|update-manifest-[a-z0-9]+-[a-z0-9]+\.json|\.DS_Store)$/ },
+  // An update SchoolOfLife downloaded: 0.3 GB each, never taken away. A week, because a downloaded update may wait for a quiet moment.
+  { prefix: "SchoolOfLife-update-", ending: /^\d+\.\d+\.\d+-\d+$/, restDays: 7, by: "SchoolOfLife desktop/update.js", holds: /^(blobs|update\.json|updater\.log|SchoolOfLife Updater(\.exe)?)$/i },
 ];
