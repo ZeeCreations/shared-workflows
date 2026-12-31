@@ -56,8 +56,8 @@ test("disk-alert keeps the newest report per PC", async () => {
   const logs = { 1: line("R7-WIN11-2", 5, 90), 2: line("R7-WIN11", 1, 3), 3: line("Zees-MacBook-Neo", 5, 4) };
   const gh = { log: async (_, id) => logs[id], request: async (_, p) => ({ status: 200, json: p.includes("/workflows/") ? { workflow_runs: [{ id: 9 }] } : { jobs: [1, 2, 3].map((id) => ({ id, status: "completed", runner_name: "r", html_url: `u${id}` })) } }) };
   const latest = await reports(gh); assert.equal(latest.get("R7-WIN11").free_gb, 90);
-  const now = Date.parse("2026-12-25T06:00:00Z"), bad = wrong(latest, now); assert.equal(bad.length, 1); assert.match(bad[0], /Zees-MacBook-Neo.*4 GB/);
-  assert.equal(wrong(latest, now + 48 * 3600e3).length, 2); assert.equal(wrong(new Map(), now).length, 2);
+  const now = Date.parse("2026-12-25T06:00:00Z"), bad = wrong(latest, now, ["Zees-MacBook-Neo", "R7-WIN11"]); assert.equal(bad.length, 1); assert.match(bad[0], /Zees-MacBook-Neo.*4 GB/);
+  assert.equal(wrong(latest, now + 48 * 3600e3, ["Zees-MacBook-Neo", "R7-WIN11"]).length, 2); assert.equal(wrong(new Map(), now).length, 3);
 });
 test("one issue: opened, changed in place, closed", async () => {
   const calls = []; let open = []; const here = { request: async (method, p, o) => { calls.push([method, o?.body]); return { status: method === "POST" ? 201 : 200, json: open }; } };
