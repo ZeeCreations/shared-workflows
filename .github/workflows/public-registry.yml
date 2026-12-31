@@ -285,7 +285,9 @@ jobs:
         run: |
           # Runs for different apps can finish together: on a rejected push, take the newest registry branch, rebuild
           # public-registry.json on it (and keep this run's acknowledgement), then push again.
-          for i in 1 2 3 4; do
+          # Rebuilding takes over a minute, so with several releases at once another run gets in first again and again: 4 tries
+          # were not enough on Dec 31 2026 (run 53011408248). Every lost turn means that another run got through.
+          for i in $(seq 1 12); do
             cd "$GITHUB_WORKSPACE/out"
             git add -A
             if git diff --cached --quiet; then echo "No change."; exit 0; fi
@@ -299,9 +301,8 @@ jobs:
             [ -d "$RUNNER_TEMP/board" ] && mkdir -p board && cp "$RUNNER_TEMP"/board/* board/
             [ -n "$ack" ] && mkdir -p "$(dirname "$ack")" && cp "$RUNNER_TEMP/ack.json" "$ack"
             cd "$GITHUB_WORKSPACE" && OUT_DIR=out node scripts/public-registry.js >/dev/null || exit 1
-            sleep $((i * 4))
           done
-          echo "::error::could not push the registry branch after 4 tries"; exit 1
+          echo "::error::could not push the registry branch after 12 tries"; exit 1
       # The Notion list "ZeeCreations Software" follows the registry (scripts/software-list.js). It is a view for people, so
       # trouble there is a warning and never holds a release. It does open an issue: this step failed in every run of its
       # first day (Dec 25 2026) and each run still read "success".
