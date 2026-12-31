@@ -8,7 +8,7 @@ const { client } = require("./gh-api.js");
 const TITLE = "Build machines: low disk space", LABEL = "disk-alert", SILENT = 26 * 3600e3, WEEK = 7 * 24 * 3600e3;
 const SOURCE = { repo: "ZeeCreations/Batcave-Security-AI", workflow: "machine-care.yml" };
 // Each has a job of its own there. The other Windows runners share one job, so one of them may go days without a report.
-const EXPECTED = ["Zees-MacBook-Neo", "R7-WIN11"];
+const EXPECTED = ["Zees-MacBook-Neo", "R7-WIN11", "Alienware-R9"];
 
 /** The report in a job's log, or null. Only known fields, each checked: the log is not trusted. */
 function parse(text) {
@@ -18,7 +18,7 @@ function parse(text) {
   return { machine: r.machine, at: new Date(r.at).toISOString(), free_gb: r.free_gb, freed_gb: Number(r.freed_gb) || 0, kept: Number(r.kept) || 0, low: r.low === true };
 }
 /** Runners of one PC share its disk: R7-WIN11-2 is R7-WIN11. */
-const pcOf = (name) => name.replace(/^(R7-WIN11)-\d+$/, "$1");
+const pcOf = (name) => name.replace(/^(R7-WIN11|Alienware-R9|LuisV-PC)-\d+$/, "$1");
 
 async function reports(gh, { source = SOURCE } = {}) {
   const r = await gh.request("GET", `/repos/${source.repo}/actions/workflows/${source.workflow}/runs?per_page=12`);
