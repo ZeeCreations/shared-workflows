@@ -26,3 +26,6 @@ test("dry and without the key nothing changes; a refusal is an error", async () 
   for (const e of [{ DRY: "true" }, { LABELS_TOKEN: "" }]) { const w = world({ free: 0 }); await w.run(e); assert.deepStrictEqual(w.did, []); }
   await assert.rejects(world({ free: 0, refuse: true }).run(), /HTTP 403 no/);
 });
+test("the reports are read with a client that can read logs", () => {
+  assert.strictEqual(typeof require("../scripts/disk-alert.js").reader("x").log, "function");
+});

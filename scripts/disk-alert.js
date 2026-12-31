@@ -59,19 +59,24 @@ async function tell({ lines, latest, here, repo, run }) {
   await must("POST", `/repos/${repo}/issues`, { title: TITLE, body, labels: [LABEL] }); return "opened";
 }
 
-async function main(e = process.env) {
-  const gh = client(e.WATCH_TOKEN);
+/** A client that can also read a job's log. */
+function reader(token) {
+  const gh = client(token);
   gh.log = async (repo, id) => { // answers with a redirect to a signed address
-    const r = await fetch(`https://api.github.com/repos/${repo}/actions/jobs/${id}/logs`, { headers: { Authorization: `Bearer ${e.WATCH_TOKEN}`, "User-Agent": "zee-pipeline" } });
+    const r = await fetch(`https://api.github.com/repos/${repo}/actions/jobs/${id}/logs`, { headers: { Authorization: `Bearer ${token}`, "User-Agent": "zee-pipeline" } });
     if (r.status === 404 || r.status === 410) return ""; // GitHub removed the old log
     if (!r.ok) throw new Error(`the log of job ${id} could not be read: HTTP ${r.status}`);
     return r.text();
   };
-  const latest = await reports(gh), lines = wrong(latest, Date.now());
+  return gh;
+}
+
+async function main(e = process.env) {
+  const gh = reader(e.WATCH_TOKEN), latest = await reports(gh), lines = wrong(latest, Date.now());
   for (const m of latest.values()) console.log(`${m.machine}: ${m.free_gb} GB free, ${m.freed_gb} GB freed, at ${m.at}`);
   console.log(lines.join("\n") || "every machine has room");
   if (e.DRY === "true") return;
   console.log(await tell({ lines, latest, here: client(e.GITHUB_TOKEN), repo: e.GITHUB_REPOSITORY, run: `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` }));
 }
 if (require.main === module) main().catch((e) => { console.error(`disk-alert: ${e.message}`); process.exit(1); });
-module.exports = { parse, reports, wrong, tell, TITLE };
+module.exports = { reader, parse, reports, wrong, tell, TITLE };

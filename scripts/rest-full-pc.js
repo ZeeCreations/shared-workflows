@@ -10,14 +10,14 @@
 // Env: LABELS_TOKEN (org ZeeCreations, Self-hosted runners: read and write), WATCH_TOKEN (App token, reads the reports), DRY.
 "use strict";
 const { client } = require("./gh-api.js");
-const { reports } = require("./disk-alert.js");
+const { reader, reports } = require("./disk-alert.js");
 const ORG = "ZeeCreations", GROUP = "Resting", CARE = "Batcave-Security-AI";
 const PCS = ["DESKTOP-ILE9VD2"], FULL_GB = 5, ROOM_GB = 25;
 
 /** "rest", "work" or "" (leave it as it is: in between, or no report). Pure. */
 const wants = (report) => (!report ? "" : report.free_gb < FULL_GB ? "rest" : report.free_gb >= ROOM_GB ? "work" : "");
 
-async function restFull(e, { org = client(e.LABELS_TOKEN), watch = client(e.WATCH_TOKEN), log = console.log, latest } = {}) {
+async function restFull(e, { org = client(e.LABELS_TOKEN), watch = reader(e.WATCH_TOKEN), log = console.log, latest } = {}) {
   if (!e.LABELS_TOKEN) { log("Full PCs: LABELS_TOKEN is not set, so nothing is changed."); return []; }
   const ask = async (method, p, body, ok = []) => { const r = await org.request(method, `/orgs/${ORG}/actions/${p}`, body ? { body } : {}); if (r.status >= 300 && !ok.includes(r.status)) throw new Error(`${method} ${p}: HTTP ${r.status} ${r.json?.message || ""}`.trim()); return r.json; };
   const found = latest || await reports(watch), did = [];
