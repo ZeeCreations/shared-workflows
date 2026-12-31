@@ -1,9 +1,9 @@
 {
  "app": "money-grows",
- "version": "0.1.4",
- "tag": "money-grows-v0.1.4",
+ "version": "0.1.5",
+ "tag": "money-grows-v0.1.5",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T18:32:35.808Z",
- "run": "52357340274"
+ "at": "2026-12-31T14:08:57.916Z",
+ "run": "52978740697"
 }
