@@ -1,6 +1,6 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
-const { run, morePlaces, checkouts } = require("../.github/actions/machine-care/index.js");
+const { run, morePlaces, checkouts, winDisk, roboParse } = require("../.github/actions/machine-care/index.js");
 const { parse, reports, wrong, tell, TITLE } = require("../scripts/disk-alert.js");
 const LATER = 8 * 3600e3, hash = "a".repeat(64);
 
@@ -111,4 +111,12 @@ test("report mode says which checkouts hold work that is nowhere else, and chang
 test("a shared-job PC that was low stays listed until it reports again, for a week at most", () => {
   const at = "2026-12-26T16:03:00.000Z", l = (free, low) => new Map([["PC", { machine: "PC", at, free_gb: free, low, kept: 0, url: "u" }]]), t = Date.parse(at), H = 3600e3;
   assert.match(wrong(l(6, true), t + 60 * H, [])[0], /had 6 GB free .* no report since/); assert.equal(wrong(l(6, true), t + 200 * H, []).length, 0); assert.equal(wrong(l(90, false), t + 60 * H, []).length, 0);
+});
+test("report mode on Windows: the size of each folder on the disk, and what was refused", () => {
+  const out = "  ERROR 5 (0x00000005) Scanning Source Directory\r\n               Total    Copied   Skipped  Mismatch    FAILED    Extras\r\n    Dirs :         3         3         0         0         0         0\r\n   Files :         2         2         0         0         0         0\r\n   Bytes : 5000000000 5000000000         0         0         0         0\r\n";
+  assert.deepEqual(roboParse(out), { bytes: 5e9, refused: 1 }); assert.equal(roboParse("nothing"), null);
+  const m = machine(), asked = []; m.put("actions-runner-2/_work/_tool", "a"); m.put("actions-runner-2/_work/BurstShot", "a"); m.put("Users/Someone/Private", "a"); m.put("Games", "a");
+  winDisk(m.root, (s) => m.said.push(s), Date.now() + 1e4, (d) => { asked.push(path.relative(m.root, d).replace(/\\/g, "/")); return d.endsWith("Games") ? null : { bytes: 2e9, refused: 0 }; });
+  assert.deepEqual(asked, ["actions-runner-2", "actions-runner-2/_work/_tool", "Games", "Users", "Users/Someone"]);
+  assert.ok(m.said.some((s) => /not measured in time: .*Games$/.test(s)));
 });

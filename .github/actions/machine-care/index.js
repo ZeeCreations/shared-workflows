@@ -179,6 +179,34 @@ function macDisk(log) {
   }
 }
 
+/** Robocopy's own count of a folder, copying nothing (/L) and following no links (/XJ). It reads a big disk far faster than Node. */
+function roboSize(dir, ms) {
+  let out = ""; try { out = execFileSync("robocopy", [dir, path.join(os.tmpdir(), "machine-care-none"), "/L", "/E", "/XJ", "/BYTES", "/NFL", "/NDL", "/NJH", "/NC", "/R:0", "/W:0", "/MT:16"], { encoding: "utf8", timeout: ms, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 }); }
+  catch (e) { if (e.code === "ETIMEDOUT" || !(e.status > 0)) return null; out = String(e.stdout || ""); } // robocopy ends with 1 to 15 when it found something
+  return roboParse(out);
+}
+/** Its summary: the third row of numbers is bytes: total, copied, skipped, mismatch, failed, extras. A refused folder says "ERROR 5". */
+function roboParse(out) {
+  const rows = [...out.matchAll(/:((?:\s+\d+){6})\s*$/gm)].map((m) => m[1].trim().split(/\s+/).map(Number));
+  return rows.length < 3 ? null : { bytes: rows[2][0], refused: (out.match(/ERROR \d+ \(0x/g) || []).length };
+}
+
+/**
+ * For report mode on Windows: the size of every folder at the top of the disk, of each account's folder, and one level into
+ * the runners' own folders. Sizes only: no file is named, and what the runner's account may not read is counted as refused.
+ */
+function winDisk(root, log, until, size = roboSize) {
+  const dirs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(d, e.name)); } catch { return []; } };
+  const top = dirs(root), ours = top.filter((d) => /^(actions-runner|sm-cache|cc-cache|us-cache)/i.test(path.basename(d))), rows = [];
+  let loose = 0; try { for (const e of fs.readdirSync(root, { withFileTypes: true })) if (e.isFile()) { try { loose += fs.lstatSync(path.join(root, e.name)).size; } catch { /* locked */ } } } catch { /* no list */ }
+  for (const d of [...ours.flatMap((o) => [o, ...dirs(path.join(o, "_work")).filter((x) => /^_|^runner-cache$/.test(path.basename(x)))]), ...top.filter((x) => !ours.includes(x)), ...dirs(path.join(root, "Users"))]) {
+    if (Date.now() > until) { log("  (time ran out: some folders are missing)"); break; }
+    const r = size(d, Math.min(90e3, until - Date.now() + 1e3)); rows.push({ d, r });
+  }
+  log(`On the whole disk (files loose at its top: ${gb(loose)} GB):`);
+  for (const { d, r } of rows.sort((a, b) => (b.r ? b.r.bytes : 1e15) - (a.r ? a.r.bytes : 1e15))) if (!r || r.bytes > 1e8 || r.refused) log(`  DISK ${r ? `${gb(r.bytes)} GB` : "not measured in time"}: ${d}${r && r.refused ? ` (${r.refused} folders refused, so it is bigger)` : ""}`);
+}
+
 /** For report mode: what fills the temp folders, the runner's work folder and the build caches, biggest first. */
 function biggest(roots, log, caches = [], budget = 600e3) {
   const until = Date.now() + budget, sums = new Map(); let whole = true;
@@ -225,6 +253,7 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
     if (files.length) log(clean ? `removed: ${gone} old files of Go's build cache and the runner's logs` : `could go: ${files.length} old files of Go's build cache and the runner's logs`);
   }
   if (!clean && process.platform === "darwin") macDisk(log);
+  if (!clean && process.platform === "win32") winDisk(path.parse(path.resolve(disk)).root, log, Date.now() + 240e3);
   if (!clean) {
     try { const s = fs.statfsSync(disk); log(`the disk holds ${gb(s.blocks * s.bsize)} GB, ${gb(s.bavail * s.bsize)} GB free`); } catch { /* no size */ }
     checkouts(env, now, log, Date.now() + 300e3);
@@ -238,5 +267,5 @@ function run({ env = process.env, roots = tempRoots(env), now = Date.now(), free
   return report;
 }
 
-module.exports = { run, checkouts, find, tempRoots, morePlaces, oldFiles };
+module.exports = { run, checkouts, find, tempRoots, morePlaces, oldFiles, winDisk, roboParse };
 if (require.main === module) { try { run(); } catch (e) { console.log(`::warning title=machine-care::${e.message}`); } }
