@@ -42,3 +42,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DRY: ${{ inputs.dry == true }}
         run: node scripts/disk-alert.js
+      - name: A full PC takes no builds until it has room
+        if: ${{ !cancelled() }}
+        env:
+          WATCH_TOKEN: ${{ steps.app.outputs.token }}
+          LABELS_TOKEN: ${{ secrets.RUNNER_LABELS_TOKEN }}
+          DRY: ${{ inputs.dry == true }}
+        run: node scripts/rest-full-pc.js
