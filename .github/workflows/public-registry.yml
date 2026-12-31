@@ -234,7 +234,11 @@ jobs:
             for f in $games; do
               git checkout -q HEAD -- "$f" && node ../scripts/reapply-registered.js "$ours" "$f" && git add --sparse -- "$f" || { echo "::error::could not re-add the registration record to $f"; exit 1; }
             done
-            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "::error::the registrar commit does not apply on the newest Vault main"; exit 1; fi
+            # One line for every program: another registration at the same moment always clashes here, so only our entries go in.
+            reg=programs/software-registry.json
+            if [ -n "$(git diff --name-only --diff-filter=U -- "$reg")" ]; then git checkout -q HEAD -- "$reg" && node ../scripts/reapply-registry.js "$ours" "$reg" && git add --sparse -- "$reg" || { echo "::error::could not put our entries in $reg"; exit 1; }; fi
+            # What is left goes back to main's copy, so that the next steps don't read a file with conflict marks in it.
+            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "::error::the registrar commit does not apply on the newest Vault main: $(git diff --name-only --diff-filter=U | tr '\n' ' ')"; git reset -q --hard HEAD; exit 1; fi
             git commit -q -m "$msg" || { echo "::error::nothing left to commit on the newest Vault main"; exit 1; }
             sleep $((i * 3))
           done
@@ -242,6 +246,16 @@ jobs:
           if [ "$want" != "$have" ]; then echo "::error::Vault push not read back: main is $have, expected $want"; exit 1; fi
           for f in $games; do node ../scripts/reapply-registered.js --check "$ours" "$f" || exit 1; done
           echo "Vault main is $have (read back)."
+      - name: A registration that didn't land is told on its Master Board card
+        if: ${{ always() && steps.push-vault.outcome == 'failure' && !inputs.dry_run }}
+        continue-on-error: true  # the run fails anyway
+        env:
+          REPORT: registrar-report.json
+          VAULT_DIR: vault
+          OUT_DIR: out
+          STEP: "its registration could not be saved in AI-Vault"
+          MASTER_BOARD_TOKEN: ${{ secrets.MASTER_BOARD_TOKEN }}
+        run: node scripts/registration-stuck.js
       - name: Build public-registry.json
         id: build-registry
         if: ${{ always() }}

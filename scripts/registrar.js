@@ -189,6 +189,21 @@ function run(script, cwd, env) {
   return { ok: r.status === 0, out };
 }
 
+/** Every release that could not be registered goes on its program's Master Board card, once per version and cause. */
+async function tellStuck(failed, { registry, vault, outDir }) {
+  for (const f of failed) {
+    let m = {}; try { m = JSON.parse(fs.readFileSync(path.join(vault, String((registry.apps || []).find((x) => x.id === f.id)?.manifest_path || "")), "utf8")); } catch { /* its id will do */ }
+    const ev = failureEvent(f, { name: m.name, repo: m.public_repo, runId: process.env.GITHUB_RUN_ID || "local" }), key = `${f.id}--failed`;
+    const own = readBoardRecord(outDir, f.id);
+    if (!ev || (own?.ok === false && failureTold(readBoardRecord(outDir, key), ev))) continue;
+    const b = await boardGate(ev, { url: process.env.MASTER_BOARD_URL || boardTarget(), token: process.env.MASTER_BOARD_TOKEN, push: boardPush });
+    console.log(`  Master Board, ${f.id} is stuck: ${b.ok ? "ok" : "FAIL"}: ${b.why}`);
+    writeBoardRecord(outDir, key, { version: f.version || "", ok: b.ok, why: ev.data.waiting_on, status: ev.data.status_line, at: ev.occurred_at, run: process.env.GITHUB_RUN_ID || "local" });
+    // Its card says "blocked" now, so a green one is owed again as soon as it's well, also when nothing has to be registered then.
+    writeBoardRecord(outDir, f.id, { ...own, version: own?.version || f.version || "", ok: false, why: "stuck: " + ev.data.waiting_on });
+  }
+}
+
 async function main() {
   const vault = path.resolve(process.env.VAULT_DIR || "vault"), dry = process.env.DRY_RUN === "true", only = (process.env.ONLY || "").trim();
   if (!dry && !process.env.NOTION_TOKEN) { console.log("::error::NOTION_TOKEN is not available to this repo (set it once as a ZeeCreations org secret)."); process.exit(1); }
@@ -340,21 +355,11 @@ async function main() {
     report.failed.push({ id: "software-registry", step: `register.js dropped ${lost.map((x) => x.id).join(", ")} (put back)` });
     console.log(`::error::register.js dropped ${lost.map((x) => x.id).join(", ")} from the registry; they were put back`);
   }
-  if (!dry) for (const f of report.failed) {
-    let m = {}; try { m = JSON.parse(fs.readFileSync(path.join(vault, String((registry.apps || []).find((x) => x.id === f.id)?.manifest_path || "")), "utf8")); } catch { /* its id will do */ }
-    const ev = failureEvent(f, { name: m.name, repo: m.public_repo, runId: process.env.GITHUB_RUN_ID || "local" }), key = `${f.id}--failed`;
-    const own = readBoardRecord(outDir, f.id);
-    if (!ev || (own?.ok === false && failureTold(readBoardRecord(outDir, key), ev))) continue;
-    const b = await boardGate(ev, { url: process.env.MASTER_BOARD_URL || boardTarget(), token: process.env.MASTER_BOARD_TOKEN, push: boardPush });
-    console.log(`  Master Board, ${f.id} is stuck: ${b.ok ? "ok" : "FAIL"}: ${b.why}`);
-    writeBoardRecord(outDir, key, { version: f.version || "", ok: b.ok, why: ev.data.waiting_on, status: ev.data.status_line, at: ev.occurred_at, run: process.env.GITHUB_RUN_ID || "local" });
-    // Its card says "blocked" now, so a green one is owed again as soon as it's well, also when nothing has to be registered then.
-    writeBoardRecord(outDir, f.id, { ...own, version: own?.version || f.version || "", ok: false, why: "stuck: " + ev.data.waiting_on });
-  }
+  if (!dry) await tellStuck(report.failed, { registry, vault, outDir });
   fs.writeFileSync(process.env.REPORT || "registrar-report.json", JSON.stringify(report, null, 1) + "\n");
   console.log(`\nRegistrar: ${report.checked} apps checked, ${report.registered.length} registered${dry ? " (dry run)" : ""}, ${report.skipped.length} need a hand, ${report.failed.length} failed.`);
   if (report.failed.length) process.exit(1);
 }
 
-module.exports = { installerAdded, decide, unlinked, pushedProblem, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
+module.exports = { tellStuck, installerAdded, decide, unlinked, pushedProblem, installersOf, webLiveOf, compareVersions, tagVersionPlain, tagVersionPrefixed, sourcePrefix };
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
