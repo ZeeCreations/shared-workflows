@@ -1,9 +1,9 @@
 {
  "app": "software-manager",
- "version": "0.9.58",
- "tag": "v0.9.58",
+ "version": "0.9.60",
+ "tag": "v0.9.60",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2027-01-01T00:53:22.716Z",
- "run": "53065084802"
+ "at": "2027-01-01T04:08:38.822Z",
+ "run": "53086360115"
 }
