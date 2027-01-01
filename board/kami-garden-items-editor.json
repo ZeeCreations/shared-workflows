@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-items-editor",
- "version": "0.3.4",
- "tag": "v0.3.4",
+ "version": "0.3.5",
+ "tag": "v0.3.5",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T23:17:17.479Z",
- "run": "52403619181"
+ "at": "2027-01-01T03:12:27.105Z",
+ "run": "53080023649"
 }
