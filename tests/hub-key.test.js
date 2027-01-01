@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), crypto = require("node:crypto"), path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { run, hubsOf, TAG, reachOf, tooMany, print } = require("../scripts/hub-key");
+const { run, hubsOf, TAG, reachOf, tooMany, account, print } = require("../scripts/hub-key");
 const { signer, verify } = require("../scripts/feed-sign");
 const box = require("../scripts/sealed-box");
 
@@ -54,4 +54,11 @@ test("a key that opens a database closed to it is counted, and what Notion does 
   await assert.rejects(reachOf("k", async () => ({ status: 500 })), /HTTP 500.*not sent/);
   const no = async () => ({ status: 401 }); await assert.rejects(reachOf('"ntn_abc"', no), (e) => /not written like/.test(e.message) && !e.message.includes("abc")); await assert.rejects(reachOf("ntn_abc123", no), (e) => /does not accept.*is written like/.test(e.message) && !e.message.includes("abc123")); await assert.rejects(reachOf("k", async () => ({ status: 200, json: async () => ({}) })), /not understood/); await assert.rejects(go([[{ parent: {} }]]), /not understood/);
   assert.throws(() => tooMany([], { guarded: [], open: [] }), /not complete/); const real = require("../data/hub-key-reach.json"); assert.strictEqual(tooMany([], real), 0); assert.ok([...real.guarded, ...real.open].every((x) => /^[0-9a-f]{64}$/.test(x)));
+});
+
+test("the log says which databases are missing, closed or extra, by fingerprint only", () => {
+  const rule = { guarded: [print("back")], open: [print("a"), print("b")] }, p = (x) => print(x).slice(0, 12);
+  const said = account([{ id: "a", page: "hidden" }, { id: "c", page: "back" }, { id: "d", page: "hidden" }, { id: "e", page: null }], rule);
+  assert.deepStrictEqual(said, ["The key reaches 4 database(s): 1 of the 2 approved ones, 2 closed to it, 1 other(s).", `Approved, not reached: ${p("b")}`, `Closed: ${p("c")}, on a guarded page`, `Closed: ${p("d")}, on a page that the key can't see`, `Other: ${p("e")}`]);
+  assert.strictEqual(new Set(require("../data/hub-key-reach.json").open).size, 18, "the databases that Zee approved");
 });

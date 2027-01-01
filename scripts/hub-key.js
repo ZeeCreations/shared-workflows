@@ -91,22 +91,32 @@ async function reachOf(token, fetchImpl = fetch) {
   return [...out].map(([id, page]) => ({ id, page }));
 }
 const print = (id) => sha256(Buffer.from(String(id).replace(/-/g, "").toLowerCase()));
-/** How many of them it must not reach. Pure. */
-const tooMany = (reach, rule) => {
+/** Those it must not reach. Pure. */
+const closedOf = (reach, rule) => {
   if (!rule || !Array.isArray(rule.guarded) || !rule.guarded.length || !Array.isArray(rule.open)) throw new Error("data/hub-key-reach.json is not complete");
   // On a page that the key can't see: nobody can tell which page, so it counts as closed.
-  return reach.filter((d) => d.page && (d.page === "hidden" || rule.guarded.includes(print(d.page))) && !rule.open.includes(print(d.id))).length;
+  return reach.filter((d) => d.page && (d.page === "hidden" || rule.guarded.includes(print(d.page))) && !rule.open.includes(print(d.id)));
 };
+const tooMany = (reach, rule) => closedOf(reach, rule).length;
+/** What the key reaches, next to what Zee approved, in words for a public log: numbers and the start of fingerprints. Pure. */
+function account(reach, rule) {
+  const short = (p) => p.slice(0, 12), seen = reach.map((d) => print(d.id)), closed = closedOf(reach, rule), missing = rule.open.filter((p) => !seen.includes(p));
+  const others = reach.filter((d) => !closed.includes(d) && !rule.open.includes(print(d.id)));
+  return [`The key reaches ${reach.length} database(s): ${rule.open.length - missing.length} of the ${rule.open.length} approved ones, ${closed.length} closed to it, ${others.length} other(s).`,
+    ...(missing.length ? [`Approved, not reached: ${missing.map(short).join(", ")}`] : []),
+    ...closed.map((d) => `Closed: ${short(print(d.id))}, on ${d.page === "hidden" ? "a page that the key can't see" : "a guarded page"}`),
+    ...others.map((d) => `Other: ${short(print(d.id))}`)];
+}
 
 async function main() {
   const { CODEC_NOTION_TOKEN = "", UPDATE_SIGNING_KEY: seed, GH_TOKEN, REPO: repo, AGAIN } = process.env, token = CODEC_NOTION_TOKEN.trim();
   if (!token) { console.log("::notice::CODEC_NOTION_TOKEN is not set yet, so there is nothing to seal. Muse sets it here, once, by the approved route."); return; }
   if (/\s/.test(token)) throw new Error("CODEC_NOTION_TOKEN has a space or a line break in it, so it is not one key");
   if (!seed || !GH_TOKEN || !repo) throw new Error("UPDATE_SIGNING_KEY, GH_TOKEN and REPO must be set");
-  const reach = await reachOf(token), closed = tooMany(reach, JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "hub-key-reach.json"), "utf8")));
+  const reach = await reachOf(token), rule = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "hub-key-reach.json"), "utf8")), closed = tooMany(reach, rule);
+  for (const line of account(reach, rule)) console.log(line);
   if (closed) throw new Error(`the key can reach ${closed} database(s) that are closed to it, so it is not sent. Muse takes them off the Notion connection (the list is in Muse's note); then this goes by itself.`);
-  console.log(`The key reaches ${reach.length} database(s), none of them closed to it.`);
   await run({ gh: client(GH_TOKEN), repo, token, seed, again: AGAIN === "true", hubs: hubsOf(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "hub-keys.json"), "utf8"))) });
 }
-module.exports = { reachOf, tooMany, print, run, pack, hubsOf, markOf, TAG };
+module.exports = { reachOf, tooMany, account, print, run, pack, hubsOf, markOf, TAG };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
