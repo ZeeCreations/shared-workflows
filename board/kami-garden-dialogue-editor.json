@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-dialogue-editor",
- "version": "0.1.1",
- "tag": "kami-garden-dialogue-editor-v0.1.1",
+ "version": "0.1.2",
+ "tag": "kami-garden-dialogue-editor-v0.1.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-29T17:12:23.064Z",
- "run": "52568059302"
+ "at": "2027-01-01T07:55:02.910Z",
+ "run": "53109075267"
 }
