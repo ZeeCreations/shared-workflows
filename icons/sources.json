@@ -202,7 +202,7 @@
   "from": "MenuEditor.exe"
  },
  "kami-garden-mini-apps-editor": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mini-apps-editor-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mini-apps-editor-v0.1.2#5",
   "file": "kami-garden-mini-apps-editor.png",
   "v": "5d7cc1911b50",
   "from": "MiniAppsEditor.exe"
@@ -250,13 +250,13 @@
   "from": "ShipBuilder.exe"
  },
  "kami-garden-level-select-editor": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-level-select-editor-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-level-select-editor-v0.1.2#5",
   "file": "kami-garden-level-select-editor.png",
   "v": "5d7cc1911b50",
   "from": "LevelSelectEditor.exe"
  },
  "kami-garden-viewers-editor": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-viewers-editor-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-viewers-editor-v0.1.2#5",
   "file": "kami-garden-viewers-editor.png",
   "v": "5d7cc1911b50",
   "from": "ViewersEditor.exe"
