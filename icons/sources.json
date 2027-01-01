@@ -124,7 +124,7 @@
   "from": "CameraEditor.exe"
  },
  "kami-garden-debug-editor": {
-  "key": "ZeeCreations/Kami-Garden-Debug-Editor-Releases@v0.2.1#5",
+  "key": "ZeeCreations/Kami-Garden-Debug-Editor-Releases@v0.2.2#5",
   "file": "kami-garden-debug-editor.png",
   "v": "5d7cc1911b50",
   "from": "DebugEditor.exe"
@@ -160,7 +160,7 @@
   "from": "KamiRaisingEditor.exe"
  },
  "kami-garden-kart-builder": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-kart-builder-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-kart-builder-v0.1.2#5",
   "file": "kami-garden-kart-builder.png",
   "v": "5d7cc1911b50",
   "from": "KartBuilder.exe"
