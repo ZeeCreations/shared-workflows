@@ -172,7 +172,7 @@
   "from": "KartVehicleEditor.exe"
  },
  "kami-garden-level-manager": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-level-manager-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-level-manager-v0.1.2#5",
   "file": "kami-garden-level-manager.png",
   "v": "5d7cc1911b50",
   "from": "LevelManager.exe"
@@ -190,7 +190,7 @@
   "from": "MechBuilder.exe"
  },
  "kami-garden-mechanic-editor": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mechanic-editor-v0.2.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mechanic-editor-v0.2.2#5",
   "file": "kami-garden-mechanic-editor.png",
   "v": "5d7cc1911b50",
   "from": "MechanicEditor.exe"
