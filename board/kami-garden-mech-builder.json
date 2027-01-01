@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-mech-builder",
- "version": "0.1.1",
- "tag": "kami-garden-mech-builder-v0.1.1",
+ "version": "0.1.2",
+ "tag": "kami-garden-mech-builder-v0.1.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-29T17:12:37.719Z",
- "run": "52568059302"
+ "at": "2027-01-01T11:25:10.729Z",
+ "run": "53131099857"
 }
