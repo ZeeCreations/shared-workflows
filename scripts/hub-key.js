@@ -90,6 +90,18 @@ async function reachOf(token, fetchImpl = fetch) {
   }
   return [...out].map(([id, page]) => ({ id, page }));
 }
+/** How many pages called "Codec" the key sees, outside databases: the hub makes new databases there and needs exactly one. */
+async function homesOf(token, fetchImpl = fetch) {
+  let n = 0, cursor;
+  for (let i = 0; i < 20; i++) {
+    const r = await fetchImpl("https://api.notion.com/v1/search", { method: "POST", headers: { authorization: `Bearer ${token}`, "notion-version": "2026-03-11", "content-type": "application/json" }, body: JSON.stringify({ query: "Codec", filter: { property: "object", value: "page" }, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }), signal: AbortSignal.timeout(30000), redirect: "error" });
+    if (r.status !== 200) throw new Error(`Notion did not say whether the key sees the page "Codec" (HTTP ${r.status})`);
+    const p = await r.json();
+    for (const x of p.results || []) { const t = Object.values(x.properties || {}).find((y) => y.type === "title"); if (!x.in_trash && !/data_source|database/.test((x.parent || {}).type || "") && t && (t.title || []).map((y) => y.plain_text).join("").trim().toLowerCase() === "codec") n++; }
+    if (!p.has_more) break; cursor = p.next_cursor;
+  }
+  return n;
+}
 const print = (id) => sha256(Buffer.from(String(id).replace(/-/g, "").toLowerCase()));
 /** Those it must not reach. Pure. */
 const closedOf = (reach, rule) => {
@@ -115,8 +127,10 @@ async function main() {
   if (!seed || !GH_TOKEN || !repo) throw new Error("UPDATE_SIGNING_KEY, GH_TOKEN and REPO must be set");
   const reach = await reachOf(token), rule = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "hub-key-reach.json"), "utf8")), closed = tooMany(reach, rule);
   for (const line of account(reach, rule)) console.log(line);
+  const homes = await homesOf(token).catch((e) => e.message); // only said: it does not stop the key
+  console.log(typeof homes === "string" ? homes : homes === 1 ? 'The key sees the page "Codec".' : `The key sees ${homes || "no"} page(s) called "Codec", and the hub needs exactly one to make databases in.`);
   if (closed) throw new Error(`the key can reach ${closed} database(s) that are closed to it, so it is not sent. Muse takes them off the Notion connection (the list is in Muse's note); then this goes by itself.`);
   await run({ gh: client(GH_TOKEN), repo, token, seed, again: AGAIN === "true", hubs: hubsOf(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data", "hub-keys.json"), "utf8"))) });
 }
-module.exports = { reachOf, tooMany, account, print, run, pack, hubsOf, markOf, TAG };
+module.exports = { reachOf, homesOf, tooMany, account, print, run, pack, hubsOf, markOf, TAG };
 if (require.main === module) main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
