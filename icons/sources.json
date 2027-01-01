@@ -368,5 +368,11 @@
   "file": "recursion-engine.png",
   "v": "f9599de660e4",
   "from": "Recursion-Engine-0.9.0-win-x64.exe"
+ },
+ "networkperfect": {
+  "key": "ZeeCreations/NetworkPerfect-Releases@v0.1.0#5",
+  "file": "networkperfect.png",
+  "v": "f96b42dbd815",
+  "from": "NetworkPerfect-0.1.0-win-x64.exe"
  }
 }
