@@ -184,7 +184,7 @@
   "from": "LootEditor.exe"
  },
  "kami-garden-mech-builder": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mech-builder-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-mech-builder-v0.1.2#5",
   "file": "kami-garden-mech-builder.png",
   "v": "5d7cc1911b50",
   "from": "MechBuilder.exe"
@@ -226,7 +226,7 @@
   "from": "MusicEditor.exe"
  },
  "kami-garden-nature-designer": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-nature-designer-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-nature-designer-v0.1.2#5",
   "file": "kami-garden-nature-designer.png",
   "v": "5d7cc1911b50",
   "from": "NatureDesigner.exe"
@@ -244,7 +244,7 @@
   "from": "PluginManager.exe"
  },
  "kami-garden-ship-builder": {
-  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-ship-builder-v0.1.1#5",
+  "key": "ZeeCreations/Kami-Garden-Content-Editor-Releases@kami-garden-ship-builder-v0.1.2#5",
   "file": "kami-garden-ship-builder.png",
   "v": "5d7cc1911b50",
   "from": "ShipBuilder.exe"
