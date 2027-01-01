@@ -38,10 +38,10 @@
   "from": "windows-CharacterBuilder.exe"
  },
  "web-ai-hub": {
-  "key": "ZeeCreations/Web-AI-Hub-Releases@v0.9.11#5",
+  "key": "ZeeCreations/Web-AI-Hub-Releases@v0.9.12#5",
   "file": "web-ai-hub.png",
   "v": "1b077e72551c",
-  "from": "Web-AI-Hub-0.9.11-win-x64.exe"
+  "from": "Web-AI-Hub-0.9.12-win-x64.exe"
  },
  "batcave-security-ai": {
   "key": "ZeeCreations/Batcave-Security-AI-Releases@v0.11.0#5",
