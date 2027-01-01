@@ -133,7 +133,11 @@ test("the other runners of the PC are cleaned too, only where no job was for 7 h
   assert.deepEqual(fs.readdirSync(path.join(m.root, "temp")), ["a"]);
   m.go({ free: () => 20e9 }, env); assert.ok(!m.has("actions-runner-aiv/_work/AI-Vault/AI-Vault/node_modules"));
 });
-test("a downloaded SchoolOfLife update goes after a week", () => {
-  const m = machine(), d = "SchoolOfLife-update-0.3.2-38848"; m.put(d, "blobs/a", "update.json", "SchoolOfLife Updater.exe"); m.put("SchoolOfLife-update-notes", "a");
-  m.go({ now: Date.now() + 3 * 24 * 3600e3 }); assert.ok(m.has(d)); m.go({ now: Date.now() + 8 * 24 * 3600e3 }); assert.ok(!m.has(d)); assert.ok(m.has("SchoolOfLife-update-notes/a"));
+test("a downloaded SchoolOfLife update stays a week while the app that fetched it runs, and 7 hours after it ended", () => {
+  const ended = require("node:child_process").spawnSync(process.execPath, ["-e", ""]).pid, H = 3600e3;
+  const m = machine(), d = `SchoolOfLife-update-0.3.2-${process.pid}`, old = `SchoolOfLife-update-0.3.1-${ended}`;
+  for (const x of [d, old]) m.put(x, "blobs/a", "update.json", "SchoolOfLife Updater.exe"); m.put("SchoolOfLife-update-notes", "a");
+  m.go({ now: Date.now() + 6 * H }); assert.ok(m.has(d) && m.has(old));
+  m.go({ now: Date.now() + 8 * H }); assert.ok(m.has(d)); assert.ok(!m.has(old));
+  m.go({ now: Date.now() + 8 * 24 * H }); assert.ok(!m.has(d)); assert.ok(m.has("SchoolOfLife-update-notes/a"));
 });
