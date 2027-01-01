@@ -15,4 +15,7 @@ module.exports = [
   // number of the app's process. While that runs, a downloaded update may wait for a quiet moment: a week. Only that process knows
   // of the folder, so once it has ended, the usual 7 quiet hours are enough (Jan 1 2027: 37 of them, and the Mac had 1.9 GB free).
   { prefix: "SchoolOfLife-update-", ending: /^\d+\.\d+\.\d+-\d+$/, restDays: 7, whileRuns: /-(\d+)$/, by: "SchoolOfLife desktop/update.js", holds: /^(blobs|update\.json|updater\.log|SchoolOfLife Updater(\.exe)?)$/i },
+  // Software Manager's unit tests never take their folders away, and its Mac job has no job-temp: 20 GB on the Mac (Jan 1 2027).
+  { prefix: "in-place-", by: "Software-Manager tests/unit/in-place.test.mjs", holds: /^(Programs|lib|cache|state\.json|\.DS_Store)$/ },
+  { prefix: "hold-real-", by: "Software-Manager tests/unit/runner-hold.test.mjs", holds: /^(bin|ticks\.txt|other\.txt|\.DS_Store)$/ },
 ];
