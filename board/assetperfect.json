@@ -1,9 +1,9 @@
 {
  "app": "assetperfect",
- "version": "0.2.0",
- "tag": "v0.2.0",
+ "version": "0.3.0",
+ "tag": "v0.3.0",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-26T09:48:39.842Z",
- "run": "51929691902"
+ "at": "2027-01-01T21:29:44.326Z",
+ "run": "53201709675"
 }
