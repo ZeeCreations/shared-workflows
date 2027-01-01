@@ -286,10 +286,10 @@
   "from": "SyncPerfect-0.1.2-win-x64.exe"
  },
  "peopledex": {
-  "key": "ZeeCreations/PeopleDex-Releases@v0.1.4#5",
+  "key": "ZeeCreations/PeopleDex-Releases@v0.2.0#5",
   "file": "peopledex.png",
   "v": "d47efeeb5a03",
-  "from": "PeopleDex-0.1.4-win-x64.exe"
+  "from": "PeopleDex-0.2.0-win-x64.exe"
  },
  "burstshot": {
   "key": "ZeeCreations/BurstShot-Releases@v0.11.1#5",
