@@ -262,10 +262,10 @@
   "from": "ViewersEditor.exe"
  },
  "characterperfect": {
-  "key": "ZeeCreations/CharacterPerfect-Releases@v0.7.1#5",
+  "key": "ZeeCreations/CharacterPerfect-Releases@v0.8.0#5",
   "file": "characterperfect.png",
   "v": "a465a6350495",
-  "from": "CharacterPerfect-0.7.1-win-x64.exe"
+  "from": "CharacterPerfect-0.8.0-win-x64.exe"
  },
  "solution-registry": {
   "key": "ZeeCreations/Solution-Registry-Releases@v0.2.0#5",
@@ -374,5 +374,11 @@
   "file": "networkperfect.png",
   "v": "f96b42dbd815",
   "from": "NetworkPerfect-0.1.0-win-x64.exe"
+ },
+ "scrapemaster": {
+  "key": "ZeeCreations/ScrapeMaster-Releases@v0.1.0#5",
+  "file": "scrapemaster.png",
+  "v": "c430ca43e547",
+  "from": "ScrapeMaster-0.1.0-win-x64.exe"
  }
 }
