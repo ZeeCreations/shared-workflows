@@ -141,3 +141,9 @@ test("a downloaded SchoolOfLife update stays a week while the app that fetched i
   m.go({ now: Date.now() + 8 * H }); assert.ok(m.has(d)); assert.ok(!m.has(old));
   m.go({ now: Date.now() + 8 * 24 * H }); assert.ok(!m.has(d)); assert.ok(m.has("SchoolOfLife-update-notes/a"));
 });
+test("what Software Manager's tests leave goes after 7 hours; the same name with anything else in it stays", () => {
+  const H = 3600e3, m = machine(), gone = ["in-place-aB3dE6", "hold-real-aB3dE6"], stay = ["in-place-zzzzz1", "hold-real-zzzzz1", "in-place-notes"];
+  m.put(gone[0], "Programs/Sample/Sample.exe", "lib/a", "cache/a", "state.json"); m.put(gone[1], "bin/Runner.Worker", "ticks.txt", "other.txt"); for (const d of stay) m.put(d, "bin/a", "mine.txt");
+  m.go({ now: Date.now() + 6 * H }); for (const d of gone) assert.ok(m.has(d));
+  m.go({ now: Date.now() + 8 * H }); for (const d of gone) assert.ok(!m.has(d)); for (const d of stay) assert.ok(m.has(d));
+});
