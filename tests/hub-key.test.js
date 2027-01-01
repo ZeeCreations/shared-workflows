@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), crypto = require("node:crypto"), path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { run, hubsOf, TAG, reachOf, tooMany, account, print } = require("../scripts/hub-key");
+const { run, hubsOf, TAG, reachOf, tooMany, account, homesOf, print } = require("../scripts/hub-key");
 const { signer, verify } = require("../scripts/feed-sign");
 const box = require("../scripts/sealed-box");
 
@@ -61,4 +61,11 @@ test("the log says which databases are missing, closed or extra, by fingerprint 
   const said = account([{ id: "a", page: "hidden" }, { id: "c", page: "back" }, { id: "d", page: "hidden" }, { id: "e", page: null }], rule);
   assert.deepStrictEqual(said, ["The key reaches 4 database(s): 1 of the 2 approved ones, 2 closed to it, 1 other(s).", `Approved, not reached: ${p("b")}`, `Closed: ${p("c")}, on a guarded page`, `Closed: ${p("d")}, on a page that the key can't see`, `Other: ${p("e")}`]);
   assert.strictEqual(new Set(require("../data/hub-key-reach.json").open).size, 18, "the databases that Zee approved");
+});
+
+test('it counts the pages called "Codec", not the rows of a database', async () => {
+  const pg = (title, type, more) => ({ parent: { type }, properties: { Name: { type: "title", title: [{ plain_text: title }] } }, ...more });
+  const pages = [[pg("Codec", "workspace"), pg("Codec", "data_source_id"), pg("Codec hub", "page_id")], [pg("codec", "page_id", { in_trash: true })]];
+  const notion = async (u, o) => { const at = JSON.parse(o.body).start_cursor ? 1 : 0; return { status: 200, json: async () => ({ results: pages[at], has_more: !at, next_cursor: "x" }) }; };
+  assert.strictEqual(await homesOf("k", notion), 1); await assert.rejects(homesOf("k", async () => ({ status: 500 })), /HTTP 500/);
 });
