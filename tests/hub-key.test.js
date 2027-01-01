@@ -60,7 +60,8 @@ test("the log says which databases are missing, closed or extra, by fingerprint 
   const rule = { guarded: [print("back")], open: [print("a"), print("b")] }, p = (x) => print(x).slice(0, 12);
   const said = account([{ id: "a", page: "hidden" }, { id: "c", page: "back" }, { id: "d", page: "hidden" }, { id: "e", page: null }], rule);
   assert.deepStrictEqual(said, ["The key reaches 4 database(s): 1 of the 2 approved ones, 2 closed to it, 1 other(s).", `Approved, not reached: ${p("b")}`, `Closed: ${p("c")}, on a guarded page`, `Closed: ${p("d")}, on a page that the key can't see`, `Other: ${p("e")}`]);
-  assert.strictEqual(new Set(require("../data/hub-key-reach.json").open).size, 18, "the databases that Zee approved");
+  assert.strictEqual(new Set(require("../data/hub-key-reach.json").open).size, 17, "the databases that Zee approved");
+  const named = { ...rule, closed: [print("z")] }; assert.strictEqual(tooMany([{ id: "z", page: null }, { id: "a", page: null }], named), 1, "closed by name, on no page"); assert.ok(account([{ id: "z", page: null }], named).includes(`Closed: ${p("z")}, on the closed list`));
 });
 
 test('it counts the pages called "Codec", not the rows of a database', async () => {

@@ -1,7 +1,10 @@
 {
-  "about": "What the hub key may not reach (scripts/hub-key.js). Everything on a guarded page is closed to it, except the databases listed as open: those that Zee approved, also the ones on other pages. Only fingerprints (SHA-256 of the Notion id, without dashes), because this repo is public. Zee decides what is added.",
+  "about": "What the hub key may not reach (scripts/hub-key.js). Everything on a guarded page is closed to it, except the databases listed as open: those that Zee approved, also the ones on other pages. Databases listed as closed are closed wherever they stand. Only fingerprints (SHA-256 of the Notion id, without dashes), because this repo is public. Zee decides what is added.",
   "guarded": [
     "42ff4bdd8430d52cf0ebea35b52d0c1e9d92e18b0e09b28aba0cc1c32a6a9faf"
+  ],
+  "closed": [
+    "e57bd254dbf1656401b57ad8714d73e76df2fdf571212a3a652153402ee14cff"
   ],
   "open": [
     "47e74c67ec08e231d2ccf5defce409588d42a325d9b1167e1e28f73778950a96",
@@ -19,7 +22,6 @@
     "a22069d91b74299b4fb0c8e3d87f2e4bd65fd824ddb42da3f76ae66835ccab6b",
     "41fd4d320b65fe2100dc755452d340bda92c72faab6dadb0e2ed4ac7d43872d8",
     "8983525ed5428d82db3e2e2fb880dafa732b84a9f11b9aa99a688cbbafffa819",
-    "e57bd254dbf1656401b57ad8714d73e76df2fdf571212a3a652153402ee14cff",
     "c982e31e6784c513ae451a548ffba0a0a23d50eb58f6f57f4c2ba132e5649a07",
     "a7ef4e6fbe487968635abaacce20271fd0efad84c282c2e07090eb66790000f9"
   ]
