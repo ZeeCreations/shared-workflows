@@ -5,7 +5,7 @@
 # runs it every 6 hours, and disk-alert.yml here reads those reports.
 #
 # What may be removed is fixed in rules.js: only a folder whose name AND contents are those of a known test, and only
-# when nothing in it changed for 7 hours (a job lasts 6 at most). With less than 100 GB free, built files (dist, dist-next,
+# when nothing in it changed for 7 hours (a job lasts 6 at most; a week for an app update whose app still runs). With less than 100 GB free, built files (dist, dist-next,
 # release, out) that git ignores and nobody touched for a day also go, from other programs' checkouts, those of
 # the other runners on this PC too; that program's next checkout would empty them anyway. With less than 60 GB free, every folder git ignores
 # goes from checkouts no job used for 7 hours (a checkout does the same), and so do Go build cache files older than a day

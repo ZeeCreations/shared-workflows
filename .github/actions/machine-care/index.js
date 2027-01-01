@@ -21,6 +21,9 @@ function tempRoots(env = process.env, platform = process.platform) {
   return [...new Set(real.filter(Boolean))];
 }
 
+/** Does this process run? One of another account answers "not allowed", and runs. */
+const runs = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code !== "ESRCH"; } };
+
 /** Why this folder has to stay, or "" when it may go. */
 function keepReason(dir, rule, now) {
   const st = fs.lstatSync(dir);
@@ -30,7 +33,8 @@ function keepReason(dir, rule, now) {
   if (odd !== undefined) return `holds something its test does not make: ${JSON.stringify(odd.slice(0, 80))}`;
   let last = Math.max(st.mtimeMs, st.ctimeMs);
   for (const n of names) { const s = fs.lstatSync(path.join(dir, n)); last = Math.max(last, s.mtimeMs, s.ctimeMs); }
-  return now - last < (rule.restDays * DAY || REST) ? `changed in the last ${rule.restDays ? `${rule.restDays} days` : "7 hours"}` : "";
+  const pid = rule.whileRuns && rule.whileRuns.exec(path.basename(dir)), days = pid && !runs(Number(pid[1])) ? 0 : rule.restDays;
+  return now - last < (days * DAY || REST) ? `changed in the last ${days ? `${days} days` : "7 hours"}` : "";
 }
 
 /** Known leftovers in one temp folder: [{ dir, rule, keep }]. A name must be the prefix plus mkdtemp's six characters. */
