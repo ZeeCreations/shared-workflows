@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-asset-builder",
- "version": "0.2.1",
- "tag": "v0.2.1",
+ "version": "0.2.2",
+ "tag": "v0.2.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T23:34:52.439Z",
- "run": "52408405747"
+ "at": "2027-01-01T03:23:46.659Z",
+ "run": "53081256003"
 }
