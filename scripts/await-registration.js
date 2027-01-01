@@ -8,7 +8,7 @@
 //      PUBLIC_REGISTRY (default the shared-workflows registry branch file), GITHUB_TOKEN (the caller's own read token).
 // A release can get its second platform later (Windows first, then the Mac). The version alone then says "registered"
 // while the Mac link is still the old one, so every installer in the public release now must be linked too.
-const fs = require("fs");
+const fs = require("fs"), os = require("os");
 const { unlinked, installersOf, compareVersions } = require("./registrar.js");
 const URL_DEFAULT = "https://raw.githubusercontent.com/ZeeCreations/shared-workflows/registry/public-registry.json";
 
@@ -136,7 +136,29 @@ async function commitVersion(env = process.env, fetchFn = fetch, wait = 5000) {
   }
 }
 
-async function main() {
+/** This computer's own Tailscale addresses. ifaces: os.networkInterfaces(). Pure. */
+function tailnetOf(ifaces) {
+  return Object.values(ifaces || {}).flat().filter((i) => i && !i.internal && (i.family === "IPv4" || i.family === 4)).map((i) => i.address)
+    .filter((ip) => { const [a, b] = ip.split(".").map(Number); return a === 100 && b >= 64 && b <= 127; });
+}
+/** Zee, Jan 1 2027: new versions by push. The list has this release now, so the Software Manager on this computer is told
+ *  to look, and passes it on to Zee's other computers (Software-Manager host/new-versions.mjs). It says only how new the
+ *  list is. Nobody there, or an older one that doesn't know this: the others find it at their next usual read, and the
+ *  release is fine either way. → what happened, in words */
+async function tellComputers(at, { ips = tailnetOf(os.networkInterfaces()), port = 47821, fetchFn = fetch } = {}) {
+  if (!ips.length) return "no Tailscale on this computer";
+  let words = "";
+  for (const ip of ips) {
+    try {
+      const r = await fetchFn(`http://${ip}:${port}/news/v1/list`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: 1, at, pass: true }), signal: AbortSignal.timeout(5000) });
+      if (r.ok) return "told"; words = `Software Manager here answered ${r.status}`;
+    } catch { words = "Software Manager is not open on this computer, or not reachable"; }
+  }
+  return words;
+}
+
+/** Waits for the registration. → the time of the list that has it, or "" */
+async function waitFor() {
   const id = (process.env.APP_SLUG || "").trim();
   if (!id) throw new Error("APP_SLUG is required");
   let version = (process.env.VERSION || "").trim();
@@ -146,19 +168,19 @@ async function main() {
   if (platform && !["windows", "macos"].includes(platform)) throw new Error(`PLATFORM must be windows or macos, not ${platform}`);
   const until = Date.now() + Number(process.env.TIMEOUT_MIN || 40) * 60000, every = Number(process.env.EVERY_S || 60) * 1000;
   for (let n = 1; ; n++) {
-    let r;
+    let r, at = "";
     try {
       const res = await fetch(`${url}?t=${Date.now()}`, { headers: { "Cache-Control": "no-cache" } });
-      const doc = res.ok ? await res.json() : null;
+      const doc = res.ok ? await res.json() : null; at = String(doc?.generated_at || "");
       r = doc ? registeredIn(doc, id, version) : { ok: false, words: `public registry answered ${res.status}` };
       const newer = doc ? newerOut(doc, id, version) : "";
       if (newer && !platform) {
         const own = await liveRelease({ apps: [{ id, release: { repo: doc.apps.find((x) => x.id === id).release.repo, tag_name: tagOf(doc, id, version, newer) } }] }, id, process.env.GITHUB_TOKEN);
         const wait = olderGap(doc, id, version, newer, own, platformOfWorkflow(process.env.GITHUB_WORKFLOW_REF));
         r = { ok: !wait, words: wait || `${id} ${version}: registered and read back; ${newer} is out already on another platform` };
-        if (r.ok) { console.log(r.words); return; }
+        if (r.ok) { console.log(r.words); return at; }
       }
-      if (newer && platform) { console.log(`::warning title=Await registration::${id} ${newer} is out already, so the ${platform} build of ${version} is not published. The ${newer} build takes its place.`); return; }
+      if (newer && platform) { console.log(`::warning title=Await registration::${id} ${newer} is out already, so the ${platform} build of ${version} is not published. The ${newer} build takes its place.`); return ""; }
       const gap = r.ok ? platformGap(doc, id, version, platform) : "";
       if (gap) r = { ok: false, words: gap };
       if (r.ok) {
@@ -167,7 +189,7 @@ async function main() {
       }
     } catch (err) { r = { ok: false, words: `public registry not reachable (${err.message})` }; }
     console.log(`[${new Date().toISOString()}] check ${n}: ${r.words}`);
-    if (r.ok) return;
+    if (r.ok) return at;
     if (Date.now() + every > until) {
       console.log(`::error::${id} v${version} was not registered within ${process.env.TIMEOUT_MIN || 40} minutes. The Registrar is push-based: it runs when the release is pushed to it (notify-registrar.yml, acknowledgement https://github.com/ZeeCreations/shared-workflows/tree/registry/acks/${id}) and once a day as the safety net (05:41 Phoenix). See the "Registrar failed" issue and the "Registrar + public registry" runs in ZeeCreations/shared-workflows.`);
       process.exit(1);
@@ -175,5 +197,9 @@ async function main() {
     await new Promise((ok) => setTimeout(ok, every));
   }
 }
-module.exports = { registeredIn, platformGap, newerOut, platformOfWorkflow, tagOf, olderGap, notLinked, liveRelease, recordGap, callerVersion, commitVersion, main };
+async function main() {
+  const at = await waitFor();
+  if (at && process.env.TELL_COMPUTERS !== "0") console.log(`Zee's computers: ${await tellComputers(at).catch((e) => e.message)}`);
+}
+module.exports = { tailnetOf, tellComputers, registeredIn, platformGap, newerOut, platformOfWorkflow, tagOf, olderGap, notLinked, liveRelease, recordGap, callerVersion, commitVersion, main };
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
