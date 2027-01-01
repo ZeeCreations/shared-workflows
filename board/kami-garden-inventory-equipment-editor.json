@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-inventory-equipment-editor",
- "version": "0.3.1",
- "tag": "v0.3.1",
+ "version": "0.3.2",
+ "tag": "v0.3.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-29T05:50:15.707Z",
- "run": "52458608104"
+ "at": "2027-01-01T04:41:24.782Z",
+ "run": "53089143928"
 }
