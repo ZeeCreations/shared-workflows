@@ -2,8 +2,8 @@
  "app": "kid17--failed",
  "version": "",
  "ok": true,
- "why": "pushed release: release v0.9.18 has no installer (.exe / .dmg / -windows.zip / -mac.zip, or a library's <name>-<version>.tgz)",
- "status": "v0.9.18 is built but not registered: it isn't offered as an update yet",
- "at": "2026-12-31T20:24:08.039Z",
- "run": "53032789499"
+ "why": "pushed release: release v0.9.22 has no installer (.exe / .dmg / -windows.zip / -mac.zip, or a library's <name>-<version>.tgz)",
+ "status": "v0.9.22 is built but not registered: it isn't offered as an update yet",
+ "at": "2027-01-01T01:45:00.913Z",
+ "run": "53071088596"
 }
