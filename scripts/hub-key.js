@@ -107,7 +107,7 @@ const print = (id) => sha256(Buffer.from(String(id).replace(/-/g, "").toLowerCas
 const closedOf = (reach, rule) => {
   if (!rule || !Array.isArray(rule.guarded) || !rule.guarded.length || !Array.isArray(rule.open)) throw new Error("data/hub-key-reach.json is not complete");
   // On a page that the key can't see: nobody can tell which page, so it counts as closed.
-  return reach.filter((d) => d.page && (d.page === "hidden" || rule.guarded.includes(print(d.page))) && !rule.open.includes(print(d.id)));
+  return reach.filter((d) => (rule.closed || []).includes(print(d.id)) || d.page && (d.page === "hidden" || rule.guarded.includes(print(d.page))) && !rule.open.includes(print(d.id)));
 };
 const tooMany = (reach, rule) => closedOf(reach, rule).length;
 /** What the key reaches, next to what Zee approved, in words for a public log: numbers and the start of fingerprints. Pure. */
@@ -116,7 +116,7 @@ function account(reach, rule) {
   const others = reach.filter((d) => !closed.includes(d) && !rule.open.includes(print(d.id)));
   return [`The key reaches ${reach.length} database(s): ${rule.open.length - missing.length} of the ${rule.open.length} approved ones, ${closed.length} closed to it, ${others.length} other(s).`,
     ...(missing.length ? [`Approved, not reached: ${missing.map(short).join(", ")}`] : []),
-    ...closed.map((d) => `Closed: ${short(print(d.id))}, on ${d.page === "hidden" ? "a page that the key can't see" : "a guarded page"}`),
+    ...closed.map((d) => `Closed: ${short(print(d.id))}, on ${(rule.closed || []).includes(print(d.id)) ? "the closed list" : d.page === "hidden" ? "a page that the key can't see" : "a guarded page"}`),
     ...others.map((d) => `Other: ${short(print(d.id))}`)];
 }
 
