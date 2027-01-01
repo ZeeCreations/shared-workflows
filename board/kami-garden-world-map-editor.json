@@ -1,9 +1,9 @@
 {
  "app": "kami-garden-world-map-editor",
- "version": "0.3.1",
- "tag": "v0.3.1",
+ "version": "0.3.2",
+ "tag": "v0.3.2",
  "ok": true,
  "why": "Master Board push landed (HTTP 200, applied)",
- "at": "2026-12-28T23:17:20.471Z",
- "run": "52403619181"
+ "at": "2027-01-01T03:11:13.753Z",
+ "run": "53080020764"
 }
