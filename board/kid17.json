@@ -1,9 +1,9 @@
 {
  "app": "kid17",
- "version": "0.9.25",
- "tag": "v0.9.25",
- "ok": false,
- "why": "stuck: pushed release: release v0.9.26 has no installer (.exe / .dmg / -windows.zip / -mac.zip, or a library's <name>-<version>.tgz)",
- "at": "2027-01-01T10:00:53.587Z",
- "run": "53122684490"
+ "version": "0.9.26",
+ "tag": "v0.9.26",
+ "ok": true,
+ "why": "Master Board push landed (HTTP 200, applied)",
+ "at": "2027-01-01T12:06:29.246Z",
+ "run": "53135991953"
 }
