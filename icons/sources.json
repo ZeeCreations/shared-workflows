@@ -74,7 +74,7 @@
   "from": "AssetBuilder.exe"
  },
  "kami-garden-quest-manager": {
-  "key": "ZeeCreations/Kami-Garden-Quest-Manager-Releases@v0.2.1#5",
+  "key": "ZeeCreations/Kami-Garden-Quest-Manager-Releases@v0.2.2#5",
   "file": "kami-garden-quest-manager.png",
   "v": "5d7cc1911b50",
   "from": "QuestManager.exe"
@@ -364,10 +364,10 @@
   "from": "SleuthPerfect-0.1.0-win-x64.exe"
  },
  "recursion-engine": {
-  "key": "ZeeCreations/Recursion-Engine-Releases@v0.9.0#5",
+  "key": "ZeeCreations/Recursion-Engine-Releases@v0.9.1#5",
   "file": "recursion-engine.png",
   "v": "f9599de660e4",
-  "from": "Recursion-Engine-0.9.0-win-x64.exe"
+  "from": "Recursion-Engine-0.9.1-win-x64.exe"
  },
  "networkperfect": {
   "key": "ZeeCreations/NetworkPerfect-Releases@v0.1.0#5",
