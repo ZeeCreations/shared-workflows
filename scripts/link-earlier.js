@@ -10,9 +10,9 @@
 // and nothing is linked until that version is public with this same list.
 //
 // Many apps publish two lists: the signed one, and an older kind (sm-feed/1, update-manifest-<platform>-<arch>.json) that
-// Software Manager and older versions read. Those readers look only in the newest release, so that list never gets a link,
-// even when `feeds` names it, and every file it names stays in the folder (forSoftwareManager). This ends when a released
-// Software Manager follows links.
+// Software Manager and older versions read. A file stays in the folder while any list in it is without its link, so such an
+// app saves nothing until the older list is named in `feeds` too. Name it only once all its readers follow links: Software
+// Manager does since 0.9.47 (Dec 29 2026), and a PC with an older one can't update that app until it has updated itself.
 //
 // Whatever can't be read or doesn't match means "upload it", never "link it".
 "use strict";
@@ -21,9 +21,8 @@ const { client } = require("./gh-api.js");
 const VERSION = /^\d+\.\d+\.\d+$/; const BLOB = /^f-[0-9a-f]{64}$/; const LOOK_BACK = 10;
 const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
 
-/** A list that Software Manager reads: it can't follow links yet, so it is left as it is. By name too, to be safe. Pure. */
-const forSoftwareManager = (name, feed) => /^update-manifest-/i.test(name) || /^sm-feed\//.test(String(feed?.format || ""));
-const entriesOf = (feed) => (Array.isArray(feed?.files) ? feed.files : []);
+/** A list's entries: the signed kind has an array, sm-feed/1 an object by path. Pure. */
+const entriesOf = (feed) => (feed?.files && typeof feed.files === "object" ? Object.values(feed.files) : []);
 /** A list's own download folder → { repo, tag, prefix }, prefix being what comes before the version in the tag. Pure. */
 function placeOf(feed) {
   const m = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/releases\/download\/([\w.-]+)\/$/.exec(String(feed?.base || ""));
@@ -55,21 +54,22 @@ function linkFeed(feed, { repo, where, held }) {
     if (!a || a.state !== "uploaded" || a.digest !== `sha256:${f.sha256}` || a.size !== f.size) return f;
     linked.add(f.sha256); return { ...f, url: `https://github.com/${repo}/releases/download/${tag}/f-${f.sha256}` };
   };
-  return { feed: { ...feed, files: feed.files.map(link) }, linked };
+  const files = Array.isArray(feed.files) ? feed.files.map(link) : Object.fromEntries(Object.entries(feed.files).map(([k, f]) => [k, link(f)]));
+  return { feed: { ...feed, files }, linked };
 }
 
 async function linkEarlier({ gh, dir, feeds, since, get, log = console.log }) {
   if (!VERSION.test(since)) throw new Error(`since "${since}" is not a version such as 1.4.0: the first one whose updater follows links`);
   if (!feeds.length) throw new Error("no update list is named (feeds)");
-  const named = feeds.map((name) => {
+  const lists = feeds.map((name) => {
     if (name !== path.basename(name) || !fs.existsSync(path.join(dir, name))) throw new Error(`the update list ${name} is not in ${dir}`);
     const feed = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
     if (fs.existsSync(path.join(dir, `${name}.sig`))) throw new Error(`${name} is signed already; a link would break the signature`);
     return { name, feed, place: placeOf(feed) };
   });
-  const lists = named.filter((l) => !forSoftwareManager(l.name, l.feed));
-  for (const l of named) if (!lists.includes(l)) log(`::warning title=List left as it is::${l.name}: Software Manager reads this kind of list and can't follow links yet. It gets no links, and every file it names is uploaded.`);
-  for (const l of lists) if (!l.place) throw new Error(`${l.name}: its base is not this version's download folder on GitHub`);
+  // sm-feed/1 says no address: it is the one of the signed list for the same version.
+  for (const l of lists) l.place ||= l.feed.base === undefined && entriesOf(l.feed).length ? lists.find((x) => x.place && x.feed.version === l.feed.version)?.place : null;
+  for (const l of lists) if (!l.place) throw new Error(`${l.name}: its base is not this version's download folder on GitHub (a list without a base, sm-feed/1, needs the signed list of the same version in feeds too)`);
   const releases = new Map(), held = new Map(), linked = new Set(); let entries = 0;
   const ok = (r, what) => { if (r.status !== 200) throw new Error(`${what} could not be read (HTTP ${r.status})`); return r.items; };
   for (const l of lists) {
@@ -92,8 +92,9 @@ async function linkEarlier({ gh, dir, feeds, since, get, log = console.log }) {
   }
   // The lists first: were this cut off now, a file too many would be uploaded, never one too few.
   for (const l of lists) if (l.out) fs.writeFileSync(path.join(dir, l.name), JSON.stringify(l.out));
-  // A file stays when any list in the folder still takes it from this release, an older kind of list too.
-  const texts = fs.readdirSync(dir).filter((n) => /\.(json|ya?ml|txt)$/i.test(n)).map((n) => { const l = lists.find((x) => x.name === n); return l ? JSON.stringify(entriesOf(l.out || l.feed).filter((f) => !f?.url || f.url.includes(`/download/${l.place.tag}/`))) : fs.readFileSync(path.join(dir, n), "utf8"); });
+  // A file stays when any list in the folder still takes it from this release, an older kind of list too. So does a linked
+  // file's own `parts` (Software Manager's list since 0.9.47): parts are never linked.
+  const texts = fs.readdirSync(dir).filter((n) => /\.(json|ya?ml|txt)$/i.test(n)).map((n) => { const l = lists.find((x) => x.name === n); return l ? JSON.stringify(entriesOf(l.out || l.feed).map((f) => (!f?.url || f.url.includes(`/download/${l.place.tag}/`) ? f : f.parts))) : fs.readFileSync(path.join(dir, n), "utf8"); });
   let gone = 0, saved = 0, left = 0;
   for (const n of fs.readdirSync(dir).filter((x) => BLOB.test(x))) {
     const p = path.join(dir, n), size = fs.statSync(p).size;
@@ -108,4 +109,4 @@ async function main(e = process.env) {
   const input = (k) => (e[`INPUT_${k.toUpperCase()}`] || "").trim();
   await linkEarlier({ gh: client(input("token"), { rateWaitMaxS: 60 }), dir: input("dir"), feeds: input("feeds").split(",").map((s) => s.trim()).filter(Boolean), since: input("since").replace(/^v/, ""), get: publicGet });
 }
-module.exports = { main, linkEarlier, linkFeed, forSoftwareManager, earlierReleases, hints, placeOf };
+module.exports = { main, linkEarlier, linkFeed, earlierReleases, hints, placeOf };
