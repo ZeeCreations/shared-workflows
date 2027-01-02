@@ -1,6 +1,7 @@
 "use strict";
 // Windows released the next version while this version's Mac run still waited (KiD.17 0.8.10 / 0.8.11, Dec 27 2026):
 // the wait ends once this version's own Mac build is what the registry links, and not before.
+process.env.TELL_COMPUTERS = "0"; // a test never tells a real Software Manager
 const { test } = require("node:test");
 const assert = require("node:assert");
 const { olderGap, platformOfWorkflow, newerOut, main } = require("../scripts/await-registration.js");
